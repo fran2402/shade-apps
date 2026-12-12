@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Shade Photos
+GenericName=Photo viewer
+Comment=Look through pictures and edit them: crop, turn, light and colour
+Exec=shade-photos %f
+Icon=image-viewer
+Terminal=false
+Categories=Graphics;Viewer;Photography;Qt;
+MimeType=image/jpeg;image/png;image/webp;image/gif;image/bmp;image/tiff;image/avif;image/heif;image/heic;image/jxl;image/x-portable-pixmap;image/svg+xml;
+StartupWMClass=shade-photos

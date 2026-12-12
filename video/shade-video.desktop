@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Shade Video
+GenericName=Video player
+Comment=Play videos with subtitles, chapters and a queue
+Exec=shade-video %F
+Icon=multimedia-video-player
+Terminal=false
+Categories=AudioVideo;Video;Player;Qt;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/ogg;video/x-flv;video/3gpp;video/x-ms-wmv;video/mp2t;application/x-matroska;
+StartupWMClass=shade-video

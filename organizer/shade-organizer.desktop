@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=Shade Organizer
+GenericName=Mail and calendar
+Comment=Mail, the calendar and tasks on one page
+Exec=shade-organizer %u
+Actions=mail;calendar;
+Icon=evolution
+Terminal=false
+Categories=Office;Email;Calendar;Qt;
+MimeType=x-scheme-handler/mailto;text/calendar;application/ics;x-scheme-handler/webcal;x-scheme-handler/webcals;
+StartupWMClass=shade-organizer
+
+[Desktop Action mail]
+Name=Mail
+Exec=shade-organizer --mail
+
+[Desktop Action calendar]
+Name=Calendar
+Exec=shade-organizer --calendar

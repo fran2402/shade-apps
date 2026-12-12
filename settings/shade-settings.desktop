@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Shade Settings
+GenericName=Settings
+Comment=Appearance, displays, network, sound, power and the rest of the desktop
+Exec=shade-settings %u
+Icon=preferences-system
+Terminal=false
+Categories=Settings;DesktopSettings;System;
+Keywords=settings;preferences;wallpaper;display;wifi;bluetooth;sound;battery;
+StartupWMClass=shade-settings

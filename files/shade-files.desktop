@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Shade Files
+GenericName=File Manager
+Comment=Browse, search, tag and move files
+Exec=shade-files %u
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+StartupWMClass=shade-files
