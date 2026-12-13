@@ -19,24 +19,31 @@ Item {
         memory: ["memory", "memory"], disk: ["hard-drives", "disk"], power: ["lightning", "power draw"],
         updates: ["arrows-clockwise", "updates"], media: ["music-notes", "media"], tray: ["tray", "tray"],
         tools: ["wrench", "tools"], lock: ["lock-simple", "log out"], restart: ["arrow-clockwise", "restart"],
-        shutdown: ["power", "shut down"]
+        shutdown: ["power", "shut down"], keyboard: ["keyboard", "on-screen keyboard"]
     })
     readonly property var defaults: ({
         top: { start: ["window"], end: ["volume", "wifi", "battery", "clock"] },
         side: { start: ["workspaces"], end: ["lock", "restart", "shutdown"] },
-        bottom: { start: ["media"], end: ["tray", "tools", "cpu", "temp", "memory", "disk", "power", "updates"] },
+        bottom: { start: ["media"], end: ["keyboard", "tray", "tools", "cpu", "temp", "memory", "disk", "power", "updates"] },
         hidden: []
     })
     // the saved layout; before there was one, the old on / off list decides what's hidden
     function saved() {
         const l = Cfg.get("bar.layout", null);
-        if (l && l.top) return JSON.parse(JSON.stringify(l));
+        if (l && l.top) return withNew(JSON.parse(JSON.stringify(l)));
         const on = Cfg.get("bar.modules", null);
         const d = JSON.parse(JSON.stringify(defaults));
         if (!on) return d;
         const legacy = { volume: 1, wifi: 1, battery: 1, clock: 1, cpu: 1, temp: 1, memory: 1, disk: 1, power: 1, media: 1 };
         for (const b of ["top", "side", "bottom"]) for (const s of ["start", "end"])
             d[b][s] = d[b][s].filter(m => { if (legacy[m] && on.indexOf(m) < 0) { d.hidden.push(m); return false; } return true; });
+        return d;
+    }
+    // modules the saved layout predates go into "hidden", so they can be dragged onto a bar
+    function withNew(d) {
+        const placed = [].concat(d.hidden || []);
+        for (const b of ["top", "side", "bottom"]) for (const s of ["start", "end"]) placed.push(...((d[b] || {})[s] || []));
+        d.hidden = (d.hidden || []).concat(Object.keys(info).filter(m => placed.indexOf(m) < 0));
         return d;
     }
     property var draft: saved()
