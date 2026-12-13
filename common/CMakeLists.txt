@@ -15,6 +15,7 @@ qt_add_qml_module(shadeui
         store.h
         shade.h shade.cpp
         os.h os.cpp
+        net.h net.cpp
     QML_FILES
         qml/Theme.qml
         qml/Icons.qml
@@ -47,11 +48,16 @@ qt_add_qml_module(shadeui
         qml/ClockPicker.qml
         qml/CurveEdit.qml
         qml/Toast.qml
+        qml/WebMap.qml
     RESOURCES
         fonts/Phosphor-Bold.ttf
         fonts/Phosphor-Fill.ttf
         fonts/Phosphor-Duotone.ttf
+        web/map.html
+        web/map.js
+        web/maplibre-gl.js
+        web/maplibre-gl.css
 )
 
 target_include_directories(shadeui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(shadeui PUBLIC Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2)
+target_link_libraries(shadeui PUBLIC Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2)

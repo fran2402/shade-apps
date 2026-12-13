@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Shade Maps
+GenericName=Maps
+Comment=OpenStreetMap with styles and layers: search, directions, trails, railways, rain radar, measuring
+Exec=shade-maps %u
+Icon=maps
+Terminal=false
+Categories=Utility;Maps;Qt;
+Keywords=map;openstreetmap;osm;directions;route;navigation;
+MimeType=x-scheme-handler/geo;
+StartupWMClass=shade-maps

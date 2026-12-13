@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Shade Weather
+GenericName=Weather
+Comment=The forecast, rain radar and the sky in detail: wind, pressure, air quality, pollen, the upper air
+Exec=shade-weather %u
+Icon=weather-few-clouds
+Terminal=false
+Categories=Utility;Science;Qt;
+Keywords=forecast;radar;rain;temperature;wind;meteogram;
+StartupWMClass=shade-weather

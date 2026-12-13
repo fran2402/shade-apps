@@ -12,6 +12,8 @@ that follow the wallpaper (the same `wallcolors.py` the bar runs), Maple Mono (S
 | `shade-video` | video player on libmpv: subtitles (tracks, files, size, box, timing), chapters on the time line, a queue, A–B loop, picture in picture |
 | `shade-photos` | a folder of pictures with a strip; edit: crop and turn, seven adjustments, looks; saving keeps the original |
 | `shade-organizer` | mail (Herald's IMAP accounts), the calendar and tasks (chroncal) on one page |
+| `shade-weather` | the forecast in detail (now, the next hours, 16 days, sun, moon, air, pollen, five models side by side) and a weather map: radar, satellite and twelve model layers over time |
+| `shade-maps` | vector maps of OpenStreetMap, always light: search, places with photos and hours, directions with stops, lists, layers, 3D, measuring |
 
 All are C++ with Qt Quick: no interpreter, pages render on worker threads.
 
@@ -24,6 +26,7 @@ sudo pacman -S --needed pacman-contrib brightnessctl power-profiles-daemon bluez
 sudo pacman -S --needed mpv ffmpeg                       # shade-video: libmpv; ffmpeg for the frames on the time line
 sudo pacman -S --needed perl-image-exiftool              # shade-photos: the camera's details, kept when saving (optional)
 sudo pacman -S --needed python-yaml                      # shade-organizer: reads Herald's accounts (the calendar uses chroncal, as the shell does)
+sudo pacman -S --needed qt6-webengine qt6-positioning    # shade-weather, shade-maps: the map (MapLibre GL in Chromium), locating (optional: kdeconnect, to send a place to the phone)
 ./install.sh                    # → ~/.local/bin/shade-* + .desktop files
 ```
 
@@ -272,3 +275,25 @@ Keys: Ctrl+N write · R / Shift+R reply / all · F forward · E archive · Del t
 U unread · J K next / previous · Ctrl+1 / Ctrl+2 inbox / week · ← → T weeks · Ctrl+T a task ·
 Ctrl+Shift+E an event · / search · F5 refresh.
 
+## shade-weather
+
+Places on the left (they slide over from ☰ in a narrow window), the place's weather on the right.
+Forecast: now (with the rain in the next hours and how it compares with yesterday), the radar,
+an hour-by-hour graph, sixteen days, then cards: wind, humidity, pressure, UV, visibility,
+precipitation, clouds, sun (golden and blue hour), moon, five models compared, air quality, pollen.
+Map (Ctrl+2): RainViewer radar, Meteosat infrared (EUMETSAT, through the app's own `shade-proxy:`
+scheme, which only fetches from view.eumetsat.int: it sends no CORS header) and Open-Meteo's
+model fields — temperature, feels like, wind (with moving flow lines), gusts, rain, snow, clouds,
+humidity, dew point, pressure with isobars, thunderstorms, visibility — on a timeline.
+Data: Open-Meteo (no key), RainViewer, EUMETSAT, OpenFreeMap / OpenStreetMap.
+`shade-weather "45.81,15.98"` or a place name opens there.
+
+## shade-maps
+
+MapLibre GL (vendored, BSD: `common/web`) in a WebEngineView over OpenFreeMap's vector tiles; the
+shared map is `common/qml/WebMap.qml`, cached on disk in `~/.cache/<app>/web`. Styles: default,
+bright, light, satellite (Esri imagery under the roads). Search with suggestions (Photon; Nominatim
+on Enter), categories (Overpass), place cards (Wikipedia, opening hours, phone, site, weather
+there), directions by car, bike or on foot with stops, alternatives and a climb profile (OSRM),
+saved lists, home and work, measuring, a right-click menu, 3D buildings and terrain, and
+overlays for transit, hiking, cycling, railways and sea marks. Opens `geo:` links.

@@ -1,15 +1,17 @@
 import QtQuick
 
 // UiSeg: a segmented switch in a well. model: [{ text, icon }]; currentIndex; activated(index).
+// fill: the segments share the width it is given, evenly.
 Rectangle {
     id: root
     property var model: []
     property int currentIndex: 0
     property bool iconsOnly: false
+    property bool fill: false
     signal activated(int index)
 
     implicitHeight: Theme.control
-    implicitWidth: row.implicitWidth + Theme.px(4)
+    implicitWidth: fill ? 0 : row.implicitWidth + Theme.px(4)
     radius: Theme.rControl
     color: Theme.inner
 
@@ -24,7 +26,8 @@ Rectangle {
                 required property int index
                 readonly property bool on: index === root.currentIndex
                 height: root.height - Theme.px(4)
-                width: inner.implicitWidth + (root.iconsOnly ? Theme.px(14) : Theme.px(24))
+                width: root.fill ? (root.width - Theme.px(4) - row.spacing * (root.model.length - 1)) / Math.max(1, root.model.length)
+                                 : inner.implicitWidth + (root.iconsOnly ? Theme.px(14) : Theme.px(24))
                 radius: Theme.px(3)
                 color: on ? Theme.selBg : seg.containsMouse ? Theme.inner : "transparent"
                 Row {

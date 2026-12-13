@@ -42,6 +42,13 @@ void Shade::screenshotHook(QQmlApplicationEngine &engine)
     if (path.isEmpty())
         return;
     const int ms = qEnvironmentVariableIntValue("SHADE_SHOT_MS");
+    // SHADE_SHOT_SIZE=WxH: lay out at that size first (sticks offscreen; a tiling compositor overrides it)
+    const QStringList size = qEnvironmentVariable("SHADE_SHOT_SIZE").split(QLatin1Char('x'));
+    if (size.size() == 2) {
+        const auto roots = engine.rootObjects();
+        if (auto *w = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(roots.first()))
+            w->resize(size[0].toInt(), size[1].toInt());
+    }
     QTimer::singleShot(ms > 0 ? ms : 2500, &engine, [&engine, path] {
         const auto roots = engine.rootObjects();
         if (auto *w = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(roots.first()))
