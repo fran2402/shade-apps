@@ -14,7 +14,11 @@ Window {
     minimumWidth: 420
     minimumHeight: 260
     visible: true
-    color: full ? "black" : Theme.windowTint
+    // the window's own colour stays translucent: an opaque one makes Qt send the compositor an
+    // opaque region on the next resize, which it never takes back, so the blur stays off after
+    // leaving full screen. The black goes on an item instead (declared first: drawn beneath all).
+    color: Theme.windowTint
+    Rectangle { anchors.fill: parent; color: "black"; visible: full }
     title: (player.idle ? "" : (player.title || fileName(player.path)) + " — ") + "shade video"
 
     readonly property bool full: visibility === Window.FullScreen
@@ -145,6 +149,14 @@ Window {
 
     // ── the controls show on movement and fade after a moment of playing
     property bool awake: true
+    // a control-bar menu opens above its button, centred on it (Popup's margins keep it in the window)
+    function toggleMenu(menu, at) {
+        if (menu.visible) { menu.close(); return }
+        const p = at.mapToItem(menu.parent, at.width / 2, 0)
+        menu.x = p.x - menu.width / 2
+        menu.y = Qt.binding(() => p.y - menu.height - Theme.s2)   // grows upward
+        menu.open()
+    }
     readonly property bool menusOpen: subMenu.opened || audioMenu.opened || urlBox.opened
     readonly property bool controlsShown: awake || player.paused || player.idle || menusOpen || controls.hovered
     function wake() { awake = true; sleep.restart() }
@@ -380,23 +392,19 @@ Window {
                 Behavior on opacity { NumberAnimation { duration: 200 } }
                 anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
                 anchors.margins: win.pip ? Theme.s2 : Theme.s3
-                onSubtitles: subMenu.visible ? subMenu.close() : subMenu.open()
-                onAudio: audioMenu.visible ? audioMenu.close() : audioMenu.open()
+                onSubtitles: (at) => win.toggleMenu(subMenu, at)
+                onAudio: (at) => win.toggleMenu(audioMenu, at)
             }
 
             SubMenu {
                 id: subMenu
                 player: player
                 app: win
-                x: parent.width - width - Theme.s3
-                y: controls.y - height - Theme.s2
             }
             AudioMenu {
                 id: audioMenu
                 player: player
                 app: win
-                x: parent.width - width - Theme.s3
-                y: controls.y - height - Theme.s2
             }
             Toast { id: toast }
         }

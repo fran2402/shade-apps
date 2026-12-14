@@ -10,9 +10,22 @@ Rectangle {
     required property var player
     required property var app
     readonly property bool hovered: hover.hovered
-    readonly property bool narrow: width < Theme.px(760)
-    signal subtitles()
-    signal audio()
+    // as the window narrows, optional controls drop out one at a time, least needed first, so the
+    // two rows never meet. The rest (back, play, forward, mute, subtitles, full screen) always stay.
+    readonly property var optional: [volPct, abBtn, frameBtn, volSlider, audBtn, speedBtn, nextBtn, pipBtn]
+    readonly property int drop: {
+        const gap = Theme.px(4)
+        let need = Theme.s3                       // the least room between the two rows
+        for (const row of [left, right])
+            for (let i = 0; i < row.children.length; i++) need += row.children[i].width + gap
+        const room = width - Theme.s3 * 2
+        let k = 0
+        while (k < optional.length && need > room) { need -= optional[k].width + gap; k++ }
+        return k
+    }
+    function keeps(item) { return optional.indexOf(item) >= drop }
+    signal subtitles(Item at)   // at: the button, for the menu to open over
+    signal audio(Item at)
 
     height: col.implicitHeight + Theme.s3 * 2
     radius: Theme.rounding
@@ -83,7 +96,7 @@ Rectangle {
                     onClicked: bar.player.paused = !bar.player.paused
                 }
                 Ctl { icon: "arrow-clockwise"; text: "10"; tip: "forward 10 s (L)"; onClicked: bar.player.seek(10, true) }
-                Ctl { icon: "skip-forward"; enabled: bar.app.current + 1 < bar.app.queue.length; tip: "next in the queue (N)"; onClicked: bar.app.next() }
+                Ctl { id: nextBtn; visible: bar.keeps(nextBtn); icon: "skip-forward"; enabled: bar.app.current + 1 < bar.app.queue.length; tip: "next in the queue (N)"; onClicked: bar.app.next() }
                 Item { width: Theme.s2; height: 1 }
                 Ctl {
                     icon: bar.player.muted || bar.player.volume === 0 ? "speaker-x" : bar.player.volume < 50 ? "speaker-low" : "speaker-high"
@@ -92,7 +105,8 @@ Rectangle {
                 }
                 // the volume, drag or scroll
                 Item {
-                    visible: !bar.narrow
+                    id: volSlider
+                    visible: bar.keeps(volSlider)
                     width: Theme.px(120); height: Theme.px(28)
                     anchors.verticalCenter: parent.verticalCenter
                     Rectangle {
@@ -114,30 +128,35 @@ Rectangle {
                         onWheel: (w) => bar.player.volume = bar.player.volume + (w.angleDelta.y > 0 ? 5 : -5)
                     }
                 }
-                Time { visible: !bar.narrow; text: Math.round(bar.player.volume) + " %"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter; width: Theme.px(40) }
+                Time { id: volPct; visible: bar.keeps(volPct); text: Math.round(bar.player.volume) + " %"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter; width: Theme.px(40) }
             }
 
             Row {
+                id: right
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.px(4)
                 readonly property var sub: bar.player.tracks.find(t => t.type === "sub" && t.selected)
                 readonly property var aud: bar.player.tracks.find(t => t.type === "audio" && t.selected)
                 Ctl {
+                    id: subBtn
                     icon: "subtitles"
                     text: parent.sub ? (parent.sub.lang || "on") : "off"
                     checked: !!parent.sub
                     tip: "subtitles (C to cycle)"
-                    onClicked: bar.subtitles()
+                    onClicked: bar.subtitles(subBtn)
                 }
                 Ctl {
-                    visible: !bar.narrow
+                    id: audBtn
+                    visible: bar.keeps(audBtn)
                     icon: "waveform"
                     text: parent.aud ? (parent.aud.lang ? parent.aud.lang + " " : "") + bar.app.channels(parent.aud) : "—"
                     tip: "audio track (A to cycle)"
-                    onClicked: bar.audio()
+                    onClicked: bar.audio(audBtn)
                 }
                 Ctl {
+                    id: speedBtn
+                    visible: bar.keeps(speedBtn)
                     icon: "gauge"
                     text: (Math.round(bar.player.speed * 100) / 100) + "×"
                     checked: Math.abs(bar.player.speed - 1) > 0.01
@@ -145,15 +164,16 @@ Rectangle {
                     onClicked: bar.app.cycleSpeed()
                 }
                 Ctl {
-                    visible: !bar.narrow
+                    id: abBtn
+                    visible: bar.keeps(abBtn)
                     icon: "repeat"
                     text: bar.player.abA < 0 ? "A–B" : bar.player.abB < 0 ? "A–…" : "A–B"
                     checked: bar.player.abA >= 0
                     tip: bar.player.abA < 0 ? "loop from here… (B)" : bar.player.abB < 0 ? "…to here (B)" : "stop looping (B)"
                     onClicked: bar.player.command(["ab-loop"])
                 }
-                Ctl { visible: !bar.narrow; icon: "camera"; tip: "save this frame (S)"; onClicked: bar.app.screenshot() }
-                Ctl { icon: "picture-in-picture"; checked: bar.app.pip; tip: "picture in picture (I)"; onClicked: bar.app.togglePip() }
+                Ctl { id: frameBtn; visible: bar.keeps(frameBtn); icon: "camera"; tip: "save this frame (S)"; onClicked: bar.app.screenshot() }
+                Ctl { id: pipBtn; visible: bar.keeps(pipBtn); icon: "picture-in-picture"; checked: bar.app.pip; tip: "picture in picture (I)"; onClicked: bar.app.togglePip() }
                 Ctl { icon: bar.app.full ? "corners-in" : "corners-out"; tip: "full screen (F)"; onClicked: bar.app.toggleFull() }
             }
         }

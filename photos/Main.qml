@@ -13,7 +13,11 @@ Window {
     minimumWidth: 640
     minimumHeight: 460
     visible: true
-    color: slideshow.running || full ? "black" : Theme.windowTint
+    // the window's own colour stays translucent: an opaque one makes Qt send the compositor an
+    // opaque region on the next resize, which it never takes back, so the blur stays off after
+    // leaving full screen. The black goes on an item instead (declared first: drawn beneath all).
+    color: Theme.windowTint
+    Rectangle { anchors.fill: parent; color: "black"; visible: slideshow.running || full }
     title: (current.length ? fileName(current) + " — " : "") + "shade photos"
 
     readonly property bool full: visibility === Window.FullScreen
