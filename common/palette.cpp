@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
@@ -71,7 +72,19 @@ QString Palette::signature() const
     const QJsonObject s = read(settingsPath());
     return read(wallConfig()).value(QStringLiteral("image")).toString() + QLatin1Char('\n')
            + s.value(QStringLiteral("colors.source")).toString() + QLatin1Char('\n')
-           + s.value(QStringLiteral("colors.style")).toString();
+           + s.value(QStringLiteral("colors.style")).toString() + QLatin1Char('\n')
+           + tuning(s);
+}
+
+// the fine-tuning and own colours (Settings → Wallpaper & colour), as one line: wallcolors.py
+// reads them from settings.json itself, this only notices that they changed
+QString Palette::tuning(const QJsonObject &s)
+{
+    QString out;
+    for (const char *k : {"colors.chroma", "colors.lightness", "colors.tertiaryTurn", "colors.secondaryTurn",
+                          "colors.ground", "colors.contrast", "colors.overrides"})
+        out += QString::fromUtf8(QJsonDocument(QJsonArray{s.value(QLatin1String(k))}).toJson(QJsonDocument::Compact));
+    return out;
 }
 
 QString Palette::cachePath() const

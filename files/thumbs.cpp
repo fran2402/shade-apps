@@ -23,7 +23,7 @@ const QStringList kMedia = {QStringLiteral("mp4"), QStringLiteral("mkv"), QStrin
                             QStringLiteral("wmv"), QStringLiteral("flv"), QStringLiteral("ogv"), QStringLiteral("mp3"),
                             QStringLiteral("flac"), QStringLiteral("m4a"), QStringLiteral("ogg"), QStringLiteral("opus")};
 
-QImage documentPage(const QString &path, int width)
+QImage documentPage(const QString &path, int width, int number)
 {
     QImage out;
     fz_context *ctx = fz_new_context(nullptr, nullptr, 32 << 20);
@@ -40,7 +40,7 @@ QImage documentPage(const QString &path, int width)
     {
         fz_register_document_handlers(ctx);
         doc = fz_open_document(ctx, p.constData());
-        page = fz_load_page(ctx, doc, 0);
+        page = fz_load_page(ctx, doc, number);
         const fz_rect b = fz_bound_page(ctx, page);
         const float scale = width / qMax(1.0f, b.x1 - b.x0);
         pix = fz_new_pixmap_from_page(ctx, page, fz_scale(scale, scale), fz_device_rgb(ctx), 0);
@@ -104,7 +104,9 @@ public:
             const int width = qBound(16, m_id.left(a).toInt(), 2400);
             const QString path = QUrl::fromPercentEncoding(m_id.mid(b + 1).toUtf8());
             const QString suffix = QFileInfo(path).suffix().toLower();
-            m_image = kDocuments.contains(suffix) ? documentPage(path, width)
+            // the date can carry a page: "1766700000000.4"
+            const int page = m_id.mid(a + 1, b - a - 1).section(QLatin1Char('.'), 1, 1).toInt();
+            m_image = kDocuments.contains(suffix) ? documentPage(path, width, page)
                     : kMedia.contains(suffix) ? still(path, width) : picture(path, width);
         }
         emit finished();

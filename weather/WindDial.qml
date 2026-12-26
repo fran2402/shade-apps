@@ -25,7 +25,7 @@ Canvas {
             c.stroke();
         }
         c.fillStyle = Theme.textFaint;
-        c.font = "700 " + Theme.fsMicro + "px '" + Theme.font + "'";
+        c.font = Theme.canvasFont(Theme.fsMicro, Theme.wStrong);
         c.textAlign = "center"; c.textBaseline = "middle";
         const lr = r - 18;
         c.fillText("N", x, y - lr); c.fillText("S", x, y + lr); c.fillText("E", x + lr, y); c.fillText("W", x - lr, y);

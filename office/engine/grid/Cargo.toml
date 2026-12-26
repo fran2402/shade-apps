@@ -1,0 +1,36 @@
+[package]
+name = "shade-office-grid"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "GridCraft's engine for Shade's office apps"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+shade-office-bridge = { path = "../bridge" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+# GridCraft (MIT or Apache-2.0), pinned: raise the commit on purpose, then run the tests here
+gridcraft-engine = { git = "https://github.com/storytold/gridcraft", rev = "c69c968a3e53e4b52e2030fbda79f2b47fd29e51" }
+gridcraft-chart = { git = "https://github.com/storytold/gridcraft", rev = "c69c968a3e53e4b52e2030fbda79f2b47fd29e51" }
+gridcraft-model = { git = "https://github.com/storytold/gridcraft", rev = "c69c968a3e53e4b52e2030fbda79f2b47fd29e51" }
+gridcraft-core = { git = "https://github.com/storytold/gridcraft", rev = "c69c968a3e53e4b52e2030fbda79f2b47fd29e51" }
+gridcraft-numfmt = { git = "https://github.com/storytold/gridcraft", rev = "c69c968a3e53e4b52e2030fbda79f2b47fd29e51" }
+gridcraft-calc = { git = "https://github.com/storytold/gridcraft", rev = "c69c968a3e53e4b52e2030fbda79f2b47fd29e51" }
+
+# pictures on a sheet, as GridCraft itself reads them
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+
+[dev-dependencies]
+# files with a password, for the tests
+craft-offcrypto = { git = "https://github.com/storytold/craft-libs", rev = "d525cf04982a102cd219b437c96f4823b831d436" }
+
+[profile.release]
+debug = false
+codegen-units = 16
+
+# as GridCraft's own build
+[patch.crates-io]
+hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "d525cf04982a102cd219b437c96f4823b831d436" }
+hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "d525cf04982a102cd219b437c96f4823b831d436" }

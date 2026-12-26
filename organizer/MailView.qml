@@ -29,10 +29,14 @@ Item {
         const net = remote ? " https: http:" : "";
         const csp = "default-src 'none'; img-src file: data:" + net + "; style-src 'unsafe-inline'" + net
                   + "; font-src file: data:" + net + "; media-src file: data:";
-        const font = "'" + Theme.font + "', sans-serif";
+        // shade's three weights: SemiBold is the lightest, also where a message asks for normal or
+        // light (a family without these faces falls through to the font itself)
+        const face = (range, name) => "@font-face{font-family:'shade text';font-weight:" + range + ";src:local('" + Theme.font + " " + name + "')}";
+        const font = "'shade text','" + Theme.font + "', sans-serif";
         const style =
-            "html,body{margin:0;padding:0;height:auto!important;min-height:0!important;background:transparent;overflow:hidden}"
-          + "body{font:" + (Theme.fsBase + 1) + "px/1.55 " + font + ";color:" + css(Theme.textBody) + ";word-wrap:break-word}"
+            face("1 600", "SemiBold") + face("700", "Bold") + face("800 1000", "ExtraBold")
+          + "html,body{margin:0;padding:0;height:auto!important;min-height:0!important;background:transparent;overflow:hidden}"
+          + "body{font:600 " + (Theme.fsBase + 1) + "px/1.55 " + font + ";color:" + css(Theme.textBody) + ";word-wrap:break-word}"
           + ".shade-paper{background:#fff;color:#222;border-radius:8px;padding:18px 22px;font:14px/1.45 Arial,Helvetica,sans-serif}"
           + ".shade-paper a{color:#1a73e8}"
           + ".shade-text{white-space:pre-wrap;padding:2px 0}"
@@ -51,6 +55,7 @@ Item {
           + ".shade-themed a:hover{text-decoration:underline}"
           + ".shade-themed b,.shade-themed strong,.shade-themed h1,.shade-themed h2,.shade-themed h3{color:" + css(Theme.textPrimary) + "!important}"
           + ".shade-themed blockquote{border-left:2px solid " + css(Theme.hair) + "!important;margin-left:4px;padding-left:10px}"
+          + ".shade-themed img[src='']{display:none}"           // a picture from the web held back: no broken-image box
           + ".shade-themed hr{border:0;border-top:1px solid " + css(Theme.hair) + "}"
           + "::selection{background:" + css(Theme.soft(Theme.primary, 0.4)) + "}";
         return "<!DOCTYPE html><html><head><meta charset='utf-8'><meta http-equiv='Content-Security-Policy' content=\"" + csp + "\">"

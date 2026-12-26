@@ -1,0 +1,8887 @@
+{
+ "adjustments": [
+  {
+   "id": "layer.newAdjustmentLayer.rawDevelop",
+   "text": "Camera Raw",
+   "set": [
+    {
+     "key": "exposure",
+     "name": "Exposure",
+     "from": -5,
+     "to": 5,
+     "rest": 0,
+     "step": 0.05,
+     "tab": "Light"
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Light"
+    },
+    {
+     "key": "highlights",
+     "name": "Highlights",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Light"
+    },
+    {
+     "key": "shadows",
+     "name": "Shadows",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Light"
+    },
+    {
+     "key": "whites",
+     "name": "Whites",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Light"
+    },
+    {
+     "key": "blacks",
+     "name": "Blacks",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Light"
+    },
+    {
+     "key": "temperature",
+     "name": "Temperature",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Color"
+    },
+    {
+     "key": "tint",
+     "name": "Tint",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Color"
+    },
+    {
+     "key": "vibrance",
+     "name": "Vibrance",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Color"
+    },
+    {
+     "key": "saturation",
+     "name": "Saturation",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Color"
+    },
+    {
+     "key": "texture",
+     "name": "Texture",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Detail"
+    },
+    {
+     "key": "clarity",
+     "name": "Clarity",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Detail"
+    },
+    {
+     "key": "dehaze",
+     "name": "Dehaze",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Detail"
+    },
+    {
+     "key": "sharpenAmount",
+     "name": "Sharpening",
+     "from": 0,
+     "to": 150,
+     "rest": 0,
+     "step": 1,
+     "tab": "Detail"
+    },
+    {
+     "key": "sharpenRadius",
+     "name": "Sharpening Radius",
+     "from": 0.5,
+     "to": 3,
+     "rest": 1,
+     "step": 0.1,
+     "tab": "Detail"
+    },
+    {
+     "key": "noiseLuminance",
+     "name": "Noise Reduction",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Detail"
+    },
+    {
+     "key": "noiseColor",
+     "name": "Color Noise Reduction",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Detail"
+    },
+    {
+     "key": "hslHue",
+     "name": "Reds",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 0,
+     "tab": "HSL: Hue"
+    },
+    {
+     "key": "hslHue",
+     "name": "Oranges",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 1,
+     "tab": "HSL: Hue"
+    },
+    {
+     "key": "hslHue",
+     "name": "Yellows",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 2,
+     "tab": "HSL: Hue"
+    },
+    {
+     "key": "hslHue",
+     "name": "Greens",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 3,
+     "tab": "HSL: Hue"
+    },
+    {
+     "key": "hslHue",
+     "name": "Aquas",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 4,
+     "tab": "HSL: Hue"
+    },
+    {
+     "key": "hslHue",
+     "name": "Blues",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 5,
+     "tab": "HSL: Hue"
+    },
+    {
+     "key": "hslHue",
+     "name": "Purples",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 6,
+     "tab": "HSL: Hue"
+    },
+    {
+     "key": "hslHue",
+     "name": "Magentas",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 7,
+     "tab": "HSL: Hue"
+    },
+    {
+     "key": "hslSat",
+     "name": "Reds",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 0,
+     "tab": "HSL: Saturation"
+    },
+    {
+     "key": "hslSat",
+     "name": "Oranges",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 1,
+     "tab": "HSL: Saturation"
+    },
+    {
+     "key": "hslSat",
+     "name": "Yellows",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 2,
+     "tab": "HSL: Saturation"
+    },
+    {
+     "key": "hslSat",
+     "name": "Greens",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 3,
+     "tab": "HSL: Saturation"
+    },
+    {
+     "key": "hslSat",
+     "name": "Aquas",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 4,
+     "tab": "HSL: Saturation"
+    },
+    {
+     "key": "hslSat",
+     "name": "Blues",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 5,
+     "tab": "HSL: Saturation"
+    },
+    {
+     "key": "hslSat",
+     "name": "Purples",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 6,
+     "tab": "HSL: Saturation"
+    },
+    {
+     "key": "hslSat",
+     "name": "Magentas",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 7,
+     "tab": "HSL: Saturation"
+    },
+    {
+     "key": "hslLum",
+     "name": "Reds",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 0,
+     "tab": "HSL: Luminance"
+    },
+    {
+     "key": "hslLum",
+     "name": "Oranges",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 1,
+     "tab": "HSL: Luminance"
+    },
+    {
+     "key": "hslLum",
+     "name": "Yellows",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 2,
+     "tab": "HSL: Luminance"
+    },
+    {
+     "key": "hslLum",
+     "name": "Greens",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 3,
+     "tab": "HSL: Luminance"
+    },
+    {
+     "key": "hslLum",
+     "name": "Aquas",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 4,
+     "tab": "HSL: Luminance"
+    },
+    {
+     "key": "hslLum",
+     "name": "Blues",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 5,
+     "tab": "HSL: Luminance"
+    },
+    {
+     "key": "hslLum",
+     "name": "Purples",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 6,
+     "tab": "HSL: Luminance"
+    },
+    {
+     "key": "hslLum",
+     "name": "Magentas",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 7,
+     "tab": "HSL: Luminance"
+    },
+    {
+     "key": "gradeShadows",
+     "name": "Hue",
+     "from": 0,
+     "to": 360,
+     "rest": 0,
+     "step": 1,
+     "unit": "°",
+     "at": "hue",
+     "group": "shadows",
+     "tab": "Color Grading"
+    },
+    {
+     "key": "gradeShadows",
+     "name": "Amount",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "sat",
+     "tab": "Color Grading"
+    },
+    {
+     "key": "gradeShadows",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "lum",
+     "tab": "Color Grading"
+    },
+    {
+     "key": "gradeMidtones",
+     "name": "Hue",
+     "from": 0,
+     "to": 360,
+     "rest": 0,
+     "step": 1,
+     "unit": "°",
+     "at": "hue",
+     "group": "midtones",
+     "tab": "Color Grading"
+    },
+    {
+     "key": "gradeMidtones",
+     "name": "Amount",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "sat",
+     "tab": "Color Grading"
+    },
+    {
+     "key": "gradeMidtones",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "lum",
+     "tab": "Color Grading"
+    },
+    {
+     "key": "gradeHighlights",
+     "name": "Hue",
+     "from": 0,
+     "to": 360,
+     "rest": 0,
+     "step": 1,
+     "unit": "°",
+     "at": "hue",
+     "group": "highlights",
+     "tab": "Color Grading"
+    },
+    {
+     "key": "gradeHighlights",
+     "name": "Amount",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "sat",
+     "tab": "Color Grading"
+    },
+    {
+     "key": "gradeHighlights",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "lum",
+     "tab": "Color Grading"
+    },
+    {
+     "key": "vignetteAmount",
+     "name": "Vignette",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Effects"
+    },
+    {
+     "key": "vignetteMidpoint",
+     "name": "Midpoint",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "tab": "Effects"
+    },
+    {
+     "key": "vignetteFeather",
+     "name": "Feather",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "tab": "Effects"
+    },
+    {
+     "key": "grainAmount",
+     "name": "Grain",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Effects"
+    },
+    {
+     "key": "grainSize",
+     "name": "Grain Size",
+     "from": 0,
+     "to": 100,
+     "rest": 25,
+     "step": 1,
+     "tab": "Effects"
+    }
+   ],
+   "show": {
+    "shadows": 60,
+    "clarity": 50,
+    "vibrance": 50
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.brightnessContrast",
+   "text": "Brightness/Contrast",
+   "set": [
+    {
+     "key": "brightness",
+     "name": "Brightness",
+     "from": -150,
+     "to": 150,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "from": -50,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    }
+   ],
+   "show": {
+    "brightness": 45,
+    "contrast": 20
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.exposure",
+   "text": "Exposure",
+   "set": [
+    {
+     "key": "exposure",
+     "name": "Exposure",
+     "from": -5,
+     "to": 5,
+     "rest": 0,
+     "step": 0.05
+    },
+    {
+     "key": "offset",
+     "name": "Offset",
+     "from": -0.5,
+     "to": 0.5,
+     "rest": 0,
+     "step": 0.005
+    },
+    {
+     "key": "gamma",
+     "name": "Gamma Correction",
+     "from": 0.1,
+     "to": 3,
+     "rest": 1,
+     "step": 0.01
+    }
+   ],
+   "show": {
+    "exposure": 1
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.levels",
+   "text": "Levels",
+   "set": [
+    {
+     "key": "inBlack",
+     "name": "Input Black",
+     "from": 0,
+     "to": 253,
+     "rest": 0,
+     "step": 1,
+     "tab": "RGB"
+    },
+    {
+     "key": "gamma",
+     "name": "Input Gamma",
+     "from": 0.1,
+     "to": 3,
+     "rest": 1,
+     "step": 0.01,
+     "tab": "RGB"
+    },
+    {
+     "key": "inWhite",
+     "name": "Input White",
+     "from": 2,
+     "to": 255,
+     "rest": 255,
+     "step": 1,
+     "tab": "RGB"
+    },
+    {
+     "key": "outBlack",
+     "name": "Output Black",
+     "from": 0,
+     "to": 255,
+     "rest": 0,
+     "step": 1,
+     "tab": "RGB"
+    },
+    {
+     "key": "outWhite",
+     "name": "Output White",
+     "from": 0,
+     "to": 255,
+     "rest": 255,
+     "step": 1,
+     "tab": "RGB"
+    },
+    {
+     "key": "red",
+     "name": "Input Black",
+     "from": 0,
+     "to": 253,
+     "rest": 0,
+     "step": 1,
+     "at": "inBlack",
+     "tab": "Red"
+    },
+    {
+     "key": "red",
+     "name": "Input Gamma",
+     "from": 0.1,
+     "to": 3,
+     "rest": 1,
+     "step": 0.01,
+     "at": "gamma",
+     "tab": "Red"
+    },
+    {
+     "key": "red",
+     "name": "Input White",
+     "from": 2,
+     "to": 255,
+     "rest": 255,
+     "step": 1,
+     "at": "inWhite",
+     "tab": "Red"
+    },
+    {
+     "key": "red",
+     "name": "Output Black",
+     "from": 0,
+     "to": 255,
+     "rest": 0,
+     "step": 1,
+     "at": "outBlack",
+     "tab": "Red"
+    },
+    {
+     "key": "red",
+     "name": "Output White",
+     "from": 0,
+     "to": 255,
+     "rest": 255,
+     "step": 1,
+     "at": "outWhite",
+     "tab": "Red"
+    },
+    {
+     "key": "green",
+     "name": "Input Black",
+     "from": 0,
+     "to": 253,
+     "rest": 0,
+     "step": 1,
+     "at": "inBlack",
+     "tab": "Green"
+    },
+    {
+     "key": "green",
+     "name": "Input Gamma",
+     "from": 0.1,
+     "to": 3,
+     "rest": 1,
+     "step": 0.01,
+     "at": "gamma",
+     "tab": "Green"
+    },
+    {
+     "key": "green",
+     "name": "Input White",
+     "from": 2,
+     "to": 255,
+     "rest": 255,
+     "step": 1,
+     "at": "inWhite",
+     "tab": "Green"
+    },
+    {
+     "key": "green",
+     "name": "Output Black",
+     "from": 0,
+     "to": 255,
+     "rest": 0,
+     "step": 1,
+     "at": "outBlack",
+     "tab": "Green"
+    },
+    {
+     "key": "green",
+     "name": "Output White",
+     "from": 0,
+     "to": 255,
+     "rest": 255,
+     "step": 1,
+     "at": "outWhite",
+     "tab": "Green"
+    },
+    {
+     "key": "blue",
+     "name": "Input Black",
+     "from": 0,
+     "to": 253,
+     "rest": 0,
+     "step": 1,
+     "at": "inBlack",
+     "tab": "Blue"
+    },
+    {
+     "key": "blue",
+     "name": "Input Gamma",
+     "from": 0.1,
+     "to": 3,
+     "rest": 1,
+     "step": 0.01,
+     "at": "gamma",
+     "tab": "Blue"
+    },
+    {
+     "key": "blue",
+     "name": "Input White",
+     "from": 2,
+     "to": 255,
+     "rest": 255,
+     "step": 1,
+     "at": "inWhite",
+     "tab": "Blue"
+    },
+    {
+     "key": "blue",
+     "name": "Output Black",
+     "from": 0,
+     "to": 255,
+     "rest": 0,
+     "step": 1,
+     "at": "outBlack",
+     "tab": "Blue"
+    },
+    {
+     "key": "blue",
+     "name": "Output White",
+     "from": 0,
+     "to": 255,
+     "rest": 255,
+     "step": 1,
+     "at": "outWhite",
+     "tab": "Blue"
+    }
+   ],
+   "show": {
+    "inBlack": 40,
+    "inWhite": 205
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.curves",
+   "text": "Curves",
+   "set": [],
+   "show": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      64,
+      38
+     ],
+     [
+      192,
+      218
+     ],
+     [
+      255,
+      255
+     ]
+    ]
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.vibrance",
+   "text": "Vibrance",
+   "set": [
+    {
+     "key": "vibrance",
+     "name": "Vibrance",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "saturation",
+     "name": "Saturation",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "temperature",
+     "name": "Temperature",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "tint",
+     "name": "Tint",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    }
+   ],
+   "show": {
+    "vibrance": 80,
+    "saturation": 20
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.hueSaturation",
+   "text": "Hue/Saturation",
+   "set": [
+    {
+     "key": "hue",
+     "name": "Hue",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°",
+     "tab": "Master"
+    },
+    {
+     "key": "saturation",
+     "name": "Saturation",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Master"
+    },
+    {
+     "key": "lightness",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "tab": "Master"
+    },
+    {
+     "key": "colorize",
+     "name": "Colorize",
+     "kind": "switch",
+     "rest": false,
+     "tab": "Master"
+    },
+    {
+     "key": "reds",
+     "name": "Hue",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°",
+     "at": "hue",
+     "tab": "Reds"
+    },
+    {
+     "key": "reds",
+     "name": "Saturation",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "saturation",
+     "tab": "Reds"
+    },
+    {
+     "key": "reds",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "lightness",
+     "tab": "Reds"
+    },
+    {
+     "key": "yellows",
+     "name": "Hue",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°",
+     "at": "hue",
+     "tab": "Yellows"
+    },
+    {
+     "key": "yellows",
+     "name": "Saturation",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "saturation",
+     "tab": "Yellows"
+    },
+    {
+     "key": "yellows",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "lightness",
+     "tab": "Yellows"
+    },
+    {
+     "key": "greens",
+     "name": "Hue",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°",
+     "at": "hue",
+     "tab": "Greens"
+    },
+    {
+     "key": "greens",
+     "name": "Saturation",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "saturation",
+     "tab": "Greens"
+    },
+    {
+     "key": "greens",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "lightness",
+     "tab": "Greens"
+    },
+    {
+     "key": "cyans",
+     "name": "Hue",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°",
+     "at": "hue",
+     "tab": "Cyans"
+    },
+    {
+     "key": "cyans",
+     "name": "Saturation",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "saturation",
+     "tab": "Cyans"
+    },
+    {
+     "key": "cyans",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "lightness",
+     "tab": "Cyans"
+    },
+    {
+     "key": "blues",
+     "name": "Hue",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°",
+     "at": "hue",
+     "tab": "Blues"
+    },
+    {
+     "key": "blues",
+     "name": "Saturation",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "saturation",
+     "tab": "Blues"
+    },
+    {
+     "key": "blues",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "lightness",
+     "tab": "Blues"
+    },
+    {
+     "key": "magentas",
+     "name": "Hue",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°",
+     "at": "hue",
+     "tab": "Magentas"
+    },
+    {
+     "key": "magentas",
+     "name": "Saturation",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "saturation",
+     "tab": "Magentas"
+    },
+    {
+     "key": "magentas",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": "lightness",
+     "tab": "Magentas"
+    }
+   ],
+   "show": {
+    "hue": 70
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.colorBalance",
+   "text": "Color Balance",
+   "set": [
+    {
+     "key": "shadows",
+     "name": "Cyan – Red",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 0,
+     "group": "shadows"
+    },
+    {
+     "key": "shadows",
+     "name": "Magenta – Green",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 1
+    },
+    {
+     "key": "shadows",
+     "name": "Yellow – Blue",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 2
+    },
+    {
+     "key": "midtones",
+     "name": "Cyan – Red",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 0,
+     "group": "midtones"
+    },
+    {
+     "key": "midtones",
+     "name": "Magenta – Green",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 1
+    },
+    {
+     "key": "midtones",
+     "name": "Yellow – Blue",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 2
+    },
+    {
+     "key": "highlights",
+     "name": "Cyan – Red",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 0,
+     "group": "highlights"
+    },
+    {
+     "key": "highlights",
+     "name": "Magenta – Green",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 1
+    },
+    {
+     "key": "highlights",
+     "name": "Yellow – Blue",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "at": 2
+    }
+   ],
+   "show": {
+    "midtones": [
+     60,
+     -10,
+     -60
+    ]
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.blackWhite",
+   "text": "Black & White",
+   "set": [
+    {
+     "key": "reds",
+     "name": "Reds",
+     "from": -200,
+     "to": 300,
+     "rest": 40,
+     "step": 1
+    },
+    {
+     "key": "yellows",
+     "name": "Yellows",
+     "from": -200,
+     "to": 300,
+     "rest": 60,
+     "step": 1
+    },
+    {
+     "key": "greens",
+     "name": "Greens",
+     "from": -200,
+     "to": 300,
+     "rest": 40,
+     "step": 1
+    },
+    {
+     "key": "cyans",
+     "name": "Cyans",
+     "from": -200,
+     "to": 300,
+     "rest": 60,
+     "step": 1
+    },
+    {
+     "key": "blues",
+     "name": "Blues",
+     "from": -200,
+     "to": 300,
+     "rest": 20,
+     "step": 1
+    },
+    {
+     "key": "magentas",
+     "name": "Magentas",
+     "from": -200,
+     "to": 300,
+     "rest": 80,
+     "step": 1
+    },
+    {
+     "key": "tint",
+     "name": "Tint",
+     "kind": "switch",
+     "rest": false
+    },
+    {
+     "key": "tintColor",
+     "name": "Tint Color",
+     "kind": "color",
+     "rest": "#e1d3b3"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "layer.newAdjustmentLayer.photoFilter",
+   "text": "Photo Filter",
+   "set": [
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#ec8a00"
+    },
+    {
+     "key": "density",
+     "name": "Density",
+     "from": 0,
+     "to": 100,
+     "rest": 25,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "preserveLuminosity",
+     "name": "Preserve Luminosity",
+     "kind": "switch",
+     "rest": true
+    }
+   ],
+   "show": {
+    "color": "#ec8a00",
+    "density": 70
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.gradientMap",
+   "text": "Gradient Map",
+   "set": [],
+   "show": {
+    "stops": [
+     [
+      0,
+      "#2b1055"
+     ],
+     [
+      1,
+      "#ffd194"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.posterize",
+   "text": "Posterize",
+   "set": [
+    {
+     "key": "levels",
+     "name": "Levels",
+     "from": 2,
+     "to": 24,
+     "rest": 4,
+     "step": 1
+    }
+   ],
+   "show": {
+    "levels": 3
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.threshold",
+   "text": "Threshold",
+   "set": [
+    {
+     "key": "level",
+     "name": "Threshold Level",
+     "from": 1,
+     "to": 255,
+     "rest": 128,
+     "step": 1
+    }
+   ],
+   "show": {
+    "level": 128
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.invert",
+   "text": "Invert",
+   "set": [],
+   "show": {}
+  },
+  {
+   "id": "layer.newAdjustmentLayer.clarityDehaze",
+   "text": "Clarity and Dehaze",
+   "set": [
+    {
+     "key": "clarity",
+     "name": "Clarity",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "dehaze",
+     "name": "Dehaze",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    }
+   ],
+   "show": {
+    "clarity": 70,
+    "dehaze": 30
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.selectiveColor",
+   "text": "Selective Color",
+   "set": [
+    {
+     "key": "reds",
+     "name": "Cyan",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Reds"
+    },
+    {
+     "key": "reds",
+     "name": "Magenta",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Reds"
+    },
+    {
+     "key": "reds",
+     "name": "Yellow",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Reds"
+    },
+    {
+     "key": "reds",
+     "name": "Black",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Reds"
+    },
+    {
+     "key": "yellows",
+     "name": "Cyan",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Yellows"
+    },
+    {
+     "key": "yellows",
+     "name": "Magenta",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Yellows"
+    },
+    {
+     "key": "yellows",
+     "name": "Yellow",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Yellows"
+    },
+    {
+     "key": "yellows",
+     "name": "Black",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Yellows"
+    },
+    {
+     "key": "greens",
+     "name": "Cyan",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Greens"
+    },
+    {
+     "key": "greens",
+     "name": "Magenta",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Greens"
+    },
+    {
+     "key": "greens",
+     "name": "Yellow",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Greens"
+    },
+    {
+     "key": "greens",
+     "name": "Black",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Greens"
+    },
+    {
+     "key": "cyans",
+     "name": "Cyan",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Cyans"
+    },
+    {
+     "key": "cyans",
+     "name": "Magenta",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Cyans"
+    },
+    {
+     "key": "cyans",
+     "name": "Yellow",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Cyans"
+    },
+    {
+     "key": "cyans",
+     "name": "Black",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Cyans"
+    },
+    {
+     "key": "blues",
+     "name": "Cyan",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Blues"
+    },
+    {
+     "key": "blues",
+     "name": "Magenta",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Blues"
+    },
+    {
+     "key": "blues",
+     "name": "Yellow",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Blues"
+    },
+    {
+     "key": "blues",
+     "name": "Black",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Blues"
+    },
+    {
+     "key": "magentas",
+     "name": "Cyan",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Magentas"
+    },
+    {
+     "key": "magentas",
+     "name": "Magenta",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Magentas"
+    },
+    {
+     "key": "magentas",
+     "name": "Yellow",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Magentas"
+    },
+    {
+     "key": "magentas",
+     "name": "Black",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Magentas"
+    },
+    {
+     "key": "whites",
+     "name": "Cyan",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Whites"
+    },
+    {
+     "key": "whites",
+     "name": "Magenta",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Whites"
+    },
+    {
+     "key": "whites",
+     "name": "Yellow",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Whites"
+    },
+    {
+     "key": "whites",
+     "name": "Black",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Whites"
+    },
+    {
+     "key": "neutrals",
+     "name": "Cyan",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Neutrals"
+    },
+    {
+     "key": "neutrals",
+     "name": "Magenta",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Neutrals"
+    },
+    {
+     "key": "neutrals",
+     "name": "Yellow",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Neutrals"
+    },
+    {
+     "key": "neutrals",
+     "name": "Black",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Neutrals"
+    },
+    {
+     "key": "blacks",
+     "name": "Cyan",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Blacks"
+    },
+    {
+     "key": "blacks",
+     "name": "Magenta",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Blacks"
+    },
+    {
+     "key": "blacks",
+     "name": "Yellow",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Blacks"
+    },
+    {
+     "key": "blacks",
+     "name": "Black",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Blacks"
+    }
+   ],
+   "show": {
+    "blues": [
+     60,
+     30,
+     -60,
+     0
+    ],
+    "reds": [
+     -60,
+     30,
+     40,
+     0
+    ]
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.channelMixer",
+   "text": "Channel Mixer",
+   "set": [
+    {
+     "key": "red",
+     "name": "Red",
+     "from": -200,
+     "to": 200,
+     "rest": 100,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Output Channel: Red"
+    },
+    {
+     "key": "red",
+     "name": "Green",
+     "from": -200,
+     "to": 200,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Output Channel: Red"
+    },
+    {
+     "key": "red",
+     "name": "Blue",
+     "from": -200,
+     "to": 200,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Output Channel: Red"
+    },
+    {
+     "key": "red",
+     "name": "Constant",
+     "from": -200,
+     "to": 200,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Output Channel: Red"
+    },
+    {
+     "key": "green",
+     "name": "Red",
+     "from": -200,
+     "to": 200,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Output Channel: Green"
+    },
+    {
+     "key": "green",
+     "name": "Green",
+     "from": -200,
+     "to": 200,
+     "rest": 100,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Output Channel: Green"
+    },
+    {
+     "key": "green",
+     "name": "Blue",
+     "from": -200,
+     "to": 200,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Output Channel: Green"
+    },
+    {
+     "key": "green",
+     "name": "Constant",
+     "from": -200,
+     "to": 200,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Output Channel: Green"
+    },
+    {
+     "key": "blue",
+     "name": "Red",
+     "from": -200,
+     "to": 200,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 0,
+     "tab": "Output Channel: Blue"
+    },
+    {
+     "key": "blue",
+     "name": "Green",
+     "from": -200,
+     "to": 200,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 1,
+     "tab": "Output Channel: Blue"
+    },
+    {
+     "key": "blue",
+     "name": "Blue",
+     "from": -200,
+     "to": 200,
+     "rest": 100,
+     "step": 1,
+     "unit": "%",
+     "at": 2,
+     "tab": "Output Channel: Blue"
+    },
+    {
+     "key": "blue",
+     "name": "Constant",
+     "from": -200,
+     "to": 200,
+     "rest": 0,
+     "step": 1,
+     "unit": "%",
+     "at": 3,
+     "tab": "Output Channel: Blue"
+    },
+    {
+     "key": "monochrome",
+     "name": "Monochrome",
+     "kind": "switch",
+     "rest": false,
+     "tab": "Gray"
+    }
+   ],
+   "show": {
+    "red": [
+     0,
+     0,
+     100,
+     0
+    ],
+    "blue": [
+     100,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.colorLookup",
+   "text": "Color Lookup",
+   "set": [],
+   "show": {
+    "lut": "tealOrange"
+   },
+   "start": {
+    "lut": "tealOrange"
+   }
+  },
+  {
+   "id": "layer.newAdjustmentLayer.grain",
+   "text": "Grain",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 0,
+     "to": 100,
+     "rest": 25,
+     "step": 1
+    },
+    {
+     "key": "roughness",
+     "name": "Roughness",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1
+    }
+   ],
+   "show": {
+    "amount": 80,
+    "size": 60
+   },
+   "start": {
+    "amount": 30
+   }
+  }
+ ],
+ "filters": [
+  {
+   "id": "filter.blur.gaussianBlur",
+   "text": "Gaussian Blur",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 0.1,
+     "to": 250,
+     "rest": 8,
+     "step": 0.1,
+     "unit": " px"
+    }
+   ],
+   "show": {
+    "radius": 2.5
+   },
+   "group": "blur",
+   "live": "layer.newFilterLayer.blur.gaussianBlur"
+  },
+  {
+   "id": "filter.blur.motionBlur",
+   "text": "Motion Blur",
+   "set": [
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "distance",
+     "name": "Distance",
+     "from": 1,
+     "to": 500,
+     "rest": 40,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {
+    "angle": 0,
+    "distance": 12
+   },
+   "group": "blur",
+   "live": "layer.newFilterLayer.blur.motionBlur"
+  },
+  {
+   "id": "filter.blur.radialBlur",
+   "text": "Radial Blur",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": 1,
+     "to": 100,
+     "rest": 20,
+     "step": 1
+    },
+    {
+     "key": "method",
+     "name": "Blur Method",
+     "kind": "choice",
+     "rest": "spin",
+     "options": [
+      {
+       "value": "spin",
+       "text": "Spin"
+      },
+      {
+       "value": "zoom",
+       "text": "Zoom"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "amount": 25,
+    "method": "zoom"
+   },
+   "group": "blur"
+  },
+  {
+   "id": "filter.blurGallery.tiltShift",
+   "text": "Tilt-Shift",
+   "set": [
+    {
+     "key": "blur",
+     "name": "Blur",
+     "from": 0,
+     "to": 200,
+     "rest": 15,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "centerY",
+     "name": "Center",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    },
+    {
+     "key": "focus",
+     "name": "Focus Area",
+     "from": 0,
+     "to": 1,
+     "rest": 0.1,
+     "step": 0.01
+    },
+    {
+     "key": "transition",
+     "name": "Transition",
+     "from": 0.01,
+     "to": 1,
+     "rest": 0.15,
+     "step": 0.01
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -90,
+     "to": 90,
+     "rest": 0,
+     "step": 1,
+     "unit": "°"
+    }
+   ],
+   "show": {
+    "blur": 4
+   },
+   "group": "blur"
+  },
+  {
+   "id": "filter.blur.surfaceBlur",
+   "text": "Surface Blur",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 1,
+     "to": 100,
+     "rest": 12,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "threshold",
+     "name": "Threshold",
+     "from": 2,
+     "to": 255,
+     "rest": 25,
+     "step": 1
+    }
+   ],
+   "show": {
+    "radius": 5,
+    "threshold": 50
+   },
+   "group": "blur",
+   "live": "layer.newFilterLayer.blur.surfaceBlur"
+  },
+  {
+   "id": "filter.blur.lensBlur",
+   "text": "Lens Blur",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 0,
+     "to": 100,
+     "rest": 15,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "brightness",
+     "name": "Highlights",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    }
+   ],
+   "show": {
+    "radius": 4,
+    "brightness": 40
+   },
+   "group": "blur"
+  },
+  {
+   "id": "filter.sharpen.unsharpMask",
+   "text": "Unsharp Mask",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": 1,
+     "to": 500,
+     "rest": 80,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 0.1,
+     "to": 50,
+     "rest": 1.5,
+     "step": 0.1,
+     "unit": " px"
+    },
+    {
+     "key": "threshold",
+     "name": "Threshold",
+     "from": 0,
+     "to": 255,
+     "rest": 0,
+     "step": 1
+    }
+   ],
+   "show": {
+    "amount": 250,
+    "radius": 1.2
+   },
+   "group": "sharpen",
+   "live": "layer.newFilterLayer.sharpen.unsharpMask"
+  },
+  {
+   "id": "filter.sharpen.smartSharpen",
+   "text": "Smart Sharpen",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": 1,
+     "to": 500,
+     "rest": 120,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 0.1,
+     "to": 64,
+     "rest": 1.5,
+     "step": 0.1,
+     "unit": " px"
+    },
+    {
+     "key": "reduceNoise",
+     "name": "Reduce Noise",
+     "from": 0,
+     "to": 100,
+     "rest": 10,
+     "step": 1,
+     "unit": "%"
+    }
+   ],
+   "show": {
+    "amount": 350,
+    "radius": 1.2
+   },
+   "group": "sharpen",
+   "live": "layer.newFilterLayer.sharpen.smartSharpen"
+  },
+  {
+   "id": "filter.other.highPass",
+   "text": "High Pass",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 0.1,
+     "to": 250,
+     "rest": 10,
+     "step": 0.1,
+     "unit": " px"
+    }
+   ],
+   "show": {
+    "radius": 3
+   },
+   "group": "sharpen",
+   "live": "layer.newFilterLayer.other.highPass"
+  },
+  {
+   "id": "filter.noise.reduceNoise",
+   "text": "Reduce Noise",
+   "set": [
+    {
+     "key": "strength",
+     "name": "Strength",
+     "from": 0,
+     "to": 10,
+     "rest": 6,
+     "step": 1
+    },
+    {
+     "key": "preserveDetails",
+     "name": "Preserve Details",
+     "from": 0,
+     "to": 100,
+     "rest": 60,
+     "step": 1
+    },
+    {
+     "key": "reduceColorNoise",
+     "name": "Reduce Color Noise",
+     "from": 0,
+     "to": 100,
+     "rest": 45,
+     "step": 1
+    },
+    {
+     "key": "sharpenDetails",
+     "name": "Sharpen Details",
+     "from": 0,
+     "to": 100,
+     "rest": 25,
+     "step": 1
+    },
+    {
+     "key": "removeJpegArtifact",
+     "name": "Remove Jpeg Artifact",
+     "kind": "switch",
+     "rest": false
+    }
+   ],
+   "show": {},
+   "group": "sharpen"
+  },
+  {
+   "id": "filter.noise.median",
+   "text": "Median",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 1,
+     "to": 100,
+     "rest": 3,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {
+    "radius": 3
+   },
+   "group": "sharpen",
+   "live": "layer.newFilterLayer.noise.median"
+  },
+  {
+   "id": "filter.noise.dustAndScratches",
+   "text": "Dust & Scratches",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 1,
+     "to": 100,
+     "rest": 3,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "threshold",
+     "name": "Threshold",
+     "from": 0,
+     "to": 255,
+     "rest": 0,
+     "step": 1
+    }
+   ],
+   "show": {
+    "radius": 3
+   },
+   "group": "sharpen",
+   "live": "layer.newFilterLayer.noise.dustAndScratches"
+  },
+  {
+   "id": "filter.noise.addNoise",
+   "text": "Add Noise",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": 0.1,
+     "to": 200,
+     "rest": 15,
+     "step": 0.1,
+     "unit": "%"
+    },
+    {
+     "key": "monochromatic",
+     "name": "Monochromatic",
+     "kind": "switch",
+     "rest": true
+    }
+   ],
+   "show": {
+    "amount": 45,
+    "monochromatic": true
+   },
+   "group": "texture",
+   "live": "layer.newFilterLayer.noise.addNoise"
+  },
+  {
+   "id": "filter.gallery.filmGrain",
+   "text": "Film Grain",
+   "set": [
+    {
+     "key": "grain",
+     "name": "Grain",
+     "from": 0,
+     "to": 20,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "highlightArea",
+     "name": "Highlight Area",
+     "from": 0,
+     "to": 20,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "intensity",
+     "name": "Intensity",
+     "from": 0,
+     "to": 10,
+     "rest": 10,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "texture"
+  },
+  {
+   "id": "filter.pixelate.mosaic",
+   "text": "Mosaic",
+   "set": [
+    {
+     "key": "cellSize",
+     "name": "Cell Size",
+     "from": 2,
+     "to": 200,
+     "rest": 16,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {
+    "cellSize": 7
+   },
+   "group": "texture",
+   "live": "layer.newFilterLayer.pixelate.mosaic"
+  },
+  {
+   "id": "filter.pixelate.crystallize",
+   "text": "Crystallize",
+   "set": [
+    {
+     "key": "cellSize",
+     "name": "Cell Size",
+     "from": 3,
+     "to": 300,
+     "rest": 20,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {
+    "cellSize": 8
+   },
+   "group": "texture"
+  },
+  {
+   "id": "filter.pixelate.colorHalftone",
+   "text": "Color Halftone",
+   "set": [
+    {
+     "key": "maxRadius",
+     "name": "Max. Radius",
+     "from": 4,
+     "to": 127,
+     "rest": 8,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {
+    "maxRadius": 4
+   },
+   "group": "texture"
+  },
+  {
+   "id": "filter.gallery.texturizer",
+   "text": "Texturizer",
+   "set": [
+    {
+     "key": "texture",
+     "name": "Texture",
+     "kind": "list",
+     "rest": "canvas",
+     "options": [
+      {
+       "value": "canvas",
+       "text": "Canvas"
+      },
+      {
+       "value": "brick",
+       "text": "Brick"
+      },
+      {
+       "value": "burlap",
+       "text": "Burlap"
+      },
+      {
+       "value": "sandstone",
+       "text": "Sandstone"
+      }
+     ]
+    },
+    {
+     "key": "scaling",
+     "name": "Scaling",
+     "from": 50,
+     "to": 200,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "relief",
+     "name": "Relief",
+     "from": 0,
+     "to": 50,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "light",
+     "name": "Light",
+     "kind": "list",
+     "rest": "top",
+     "options": [
+      {
+       "value": "top",
+       "text": "Top"
+      },
+      {
+       "value": "topRight",
+       "text": "Top Right"
+      },
+      {
+       "value": "right",
+       "text": "Right"
+      },
+      {
+       "value": "bottomRight",
+       "text": "Bottom Right"
+      },
+      {
+       "value": "bottom",
+       "text": "Bottom"
+      },
+      {
+       "value": "bottomLeft",
+       "text": "Bottom Left"
+      },
+      {
+       "value": "left",
+       "text": "Left"
+      },
+      {
+       "value": "topLeft",
+       "text": "Top Left"
+      }
+     ]
+    },
+    {
+     "key": "invert",
+     "name": "Invert",
+     "kind": "switch",
+     "rest": false
+    }
+   ],
+   "show": {},
+   "group": "texture"
+  },
+  {
+   "id": "filter.stylize.oilPaint",
+   "text": "Oil Paint",
+   "set": [
+    {
+     "key": "stylization",
+     "name": "Stylization",
+     "from": 0.1,
+     "to": 10,
+     "rest": 4,
+     "step": 0.1
+    },
+    {
+     "key": "cleanliness",
+     "name": "Cleanliness",
+     "from": 0,
+     "to": 10,
+     "rest": 5,
+     "step": 0.1
+    },
+    {
+     "key": "scale",
+     "name": "Scale",
+     "from": 0.1,
+     "to": 10,
+     "rest": 1,
+     "step": 0.1
+    },
+    {
+     "key": "bristleDetail",
+     "name": "Bristle Detail",
+     "from": 0,
+     "to": 10,
+     "rest": 5,
+     "step": 0.1
+    },
+    {
+     "key": "shine",
+     "name": "Shine",
+     "from": 0,
+     "to": 10,
+     "rest": 1,
+     "step": 0.1
+    }
+   ],
+   "show": {
+    "stylization": 4,
+    "scale": 0.4
+   },
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.watercolor",
+   "text": "Watercolor",
+   "set": [
+    {
+     "key": "brushDetail",
+     "name": "Detail",
+     "from": 1,
+     "to": 14,
+     "rest": 9,
+     "step": 1
+    },
+    {
+     "key": "shadowIntensity",
+     "name": "Shadows",
+     "from": 0,
+     "to": 10,
+     "rest": 1,
+     "step": 1
+    },
+    {
+     "key": "texture",
+     "name": "Texture",
+     "from": 1,
+     "to": 3,
+     "rest": 1,
+     "step": 1
+    }
+   ],
+   "show": {
+    "brushDetail": 9,
+    "shadowIntensity": 1,
+    "texture": 1
+   },
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.posterEdges",
+   "text": "Poster Edges",
+   "set": [
+    {
+     "key": "edgeThickness",
+     "name": "Edge Thickness",
+     "from": 0,
+     "to": 10,
+     "rest": 2,
+     "step": 1
+    },
+    {
+     "key": "edgeIntensity",
+     "name": "Edge Intensity",
+     "from": 0,
+     "to": 10,
+     "rest": 1,
+     "step": 1
+    },
+    {
+     "key": "posterization",
+     "name": "Posterization",
+     "from": 0,
+     "to": 6,
+     "rest": 2,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.cutout",
+   "text": "Cutout",
+   "set": [
+    {
+     "key": "numberOfLevels",
+     "name": "Number Of Levels",
+     "from": 2,
+     "to": 8,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "edgeSimplicity",
+     "name": "Edge Simplicity",
+     "from": 0,
+     "to": 10,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "edgeFidelity",
+     "name": "Edge Fidelity",
+     "from": 1,
+     "to": 3,
+     "rest": 2,
+     "step": 0.1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.charcoal",
+   "text": "Charcoal",
+   "set": [
+    {
+     "key": "charcoalThickness",
+     "name": "Charcoal Thickness",
+     "from": 1,
+     "to": 7,
+     "rest": 1,
+     "step": 1
+    },
+    {
+     "key": "detail",
+     "name": "Detail",
+     "from": 0,
+     "to": 5,
+     "rest": 5,
+     "step": 1
+    },
+    {
+     "key": "lightDarkBalance",
+     "name": "Light Dark Balance",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.neonGlow",
+   "text": "Neon Glow",
+   "set": [
+    {
+     "key": "glowSize",
+     "name": "Glow Size",
+     "from": -24,
+     "to": 24,
+     "rest": 5,
+     "step": 1
+    },
+    {
+     "key": "glowBrightness",
+     "name": "Glow Brightness",
+     "from": 0,
+     "to": 50,
+     "rest": 15,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.stylize.emboss",
+   "text": "Emboss",
+   "set": [
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 135,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "height",
+     "name": "Height",
+     "from": 1,
+     "to": 100,
+     "rest": 3,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": 1,
+     "to": 500,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    }
+   ],
+   "show": {
+    "angle": 135,
+    "height": 3,
+    "amount": 100
+   },
+   "group": "art",
+   "live": "layer.newFilterLayer.stylize.emboss"
+  },
+  {
+   "id": "filter.stylize.findEdges",
+   "text": "Find Edges",
+   "set": [],
+   "show": {},
+   "group": "art",
+   "live": "layer.newFilterLayer.stylize.findEdges"
+  },
+  {
+   "id": "filter.gallery.glowingEdges",
+   "text": "Glowing Edges",
+   "set": [
+    {
+     "key": "edgeWidth",
+     "name": "Edge Width",
+     "from": 1,
+     "to": 14,
+     "rest": 2,
+     "step": 1
+    },
+    {
+     "key": "edgeBrightness",
+     "name": "Edge Brightness",
+     "from": 0,
+     "to": 20,
+     "rest": 6,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 1,
+     "to": 15,
+     "rest": 5,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.distort.twirl",
+   "text": "Twirl",
+   "set": [
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -999,
+     "to": 999,
+     "rest": 90,
+     "step": 1,
+     "unit": "°"
+    }
+   ],
+   "show": {
+    "angle": 160
+   },
+   "group": "bend"
+  },
+  {
+   "id": "filter.distort.pinch",
+   "text": "Pinch",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": -100,
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "unit": "%"
+    }
+   ],
+   "show": {
+    "amount": 80
+   },
+   "group": "bend"
+  },
+  {
+   "id": "filter.distort.spherize",
+   "text": "Spherize",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": -100,
+     "to": 100,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    }
+   ],
+   "show": {
+    "amount": 100
+   },
+   "group": "bend"
+  },
+  {
+   "id": "filter.distort.ripple",
+   "text": "Ripple",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": -999,
+     "to": 999,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "kind": "choice",
+     "rest": "medium",
+     "options": [
+      {
+       "value": "small",
+       "text": "Small"
+      },
+      {
+       "value": "medium",
+       "text": "Medium"
+      },
+      {
+       "value": "large",
+       "text": "Large"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "amount": 250,
+    "size": "small"
+   },
+   "group": "bend"
+  },
+  {
+   "id": "filter.distort.wave",
+   "text": "Wave",
+   "set": [
+    {
+     "key": "generators",
+     "name": "Number of Generators",
+     "from": 1,
+     "to": 30,
+     "rest": 5,
+     "step": 1
+    },
+    {
+     "key": "wavelengthMax",
+     "name": "Wavelength",
+     "from": 2,
+     "to": 999,
+     "rest": 120,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "amplitudeMax",
+     "name": "Amplitude",
+     "from": 1,
+     "to": 300,
+     "rest": 35,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {
+    "generators": 1,
+    "wavelengthMin": 25,
+    "wavelengthMax": 30,
+    "amplitudeMin": 2,
+    "amplitudeMax": 4
+   },
+   "group": "bend"
+  },
+  {
+   "id": "filter.distort.polarCoordinates",
+   "text": "Polar Coordinates",
+   "set": [
+    {
+     "key": "mode",
+     "name": "Type",
+     "kind": "choice",
+     "rest": "rectangularToPolar",
+     "options": [
+      {
+       "value": "rectangularToPolar",
+       "text": "Rectangular to Polar"
+      },
+      {
+       "value": "polarToRectangular",
+       "text": "Polar to Rectangular"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "mode": "rectangularToPolar"
+   },
+   "group": "bend"
+  },
+  {
+   "id": "filter.blur.boxBlur",
+   "text": "Box Blur",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 1,
+     "to": 500,
+     "rest": 10,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {
+    "radius": 4
+   },
+   "group": "blur",
+   "live": "layer.newFilterLayer.blur.boxBlur"
+  },
+  {
+   "id": "filter.blur.shapeBlur",
+   "text": "Shape Blur",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 5,
+     "to": 300,
+     "rest": 20,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "shape",
+     "name": "Shape",
+     "kind": "list",
+     "rest": "circle",
+     "options": [
+      {
+       "value": "circle",
+       "text": "Circle"
+      },
+      {
+       "value": "ring",
+       "text": "Ring"
+      },
+      {
+       "value": "square",
+       "text": "Square"
+      },
+      {
+       "value": "diamond",
+       "text": "Diamond"
+      },
+      {
+       "value": "triangle",
+       "text": "Triangle"
+      },
+      {
+       "value": "hexagon",
+       "text": "Hexagon"
+      },
+      {
+       "value": "star",
+       "text": "Star"
+      },
+      {
+       "value": "heart",
+       "text": "Heart"
+      },
+      {
+       "value": "cross",
+       "text": "Cross"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "radius": 6,
+    "shape": "star"
+   },
+   "group": "blur"
+  },
+  {
+   "id": "filter.blur.smartBlur",
+   "text": "Smart Blur",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 0.1,
+     "to": 100,
+     "rest": 3,
+     "step": 0.1,
+     "unit": " px"
+    },
+    {
+     "key": "threshold",
+     "name": "Threshold",
+     "from": 0.1,
+     "to": 100,
+     "rest": 25,
+     "step": 0.1
+    }
+   ],
+   "show": {
+    "radius": 3
+   },
+   "group": "blur"
+  },
+  {
+   "id": "filter.blurGallery.irisBlur",
+   "text": "Iris Blur",
+   "set": [
+    {
+     "key": "blur",
+     "name": "Blur",
+     "from": 0,
+     "to": 200,
+     "rest": 15,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "centerX",
+     "name": "Center X",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    },
+    {
+     "key": "centerY",
+     "name": "Center Y",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    },
+    {
+     "key": "radiusX",
+     "name": "Width",
+     "from": 0.01,
+     "to": 1,
+     "rest": 0.35,
+     "step": 0.01
+    },
+    {
+     "key": "radiusY",
+     "name": "Height",
+     "from": 0.01,
+     "to": 1,
+     "rest": 0.25,
+     "step": 0.01
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "feather",
+     "name": "Feather",
+     "from": 0,
+     "to": 0.99,
+     "rest": 0.5,
+     "step": 0.01
+    }
+   ],
+   "show": {
+    "blur": 5
+   },
+   "group": "blur"
+  },
+  {
+   "id": "filter.blurGallery.spinBlur",
+   "text": "Spin Blur",
+   "set": [
+    {
+     "key": "blurAngle",
+     "name": "Angle",
+     "from": 0,
+     "to": 360,
+     "rest": 15,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "centerX",
+     "name": "Center X",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    },
+    {
+     "key": "centerY",
+     "name": "Center Y",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    },
+    {
+     "key": "radiusX",
+     "name": "Width",
+     "from": 0.01,
+     "to": 1,
+     "rest": 0.3,
+     "step": 0.01
+    },
+    {
+     "key": "radiusY",
+     "name": "Height",
+     "from": 0.01,
+     "to": 1,
+     "rest": 0.3,
+     "step": 0.01
+    }
+   ],
+   "show": {
+    "blurAngle": 40
+   },
+   "group": "blur"
+  },
+  {
+   "id": "filter.blurGallery.pathBlur",
+   "text": "Path Blur",
+   "set": [
+    {
+     "key": "speed",
+     "name": "Speed",
+     "from": 0,
+     "to": 500,
+     "rest": 50,
+     "step": 1
+    },
+    {
+     "key": "taper",
+     "name": "Taper",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "startX",
+     "name": "Start X",
+     "from": 0,
+     "to": 1,
+     "rest": 0.2,
+     "step": 0.01
+    },
+    {
+     "key": "startY",
+     "name": "Start Y",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    },
+    {
+     "key": "endX",
+     "name": "End X",
+     "from": 0,
+     "to": 1,
+     "rest": 0.8,
+     "step": 0.01
+    },
+    {
+     "key": "endY",
+     "name": "End Y",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    }
+   ],
+   "show": {
+    "speed": 30
+   },
+   "group": "blur"
+  },
+  {
+   "id": "filter.noise.despeckle",
+   "text": "Despeckle",
+   "set": [],
+   "show": {},
+   "group": "sharpen",
+   "live": "layer.newFilterLayer.noise.despeckle"
+  },
+  {
+   "id": "filter.lensCorrection",
+   "text": "Lens Correction",
+   "set": [
+    {
+     "key": "distortion",
+     "name": "Remove Distortion",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Perspective",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Perspective",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -45,
+     "to": 45,
+     "rest": 0,
+     "step": 0.1,
+     "unit": "°"
+    },
+    {
+     "key": "scale",
+     "name": "Scale",
+     "from": 50,
+     "to": 150,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "redCyan",
+     "name": "Fix Red/Cyan Fringe",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "blueYellow",
+     "name": "Fix Blue/Yellow Fringe",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "vignetteAmount",
+     "name": "Vignette",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    }
+   ],
+   "show": {
+    "distortion": 60
+   },
+   "group": "sharpen"
+  },
+  {
+   "id": "image.adjustments.shadowsHighlights",
+   "text": "Shadows/Highlights",
+   "set": [
+    {
+     "key": "shadowAmount",
+     "name": "Shadows Amount",
+     "from": 0,
+     "to": 100,
+     "rest": 35,
+     "step": 1
+    },
+    {
+     "key": "shadowTone",
+     "name": "Shadows Tone",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1
+    },
+    {
+     "key": "highlightAmount",
+     "name": "Highlights Amount",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "highlightTone",
+     "name": "Highlights Tone",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1
+    },
+    {
+     "key": "color",
+     "name": "Color Correction",
+     "from": -100,
+     "to": 100,
+     "rest": 20,
+     "step": 1
+    },
+    {
+     "key": "midtone",
+     "name": "Midtone Contrast",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    }
+   ],
+   "show": {
+    "shadowAmount": 80,
+    "highlightAmount": 40
+   },
+   "group": "light"
+  },
+  {
+   "id": "image.autoTone",
+   "text": "Auto Tone",
+   "set": [],
+   "show": {},
+   "group": "light"
+  },
+  {
+   "id": "image.autoContrast",
+   "text": "Auto Contrast",
+   "set": [],
+   "show": {},
+   "group": "light"
+  },
+  {
+   "id": "image.autoColor",
+   "text": "Auto Color",
+   "set": [],
+   "show": {},
+   "group": "light"
+  },
+  {
+   "id": "image.adjustments.equalize",
+   "text": "Equalize",
+   "set": [],
+   "show": {},
+   "group": "light"
+  },
+  {
+   "id": "image.adjustments.desaturate",
+   "text": "Desaturate",
+   "set": [],
+   "show": {},
+   "group": "light"
+  },
+  {
+   "id": "image.adjustments.replaceColor",
+   "text": "Replace Color",
+   "set": [
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#3366cc"
+    },
+    {
+     "key": "fuzziness",
+     "name": "Fuzziness",
+     "from": 0,
+     "to": 200,
+     "rest": 40,
+     "step": 1
+    },
+    {
+     "key": "hue",
+     "name": "Hue",
+     "from": -180,
+     "to": 180,
+     "rest": 60,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "saturation",
+     "name": "Saturation",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "lightness",
+     "name": "Lightness",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    }
+   ],
+   "show": {
+    "color": "#3366cc",
+    "fuzziness": 160,
+    "hue": 120
+   },
+   "group": "light"
+  },
+  {
+   "id": "filter.render.relight",
+   "text": "Relight",
+   "set": [
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 45,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "elevation",
+     "name": "Height",
+     "from": 0,
+     "to": 90,
+     "rest": 40,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "intensity",
+     "name": "Intensity",
+     "from": 0,
+     "to": 100,
+     "rest": 40,
+     "step": 1
+    },
+    {
+     "key": "ambient",
+     "name": "Ambience",
+     "from": 0,
+     "to": 100,
+     "rest": 55,
+     "step": 1
+    },
+    {
+     "key": "warmth",
+     "name": "Temperature",
+     "from": -100,
+     "to": 100,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "softness",
+     "name": "Feather",
+     "from": 1,
+     "to": 100,
+     "rest": 25,
+     "step": 1
+    }
+   ],
+   "show": {
+    "intensity": 80,
+    "ambient": 30
+   },
+   "group": "light"
+  },
+  {
+   "id": "filter.render.lightingEffects",
+   "text": "Lighting Effects",
+   "set": [
+    {
+     "key": "lightType",
+     "name": "Light Type",
+     "kind": "choice",
+     "rest": "spot",
+     "options": [
+      {
+       "value": "spot",
+       "text": "Spot"
+      },
+      {
+       "value": "point",
+       "text": "Point"
+      },
+      {
+       "value": "infinite",
+       "text": "Infinite"
+      }
+     ]
+    },
+    {
+     "key": "intensity",
+     "name": "Intensity",
+     "from": -100,
+     "to": 100,
+     "rest": 75,
+     "step": 1
+    },
+    {
+     "key": "lightX",
+     "name": "Light X",
+     "from": 0,
+     "to": 1,
+     "rest": 0.25,
+     "step": 0.01
+    },
+    {
+     "key": "lightY",
+     "name": "Light Y",
+     "from": 0,
+     "to": 1,
+     "rest": 0.2,
+     "step": 0.01
+    },
+    {
+     "key": "targetX",
+     "name": "Target X",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    },
+    {
+     "key": "targetY",
+     "name": "Target Y",
+     "from": 0,
+     "to": 1,
+     "rest": 0.55,
+     "step": 0.01
+    },
+    {
+     "key": "cone",
+     "name": "Cone Angle",
+     "from": 1,
+     "to": 89,
+     "rest": 45,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "ambience",
+     "name": "Ambient Light",
+     "from": -100,
+     "to": 100,
+     "rest": 8,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "light"
+  },
+  {
+   "id": "filter.render.lensFlare",
+   "text": "Lens Flare",
+   "set": [
+    {
+     "key": "brightness",
+     "name": "Brightness",
+     "from": 10,
+     "to": 300,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "centerX",
+     "name": "Center X",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    },
+    {
+     "key": "centerY",
+     "name": "Center Y",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    },
+    {
+     "key": "lens",
+     "name": "Lens Type",
+     "kind": "list",
+     "rest": "zoom",
+     "options": [
+      {
+       "value": "zoom",
+       "text": "50–300mm Zoom"
+      },
+      {
+       "value": "prime35",
+       "text": "35mm Prime"
+      },
+      {
+       "value": "prime105",
+       "text": "105mm Prime"
+      },
+      {
+       "value": "moviePrime",
+       "text": "Movie Prime"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "brightness": 120,
+    "centerX": 0.7,
+    "centerY": 0.3
+   },
+   "group": "light"
+  },
+  {
+   "id": "filter.pixelate.pointillize",
+   "text": "Pointillize",
+   "set": [
+    {
+     "key": "cellSize",
+     "name": "Cell Size",
+     "from": 3,
+     "to": 300,
+     "rest": 12,
+     "step": 1
+    }
+   ],
+   "show": {
+    "cellSize": 4
+   },
+   "group": "texture"
+  },
+  {
+   "id": "filter.pixelate.mezzotint",
+   "text": "Mezzotint",
+   "set": [
+    {
+     "key": "type",
+     "name": "Type",
+     "kind": "list",
+     "rest": "mediumDots",
+     "options": [
+      {
+       "value": "fineDots",
+       "text": "Fine Dots"
+      },
+      {
+       "value": "mediumDots",
+       "text": "Medium Dots"
+      },
+      {
+       "value": "grainyDots",
+       "text": "Grainy Dots"
+      },
+      {
+       "value": "coarseDots",
+       "text": "Coarse Dots"
+      },
+      {
+       "value": "shortLines",
+       "text": "Short Lines"
+      },
+      {
+       "value": "mediumLines",
+       "text": "Medium Lines"
+      },
+      {
+       "value": "longLines",
+       "text": "Long Lines"
+      },
+      {
+       "value": "shortStrokes",
+       "text": "Short Strokes"
+      },
+      {
+       "value": "mediumStrokes",
+       "text": "Medium Strokes"
+      },
+      {
+       "value": "longStrokes",
+       "text": "Long Strokes"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "type": "mediumDots"
+   },
+   "group": "texture"
+  },
+  {
+   "id": "filter.pixelate.fragment",
+   "text": "Fragment",
+   "set": [],
+   "show": {},
+   "group": "texture"
+  },
+  {
+   "id": "filter.pixelate.facet",
+   "text": "Facet",
+   "set": [],
+   "show": {},
+   "group": "texture"
+  },
+  {
+   "id": "filter.stylize.diffuse",
+   "text": "Diffuse",
+   "set": [
+    {
+     "key": "mode",
+     "name": "Mode",
+     "kind": "list",
+     "rest": "normal",
+     "options": [
+      {
+       "value": "normal",
+       "text": "Normal"
+      },
+      {
+       "value": "darkenOnly",
+       "text": "Darken Only"
+      },
+      {
+       "value": "lightenOnly",
+       "text": "Lighten Only"
+      },
+      {
+       "value": "anisotropic",
+       "text": "Anisotropic"
+      }
+     ]
+    }
+   ],
+   "show": {},
+   "group": "texture"
+  },
+  {
+   "id": "filter.stylize.tiles",
+   "text": "Tiles",
+   "set": [
+    {
+     "key": "count",
+     "name": "Number of Tiles",
+     "from": 1,
+     "to": 99,
+     "rest": 10,
+     "step": 1
+    },
+    {
+     "key": "maxOffset",
+     "name": "Maximum Offset",
+     "from": 1,
+     "to": 99,
+     "rest": 10,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "fill",
+     "name": "Fill Empty Area With",
+     "kind": "list",
+     "rest": "background",
+     "options": [
+      {
+       "value": "background",
+       "text": "Background Color"
+      },
+      {
+       "value": "foreground",
+       "text": "Foreground Color"
+      },
+      {
+       "value": "inverse",
+       "text": "Inverse Image"
+      },
+      {
+       "value": "unaltered",
+       "text": "Unaltered Image"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "count": 6
+   },
+   "group": "texture"
+  },
+  {
+   "id": "filter.stylize.extrude",
+   "text": "Extrude",
+   "set": [
+    {
+     "key": "type",
+     "name": "Type",
+     "kind": "choice",
+     "rest": "blocks",
+     "options": [
+      {
+       "value": "blocks",
+       "text": "Blocks"
+      },
+      {
+       "value": "pyramids",
+       "text": "Pyramids"
+      }
+     ]
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 2,
+     "to": 255,
+     "rest": 30,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "depth",
+     "name": "Depth",
+     "from": 1,
+     "to": 255,
+     "rest": 30,
+     "step": 1
+    }
+   ],
+   "show": {
+    "size": 8,
+    "depth": 12
+   },
+   "group": "texture"
+  },
+  {
+   "id": "filter.stylize.solarize",
+   "text": "Solarize",
+   "set": [],
+   "show": {},
+   "group": "art",
+   "live": "layer.newFilterLayer.stylize.solarize"
+  },
+  {
+   "id": "filter.stylize.wind",
+   "text": "Wind",
+   "set": [
+    {
+     "key": "method",
+     "name": "Method",
+     "kind": "choice",
+     "rest": "wind",
+     "options": [
+      {
+       "value": "wind",
+       "text": "Wind"
+      },
+      {
+       "value": "blast",
+       "text": "Blast"
+      },
+      {
+       "value": "stagger",
+       "text": "Stagger"
+      }
+     ]
+    },
+    {
+     "key": "direction",
+     "name": "Direction",
+     "kind": "choice",
+     "rest": "fromRight",
+     "options": [
+      {
+       "value": "fromRight",
+       "text": "From the Right"
+      },
+      {
+       "value": "fromLeft",
+       "text": "From the Left"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "method": "blast"
+   },
+   "group": "art"
+  },
+  {
+   "id": "filter.stylize.traceContour",
+   "text": "Trace Contour",
+   "set": [
+    {
+     "key": "level",
+     "name": "Level",
+     "from": 0,
+     "to": 255,
+     "rest": 128,
+     "step": 1
+    },
+    {
+     "key": "edge",
+     "name": "Edge",
+     "kind": "choice",
+     "rest": "lower",
+     "options": [
+      {
+       "value": "lower",
+       "text": "Lower"
+      },
+      {
+       "value": "upper",
+       "text": "Upper"
+      }
+     ]
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.other.minimum",
+   "text": "Minimum",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 0.2,
+     "to": 100,
+     "rest": 3,
+     "step": 0.1,
+     "unit": " px"
+    },
+    {
+     "key": "preserve",
+     "name": "Preserve",
+     "kind": "choice",
+     "rest": "roundness",
+     "options": [
+      {
+       "value": "squareness",
+       "text": "Squareness"
+      },
+      {
+       "value": "roundness",
+       "text": "Roundness"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "radius": 2
+   },
+   "group": "art",
+   "live": "layer.newFilterLayer.other.minimum"
+  },
+  {
+   "id": "filter.other.maximum",
+   "text": "Maximum",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "from": 0.2,
+     "to": 100,
+     "rest": 3,
+     "step": 0.1,
+     "unit": " px"
+    },
+    {
+     "key": "preserve",
+     "name": "Preserve",
+     "kind": "choice",
+     "rest": "roundness",
+     "options": [
+      {
+       "value": "squareness",
+       "text": "Squareness"
+      },
+      {
+       "value": "roundness",
+       "text": "Roundness"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "radius": 2
+   },
+   "group": "art",
+   "live": "layer.newFilterLayer.other.maximum"
+  },
+  {
+   "id": "filter.distort.zigZag",
+   "text": "ZigZag",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": -100,
+     "to": 100,
+     "rest": 20,
+     "step": 1
+    },
+    {
+     "key": "ridges",
+     "name": "Ridges",
+     "from": 0,
+     "to": 20,
+     "rest": 5,
+     "step": 1
+    },
+    {
+     "key": "style",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "pondRipples",
+     "options": [
+      {
+       "value": "pondRipples",
+       "text": "Pond Ripples"
+      },
+      {
+       "value": "outFromCenter",
+       "text": "Out from Center"
+      },
+      {
+       "value": "aroundCenter",
+       "text": "Around Center"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "amount": 40
+   },
+   "group": "bend"
+  },
+  {
+   "id": "filter.distort.shear",
+   "text": "Shear",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "from": -100,
+     "to": 100,
+     "rest": 25,
+     "step": 1
+    },
+    {
+     "key": "undefinedAreas",
+     "name": "Undefined Areas",
+     "kind": "choice",
+     "rest": "repeat",
+     "options": [
+      {
+       "value": "wrap",
+       "text": "Wrap Around"
+      },
+      {
+       "value": "repeat",
+       "text": "Repeat Edge Pixels"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "amount": 50
+   },
+   "group": "bend"
+  },
+  {
+   "id": "filter.other.offset",
+   "text": "Offset",
+   "set": [
+    {
+     "key": "horizontal",
+     "name": "Horizontal",
+     "kind": "number",
+     "rest": 100,
+     "unit": " px"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical",
+     "kind": "number",
+     "rest": 100,
+     "unit": " px"
+    },
+    {
+     "key": "undefinedAreas",
+     "name": "Undefined Areas",
+     "kind": "choice",
+     "rest": "wrap",
+     "options": [
+      {
+       "value": "wrap",
+       "text": "Wrap Around"
+      },
+      {
+       "value": "repeat",
+       "text": "Repeat Edge Pixels"
+      },
+      {
+       "value": "transparent",
+       "text": "Set to Transparent"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "horizontal": 40,
+    "vertical": 30
+   },
+   "group": "bend"
+  },
+  {
+   "id": "filter.render.clouds",
+   "text": "Clouds",
+   "set": [],
+   "show": {},
+   "group": "make"
+  },
+  {
+   "id": "filter.render.differenceClouds",
+   "text": "Difference Clouds",
+   "set": [],
+   "show": {},
+   "group": "make"
+  },
+  {
+   "id": "filter.render.fibers",
+   "text": "Fibers",
+   "set": [
+    {
+     "key": "variance",
+     "name": "Variance",
+     "from": 1,
+     "to": 64,
+     "rest": 16,
+     "step": 1
+    },
+    {
+     "key": "strength",
+     "name": "Strength",
+     "from": 1,
+     "to": 64,
+     "rest": 4,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "make"
+  },
+  {
+   "id": "filter.render.flame",
+   "text": "Flame",
+   "set": [
+    {
+     "key": "flameType",
+     "name": "Flame Type",
+     "kind": "choice",
+     "rest": "multipleFlamesOneDirection",
+     "options": [
+      {
+       "value": "multipleFlamesOneDirection",
+       "text": "Multiple Flames"
+      },
+      {
+       "value": "oneFlameAlongPath",
+       "text": "One Flame"
+      },
+      {
+       "value": "candleLight",
+       "text": "Candle Light"
+      }
+     ]
+    },
+    {
+     "key": "length",
+     "name": "Length",
+     "from": 1,
+     "to": 1000,
+     "rest": 150,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "width",
+     "name": "Width",
+     "from": 1,
+     "to": 1000,
+     "rest": 40,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "turbulent",
+     "name": "Turbulence",
+     "from": 0,
+     "to": 100,
+     "rest": 25,
+     "step": 1
+    }
+   ],
+   "show": {
+    "length": 60,
+    "width": 20
+   },
+   "group": "make"
+  },
+  {
+   "id": "filter.render.pictureFrame",
+   "text": "Picture Frame",
+   "set": [
+    {
+     "key": "frame",
+     "name": "Frame",
+     "kind": "list",
+     "rest": "doubleLine",
+     "options": [
+      {
+       "value": "vineWithFlowers",
+       "text": "Flowering Vine"
+      },
+      {
+       "value": "vineWithLeaves",
+       "text": "Leafy Vine"
+      },
+      {
+       "value": "ivy",
+       "text": "Ivy"
+      },
+      {
+       "value": "roses",
+       "text": "Roses"
+      },
+      {
+       "value": "daisies",
+       "text": "Daisies"
+      },
+      {
+       "value": "berries",
+       "text": "Berries"
+      },
+      {
+       "value": "bamboo",
+       "text": "Bamboo"
+      },
+      {
+       "value": "waves",
+       "text": "Waves"
+      },
+      {
+       "value": "zigzag",
+       "text": "Zigzag"
+      },
+      {
+       "value": "dots",
+       "text": "Dots"
+      },
+      {
+       "value": "rope",
+       "text": "Rope"
+      },
+      {
+       "value": "scallops",
+       "text": "Scallops"
+      },
+      {
+       "value": "doubleLine",
+       "text": "Double Line"
+      },
+      {
+       "value": "snowflakes",
+       "text": "Snowflakes"
+      },
+      {
+       "value": "stars",
+       "text": "Stars"
+      },
+      {
+       "value": "hearts",
+       "text": "Hearts"
+      }
+     ]
+    },
+    {
+     "key": "margin",
+     "name": "Margin",
+     "from": 0,
+     "to": 30,
+     "rest": 4,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 1,
+     "to": 100,
+     "rest": 50,
+     "step": 1
+    },
+    {
+     "key": "thickness",
+     "name": "Thickness",
+     "from": 1,
+     "to": 100,
+     "rest": 30,
+     "step": 1
+    },
+    {
+     "key": "vineColor",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#2e7d32"
+    }
+   ],
+   "show": {
+    "frame": "rope",
+    "size": 80
+   },
+   "group": "make"
+  },
+  {
+   "id": "filter.render.tree",
+   "text": "Tree",
+   "set": [
+    {
+     "key": "baseTreeType",
+     "name": "Tree Type",
+     "from": 1,
+     "to": 34,
+     "rest": 1,
+     "step": 1
+    },
+    {
+     "key": "leavesAmount",
+     "name": "Leaves Amount",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1
+    },
+    {
+     "key": "branchesHeight",
+     "name": "Height",
+     "from": 50,
+     "to": 300,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "x",
+     "name": "Center X",
+     "from": 0,
+     "to": 1,
+     "rest": 0.5,
+     "step": 0.01
+    },
+    {
+     "key": "y",
+     "name": "Center Y",
+     "from": 0,
+     "to": 1,
+     "rest": 0.95,
+     "step": 0.01
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 0.05,
+     "to": 2,
+     "rest": 0.8,
+     "step": 0.01
+    }
+   ],
+   "show": {},
+   "group": "make"
+  },
+  {
+   "id": "filter.other.colorToAlpha",
+   "text": "Color to Alpha",
+   "set": [
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#ffffff"
+    },
+    {
+     "key": "transparencyThreshold",
+     "name": "Transparency Threshold",
+     "from": 0,
+     "to": 1,
+     "rest": 0,
+     "step": 0.01
+    },
+    {
+     "key": "opacityThreshold",
+     "name": "Opacity Threshold",
+     "from": 0,
+     "to": 1,
+     "rest": 1,
+     "step": 0.01
+    }
+   ],
+   "show": {},
+   "group": "make"
+  },
+  {
+   "id": "filter.gallery.accentedEdges",
+   "text": "Accented Edges",
+   "set": [
+    {
+     "key": "edgeWidth",
+     "name": "Edge Width",
+     "from": 1,
+     "to": 14,
+     "rest": 2,
+     "step": 1
+    },
+    {
+     "key": "edgeBrightness",
+     "name": "Edge Brightness",
+     "from": 0,
+     "to": 50,
+     "rest": 38,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 1,
+     "to": 15,
+     "rest": 5,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "strokes"
+  },
+  {
+   "id": "filter.gallery.angledStrokes",
+   "text": "Angled Strokes",
+   "set": [
+    {
+     "key": "directionBalance",
+     "name": "Direction Balance",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1
+    },
+    {
+     "key": "strokeLength",
+     "name": "Stroke Length",
+     "from": 3,
+     "to": 50,
+     "rest": 15,
+     "step": 1
+    },
+    {
+     "key": "sharpness",
+     "name": "Sharpness",
+     "from": 0,
+     "to": 10,
+     "rest": 3,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "strokes"
+  },
+  {
+   "id": "filter.gallery.crosshatch",
+   "text": "Crosshatch",
+   "set": [
+    {
+     "key": "strokeLength",
+     "name": "Stroke Length",
+     "from": 3,
+     "to": 50,
+     "rest": 9,
+     "step": 1
+    },
+    {
+     "key": "sharpness",
+     "name": "Sharpness",
+     "from": 0,
+     "to": 20,
+     "rest": 6,
+     "step": 1
+    },
+    {
+     "key": "strength",
+     "name": "Strength",
+     "from": 1,
+     "to": 3,
+     "rest": 1,
+     "step": 0.1
+    }
+   ],
+   "show": {},
+   "group": "strokes"
+  },
+  {
+   "id": "filter.gallery.darkStrokes",
+   "text": "Dark Strokes",
+   "set": [
+    {
+     "key": "balance",
+     "name": "Balance",
+     "from": 0,
+     "to": 10,
+     "rest": 5,
+     "step": 1
+    },
+    {
+     "key": "blackIntensity",
+     "name": "Black Intensity",
+     "from": 0,
+     "to": 10,
+     "rest": 6,
+     "step": 1
+    },
+    {
+     "key": "whiteIntensity",
+     "name": "White Intensity",
+     "from": 0,
+     "to": 10,
+     "rest": 2,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "strokes"
+  },
+  {
+   "id": "filter.gallery.inkOutlines",
+   "text": "Ink Outlines",
+   "set": [
+    {
+     "key": "strokeLength",
+     "name": "Stroke Length",
+     "from": 1,
+     "to": 50,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "darkIntensity",
+     "name": "Dark Intensity",
+     "from": 0,
+     "to": 50,
+     "rest": 20,
+     "step": 1
+    },
+    {
+     "key": "lightIntensity",
+     "name": "Light Intensity",
+     "from": 0,
+     "to": 50,
+     "rest": 10,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "strokes"
+  },
+  {
+   "id": "filter.gallery.spatter",
+   "text": "Spatter",
+   "set": [
+    {
+     "key": "sprayRadius",
+     "name": "Spray Radius",
+     "from": 0,
+     "to": 25,
+     "rest": 10,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 1,
+     "to": 15,
+     "rest": 5,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "strokes"
+  },
+  {
+   "id": "filter.gallery.sprayedStrokes",
+   "text": "Sprayed Strokes",
+   "set": [
+    {
+     "key": "strokeLength",
+     "name": "Stroke Length",
+     "from": 0,
+     "to": 20,
+     "rest": 12,
+     "step": 1
+    },
+    {
+     "key": "sprayRadius",
+     "name": "Spray Radius",
+     "from": 0,
+     "to": 25,
+     "rest": 7,
+     "step": 1
+    },
+    {
+     "key": "strokeDirection",
+     "name": "Stroke Direction",
+     "kind": "list",
+     "rest": "rightDiagonal",
+     "options": [
+      {
+       "value": "rightDiagonal",
+       "text": "Right Diagonal"
+      },
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "leftDiagonal",
+       "text": "Left Diagonal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {},
+   "group": "strokes"
+  },
+  {
+   "id": "filter.gallery.sumiE",
+   "text": "Sumi-e",
+   "set": [
+    {
+     "key": "strokeWidth",
+     "name": "Stroke Width",
+     "from": 3,
+     "to": 15,
+     "rest": 10,
+     "step": 1
+    },
+    {
+     "key": "strokePressure",
+     "name": "Stroke Pressure",
+     "from": 0,
+     "to": 15,
+     "rest": 2,
+     "step": 1
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "from": 0,
+     "to": 40,
+     "rest": 16,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "strokes"
+  },
+  {
+   "id": "filter.gallery.basRelief",
+   "text": "Bas Relief",
+   "set": [
+    {
+     "key": "detail",
+     "name": "Detail",
+     "from": 1,
+     "to": 15,
+     "rest": 13,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 1,
+     "to": 15,
+     "rest": 3,
+     "step": 1
+    },
+    {
+     "key": "light",
+     "name": "Light",
+     "kind": "list",
+     "rest": "bottom",
+     "options": [
+      {
+       "value": "bottom",
+       "text": "Bottom"
+      },
+      {
+       "value": "bottomLeft",
+       "text": "Bottom Left"
+      },
+      {
+       "value": "left",
+       "text": "Left"
+      },
+      {
+       "value": "topLeft",
+       "text": "Top Left"
+      },
+      {
+       "value": "top",
+       "text": "Top"
+      },
+      {
+       "value": "topRight",
+       "text": "Top Right"
+      },
+      {
+       "value": "right",
+       "text": "Right"
+      },
+      {
+       "value": "bottomRight",
+       "text": "Bottom Right"
+      }
+     ]
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.chalkCharcoal",
+   "text": "Chalk & Charcoal",
+   "set": [
+    {
+     "key": "charcoalArea",
+     "name": "Charcoal Area",
+     "from": 0,
+     "to": 20,
+     "rest": 6,
+     "step": 1
+    },
+    {
+     "key": "chalkArea",
+     "name": "Chalk Area",
+     "from": 0,
+     "to": 20,
+     "rest": 6,
+     "step": 1
+    },
+    {
+     "key": "strokePressure",
+     "name": "Stroke Pressure",
+     "from": 0,
+     "to": 5,
+     "rest": 1,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.chrome",
+   "text": "Chrome",
+   "set": [
+    {
+     "key": "detail",
+     "name": "Detail",
+     "from": 0,
+     "to": 10,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 0,
+     "to": 10,
+     "rest": 7,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.conteCrayon",
+   "text": "Conté Crayon",
+   "set": [
+    {
+     "key": "foregroundLevel",
+     "name": "Foreground Level",
+     "from": 1,
+     "to": 15,
+     "rest": 11,
+     "step": 1
+    },
+    {
+     "key": "backgroundLevel",
+     "name": "Background Level",
+     "from": 1,
+     "to": 15,
+     "rest": 7,
+     "step": 1
+    },
+    {
+     "key": "texture",
+     "name": "Texture",
+     "kind": "list",
+     "rest": "canvas",
+     "options": [
+      {
+       "value": "canvas",
+       "text": "Canvas"
+      },
+      {
+       "value": "brick",
+       "text": "Brick"
+      },
+      {
+       "value": "burlap",
+       "text": "Burlap"
+      },
+      {
+       "value": "sandstone",
+       "text": "Sandstone"
+      }
+     ]
+    },
+    {
+     "key": "scaling",
+     "name": "Scaling",
+     "from": 50,
+     "to": 200,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "relief",
+     "name": "Relief",
+     "from": 0,
+     "to": 50,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "light",
+     "name": "Light",
+     "kind": "list",
+     "rest": "top",
+     "options": [
+      {
+       "value": "top",
+       "text": "Top"
+      },
+      {
+       "value": "topRight",
+       "text": "Top Right"
+      },
+      {
+       "value": "right",
+       "text": "Right"
+      },
+      {
+       "value": "bottomRight",
+       "text": "Bottom Right"
+      },
+      {
+       "value": "bottom",
+       "text": "Bottom"
+      },
+      {
+       "value": "bottomLeft",
+       "text": "Bottom Left"
+      },
+      {
+       "value": "left",
+       "text": "Left"
+      },
+      {
+       "value": "topLeft",
+       "text": "Top Left"
+      }
+     ]
+    },
+    {
+     "key": "invert",
+     "name": "Invert",
+     "kind": "switch",
+     "rest": false
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.graphicPen",
+   "text": "Graphic Pen",
+   "set": [
+    {
+     "key": "strokeLength",
+     "name": "Stroke Length",
+     "from": 1,
+     "to": 15,
+     "rest": 15,
+     "step": 1
+    },
+    {
+     "key": "lightDarkBalance",
+     "name": "Light Dark Balance",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1
+    },
+    {
+     "key": "strokeDirection",
+     "name": "Stroke Direction",
+     "kind": "list",
+     "rest": "rightDiagonal",
+     "options": [
+      {
+       "value": "rightDiagonal",
+       "text": "Right Diagonal"
+      },
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "leftDiagonal",
+       "text": "Left Diagonal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.halftonePattern",
+   "text": "Halftone Pattern",
+   "set": [
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 1,
+     "to": 12,
+     "rest": 1,
+     "step": 1
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "from": 0,
+     "to": 50,
+     "rest": 5,
+     "step": 1
+    },
+    {
+     "key": "patternType",
+     "name": "Pattern Type",
+     "kind": "choice",
+     "rest": "dot",
+     "options": [
+      {
+       "value": "dot",
+       "text": "Dot"
+      },
+      {
+       "value": "circle",
+       "text": "Circle"
+      },
+      {
+       "value": "line",
+       "text": "Line"
+      }
+     ]
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.notePaper",
+   "text": "Note Paper",
+   "set": [
+    {
+     "key": "imageBalance",
+     "name": "Image Balance",
+     "from": 0,
+     "to": 50,
+     "rest": 25,
+     "step": 1
+    },
+    {
+     "key": "graininess",
+     "name": "Graininess",
+     "from": 0,
+     "to": 20,
+     "rest": 10,
+     "step": 1
+    },
+    {
+     "key": "relief",
+     "name": "Relief",
+     "from": 0,
+     "to": 25,
+     "rest": 11,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.photocopy",
+   "text": "Photocopy",
+   "set": [
+    {
+     "key": "detail",
+     "name": "Detail",
+     "from": 1,
+     "to": 24,
+     "rest": 7,
+     "step": 1
+    },
+    {
+     "key": "darkness",
+     "name": "Darkness",
+     "from": 1,
+     "to": 50,
+     "rest": 8,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.plaster",
+   "text": "Plaster",
+   "set": [
+    {
+     "key": "imageBalance",
+     "name": "Image Balance",
+     "from": 0,
+     "to": 50,
+     "rest": 20,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 1,
+     "to": 15,
+     "rest": 2,
+     "step": 1
+    },
+    {
+     "key": "light",
+     "name": "Light",
+     "kind": "list",
+     "rest": "top",
+     "options": [
+      {
+       "value": "top",
+       "text": "Top"
+      },
+      {
+       "value": "topRight",
+       "text": "Top Right"
+      },
+      {
+       "value": "right",
+       "text": "Right"
+      },
+      {
+       "value": "bottomRight",
+       "text": "Bottom Right"
+      },
+      {
+       "value": "bottom",
+       "text": "Bottom"
+      },
+      {
+       "value": "bottomLeft",
+       "text": "Bottom Left"
+      },
+      {
+       "value": "left",
+       "text": "Left"
+      },
+      {
+       "value": "topLeft",
+       "text": "Top Left"
+      }
+     ]
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.reticulation",
+   "text": "Reticulation",
+   "set": [
+    {
+     "key": "density",
+     "name": "Density",
+     "from": 0,
+     "to": 50,
+     "rest": 12,
+     "step": 1
+    },
+    {
+     "key": "foregroundLevel",
+     "name": "Foreground Level",
+     "from": 0,
+     "to": 50,
+     "rest": 40,
+     "step": 1
+    },
+    {
+     "key": "backgroundLevel",
+     "name": "Background Level",
+     "from": 0,
+     "to": 50,
+     "rest": 5,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.stamp",
+   "text": "Stamp",
+   "set": [
+    {
+     "key": "lightDarkBalance",
+     "name": "Light Dark Balance",
+     "from": 0,
+     "to": 50,
+     "rest": 25,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 1,
+     "to": 50,
+     "rest": 5,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.tornEdges",
+   "text": "Torn Edges",
+   "set": [
+    {
+     "key": "imageBalance",
+     "name": "Image Balance",
+     "from": 0,
+     "to": 50,
+     "rest": 25,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 1,
+     "to": 15,
+     "rest": 11,
+     "step": 1
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "from": 1,
+     "to": 25,
+     "rest": 17,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.waterPaper",
+   "text": "Water Paper",
+   "set": [
+    {
+     "key": "fiberLength",
+     "name": "Fiber Length",
+     "from": 3,
+     "to": 50,
+     "rest": 15,
+     "step": 1
+    },
+    {
+     "key": "brightness",
+     "name": "Brightness",
+     "from": 0,
+     "to": 100,
+     "rest": 60,
+     "step": 1
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "from": 0,
+     "to": 100,
+     "rest": 80,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "sketch"
+  },
+  {
+   "id": "filter.gallery.craquelure",
+   "text": "Craquelure",
+   "set": [
+    {
+     "key": "crackSpacing",
+     "name": "Crack Spacing",
+     "from": 2,
+     "to": 100,
+     "rest": 15,
+     "step": 1
+    },
+    {
+     "key": "crackDepth",
+     "name": "Crack Depth",
+     "from": 0,
+     "to": 10,
+     "rest": 6,
+     "step": 1
+    },
+    {
+     "key": "crackBrightness",
+     "name": "Crack Brightness",
+     "from": 0,
+     "to": 10,
+     "rest": 9,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "texture"
+  },
+  {
+   "id": "filter.gallery.grain",
+   "text": "Grain",
+   "set": [
+    {
+     "key": "intensity",
+     "name": "Intensity",
+     "from": 0,
+     "to": 100,
+     "rest": 40,
+     "step": 1
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1
+    },
+    {
+     "key": "grainType",
+     "name": "Grain Type",
+     "kind": "list",
+     "rest": "regular",
+     "options": [
+      {
+       "value": "regular",
+       "text": "Regular"
+      },
+      {
+       "value": "soft",
+       "text": "Soft"
+      },
+      {
+       "value": "sprinkles",
+       "text": "Sprinkles"
+      },
+      {
+       "value": "clumped",
+       "text": "Clumped"
+      },
+      {
+       "value": "contrasty",
+       "text": "Contrasty"
+      },
+      {
+       "value": "enlarged",
+       "text": "Enlarged"
+      },
+      {
+       "value": "stippled",
+       "text": "Stippled"
+      },
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      },
+      {
+       "value": "speckle",
+       "text": "Speckle"
+      }
+     ]
+    }
+   ],
+   "show": {},
+   "group": "texture"
+  },
+  {
+   "id": "filter.gallery.mosaicTiles",
+   "text": "Mosaic Tiles",
+   "set": [
+    {
+     "key": "tileSize",
+     "name": "Tile Size",
+     "from": 2,
+     "to": 100,
+     "rest": 12,
+     "step": 1
+    },
+    {
+     "key": "groutWidth",
+     "name": "Grout Width",
+     "from": 1,
+     "to": 15,
+     "rest": 3,
+     "step": 1
+    },
+    {
+     "key": "lightenGrout",
+     "name": "Lighten Grout",
+     "from": 0,
+     "to": 10,
+     "rest": 9,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "texture"
+  },
+  {
+   "id": "filter.gallery.patchwork",
+   "text": "Patchwork",
+   "set": [
+    {
+     "key": "squareSize",
+     "name": "Square Size",
+     "from": 0,
+     "to": 10,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "relief",
+     "name": "Relief",
+     "from": 0,
+     "to": 25,
+     "rest": 8,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "texture"
+  },
+  {
+   "id": "filter.gallery.stainedGlass",
+   "text": "Stained Glass",
+   "set": [
+    {
+     "key": "cellSize",
+     "name": "Cell Size",
+     "from": 2,
+     "to": 50,
+     "rest": 10,
+     "step": 1
+    },
+    {
+     "key": "borderThickness",
+     "name": "Border Thickness",
+     "from": 1,
+     "to": 20,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "lightIntensity",
+     "name": "Light Intensity",
+     "from": 0,
+     "to": 10,
+     "rest": 3,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "texture"
+  },
+  {
+   "id": "filter.gallery.coloredPencil",
+   "text": "Colored Pencil",
+   "set": [
+    {
+     "key": "pencilWidth",
+     "name": "Pencil Width",
+     "from": 1,
+     "to": 24,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "strokePressure",
+     "name": "Stroke Pressure",
+     "from": 0,
+     "to": 15,
+     "rest": 8,
+     "step": 1
+    },
+    {
+     "key": "paperBrightness",
+     "name": "Paper Brightness",
+     "from": 0,
+     "to": 50,
+     "rest": 25,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.dryBrush",
+   "text": "Dry Brush",
+   "set": [
+    {
+     "key": "brushSize",
+     "name": "Brush Size",
+     "from": 0,
+     "to": 10,
+     "rest": 2,
+     "step": 1
+    },
+    {
+     "key": "brushDetail",
+     "name": "Brush Detail",
+     "from": 0,
+     "to": 10,
+     "rest": 8,
+     "step": 1
+    },
+    {
+     "key": "texture",
+     "name": "Texture",
+     "from": 1,
+     "to": 3,
+     "rest": 1,
+     "step": 0.1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.fresco",
+   "text": "Fresco",
+   "set": [
+    {
+     "key": "brushSize",
+     "name": "Brush Size",
+     "from": 0,
+     "to": 10,
+     "rest": 2,
+     "step": 1
+    },
+    {
+     "key": "brushDetail",
+     "name": "Brush Detail",
+     "from": 0,
+     "to": 10,
+     "rest": 8,
+     "step": 1
+    },
+    {
+     "key": "texture",
+     "name": "Texture",
+     "from": 1,
+     "to": 3,
+     "rest": 1,
+     "step": 0.1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.paintDaubs",
+   "text": "Paint Daubs",
+   "set": [
+    {
+     "key": "brushSize",
+     "name": "Brush Size",
+     "from": 1,
+     "to": 50,
+     "rest": 8,
+     "step": 1
+    },
+    {
+     "key": "sharpness",
+     "name": "Sharpness",
+     "from": 0,
+     "to": 40,
+     "rest": 7,
+     "step": 1
+    },
+    {
+     "key": "brushType",
+     "name": "Brush Type",
+     "kind": "list",
+     "rest": "simple",
+     "options": [
+      {
+       "value": "simple",
+       "text": "Simple"
+      },
+      {
+       "value": "lightRough",
+       "text": "Light Rough"
+      },
+      {
+       "value": "darkRough",
+       "text": "Dark Rough"
+      },
+      {
+       "value": "wideSharp",
+       "text": "Wide Sharp"
+      },
+      {
+       "value": "wideBlurry",
+       "text": "Wide Blurry"
+      },
+      {
+       "value": "sparkle",
+       "text": "Sparkle"
+      }
+     ]
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.paletteKnife",
+   "text": "Palette Knife",
+   "set": [
+    {
+     "key": "strokeSize",
+     "name": "Stroke Size",
+     "from": 1,
+     "to": 50,
+     "rest": 25,
+     "step": 1
+    },
+    {
+     "key": "strokeDetail",
+     "name": "Stroke Detail",
+     "from": 1,
+     "to": 3,
+     "rest": 3,
+     "step": 0.1
+    },
+    {
+     "key": "softness",
+     "name": "Softness",
+     "from": 0,
+     "to": 10,
+     "rest": 0,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.plasticWrap",
+   "text": "Plastic Wrap",
+   "set": [
+    {
+     "key": "highlightStrength",
+     "name": "Highlight Strength",
+     "from": 0,
+     "to": 20,
+     "rest": 15,
+     "step": 1
+    },
+    {
+     "key": "detail",
+     "name": "Detail",
+     "from": 1,
+     "to": 15,
+     "rest": 9,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 1,
+     "to": 15,
+     "rest": 7,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.roughPastels",
+   "text": "Rough Pastels",
+   "set": [
+    {
+     "key": "strokeLength",
+     "name": "Stroke Length",
+     "from": 0,
+     "to": 40,
+     "rest": 6,
+     "step": 1
+    },
+    {
+     "key": "strokeDetail",
+     "name": "Stroke Detail",
+     "from": 1,
+     "to": 20,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "texture",
+     "name": "Texture",
+     "kind": "list",
+     "rest": "canvas",
+     "options": [
+      {
+       "value": "canvas",
+       "text": "Canvas"
+      },
+      {
+       "value": "brick",
+       "text": "Brick"
+      },
+      {
+       "value": "burlap",
+       "text": "Burlap"
+      },
+      {
+       "value": "sandstone",
+       "text": "Sandstone"
+      }
+     ]
+    },
+    {
+     "key": "scaling",
+     "name": "Scaling",
+     "from": 50,
+     "to": 200,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "relief",
+     "name": "Relief",
+     "from": 0,
+     "to": 50,
+     "rest": 20,
+     "step": 1
+    },
+    {
+     "key": "light",
+     "name": "Light",
+     "kind": "list",
+     "rest": "bottom",
+     "options": [
+      {
+       "value": "bottom",
+       "text": "Bottom"
+      },
+      {
+       "value": "bottomLeft",
+       "text": "Bottom Left"
+      },
+      {
+       "value": "left",
+       "text": "Left"
+      },
+      {
+       "value": "topLeft",
+       "text": "Top Left"
+      },
+      {
+       "value": "top",
+       "text": "Top"
+      },
+      {
+       "value": "topRight",
+       "text": "Top Right"
+      },
+      {
+       "value": "right",
+       "text": "Right"
+      },
+      {
+       "value": "bottomRight",
+       "text": "Bottom Right"
+      }
+     ]
+    },
+    {
+     "key": "invert",
+     "name": "Invert",
+     "kind": "switch",
+     "rest": false
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.smudgeStick",
+   "text": "Smudge Stick",
+   "set": [
+    {
+     "key": "strokeLength",
+     "name": "Stroke Length",
+     "from": 0,
+     "to": 10,
+     "rest": 2,
+     "step": 1
+    },
+    {
+     "key": "highlightArea",
+     "name": "Highlight Area",
+     "from": 0,
+     "to": 20,
+     "rest": 0,
+     "step": 1
+    },
+    {
+     "key": "intensity",
+     "name": "Intensity",
+     "from": 0,
+     "to": 10,
+     "rest": 10,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.sponge",
+   "text": "Sponge",
+   "set": [
+    {
+     "key": "brushSize",
+     "name": "Brush Size",
+     "from": 0,
+     "to": 10,
+     "rest": 2,
+     "step": 1
+    },
+    {
+     "key": "definition",
+     "name": "Definition",
+     "from": 0,
+     "to": 25,
+     "rest": 12,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 1,
+     "to": 15,
+     "rest": 5,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.underpainting",
+   "text": "Underpainting",
+   "set": [
+    {
+     "key": "brushSize",
+     "name": "Brush Size",
+     "from": 0,
+     "to": 40,
+     "rest": 6,
+     "step": 1
+    },
+    {
+     "key": "textureCoverage",
+     "name": "Texture Coverage",
+     "from": 0,
+     "to": 40,
+     "rest": 16,
+     "step": 1
+    },
+    {
+     "key": "texture",
+     "name": "Texture",
+     "kind": "list",
+     "rest": "canvas",
+     "options": [
+      {
+       "value": "canvas",
+       "text": "Canvas"
+      },
+      {
+       "value": "brick",
+       "text": "Brick"
+      },
+      {
+       "value": "burlap",
+       "text": "Burlap"
+      },
+      {
+       "value": "sandstone",
+       "text": "Sandstone"
+      }
+     ]
+    },
+    {
+     "key": "scaling",
+     "name": "Scaling",
+     "from": 50,
+     "to": 200,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "relief",
+     "name": "Relief",
+     "from": 0,
+     "to": 50,
+     "rest": 4,
+     "step": 1
+    },
+    {
+     "key": "light",
+     "name": "Light",
+     "kind": "list",
+     "rest": "top",
+     "options": [
+      {
+       "value": "top",
+       "text": "Top"
+      },
+      {
+       "value": "topRight",
+       "text": "Top Right"
+      },
+      {
+       "value": "right",
+       "text": "Right"
+      },
+      {
+       "value": "bottomRight",
+       "text": "Bottom Right"
+      },
+      {
+       "value": "bottom",
+       "text": "Bottom"
+      },
+      {
+       "value": "bottomLeft",
+       "text": "Bottom Left"
+      },
+      {
+       "value": "left",
+       "text": "Left"
+      },
+      {
+       "value": "topLeft",
+       "text": "Top Left"
+      }
+     ]
+    },
+    {
+     "key": "invert",
+     "name": "Invert",
+     "kind": "switch",
+     "rest": false
+    }
+   ],
+   "show": {},
+   "group": "art"
+  },
+  {
+   "id": "filter.gallery.diffuseGlow",
+   "text": "Diffuse Glow",
+   "set": [
+    {
+     "key": "graininess",
+     "name": "Graininess",
+     "from": 0,
+     "to": 10,
+     "rest": 6,
+     "step": 1
+    },
+    {
+     "key": "glowAmount",
+     "name": "Glow Amount",
+     "from": 0,
+     "to": 20,
+     "rest": 10,
+     "step": 1
+    },
+    {
+     "key": "clearAmount",
+     "name": "Clear Amount",
+     "from": 0,
+     "to": 20,
+     "rest": 15,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "bend"
+  },
+  {
+   "id": "filter.gallery.glass",
+   "text": "Glass",
+   "set": [
+    {
+     "key": "distortion",
+     "name": "Distortion",
+     "from": 0,
+     "to": 20,
+     "rest": 5,
+     "step": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "from": 1,
+     "to": 15,
+     "rest": 3,
+     "step": 1
+    },
+    {
+     "key": "texture",
+     "name": "Texture",
+     "kind": "list",
+     "rest": "frosted",
+     "options": [
+      {
+       "value": "frosted",
+       "text": "Frosted"
+      },
+      {
+       "value": "blocks",
+       "text": "Blocks"
+      },
+      {
+       "value": "canvas",
+       "text": "Canvas"
+      },
+      {
+       "value": "tinyLens",
+       "text": "Tiny Lens"
+      }
+     ]
+    },
+    {
+     "key": "scaling",
+     "name": "Scaling",
+     "from": 50,
+     "to": 200,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "invert",
+     "name": "Invert",
+     "kind": "switch",
+     "rest": false
+    }
+   ],
+   "show": {},
+   "group": "bend"
+  },
+  {
+   "id": "filter.gallery.oceanRipple",
+   "text": "Ocean Ripple",
+   "set": [
+    {
+     "key": "rippleSize",
+     "name": "Ripple Size",
+     "from": 1,
+     "to": 15,
+     "rest": 9,
+     "step": 1
+    },
+    {
+     "key": "rippleMagnitude",
+     "name": "Ripple Magnitude",
+     "from": 0,
+     "to": 20,
+     "rest": 9,
+     "step": 1
+    }
+   ],
+   "show": {},
+   "group": "bend"
+  },
+  {
+   "id": "filter.blur.average",
+   "text": "Average",
+   "set": [],
+   "show": {},
+   "group": "blur"
+  },
+  {
+   "id": "filter.blur.blur",
+   "text": "Blur",
+   "set": [],
+   "show": {},
+   "group": "blur"
+  },
+  {
+   "id": "filter.blur.blurMore",
+   "text": "Blur More",
+   "set": [],
+   "show": {},
+   "group": "blur"
+  },
+  {
+   "id": "filter.blurGallery.fieldBlur",
+   "text": "Field Blur",
+   "set": [
+    {
+     "key": "blur",
+     "name": "Blur",
+     "from": 0,
+     "to": 500,
+     "rest": 15,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {},
+   "group": "blur"
+  },
+  {
+   "id": "filter.sharpen.sharpen",
+   "text": "Sharpen",
+   "set": [],
+   "show": {},
+   "group": "sharpen"
+  },
+  {
+   "id": "filter.sharpen.sharpenMore",
+   "text": "Sharpen More",
+   "set": [],
+   "show": {},
+   "group": "sharpen"
+  },
+  {
+   "id": "filter.sharpen.sharpenEdges",
+   "text": "Sharpen Edges",
+   "set": [],
+   "show": {},
+   "group": "sharpen"
+  },
+  {
+   "id": "filter.video.deInterlace",
+   "text": "De-Interlace",
+   "set": [
+    {
+     "key": "eliminate",
+     "name": "Eliminate",
+     "kind": "choice",
+     "rest": "oddFields",
+     "options": [
+      {
+       "value": "oddFields",
+       "text": "Odd Fields"
+      },
+      {
+       "value": "evenFields",
+       "text": "Even Fields"
+      }
+     ]
+    },
+    {
+     "key": "createBy",
+     "name": "Create By",
+     "kind": "choice",
+     "rest": "interpolation",
+     "options": [
+      {
+       "value": "interpolation",
+       "text": "Interpolation"
+      },
+      {
+       "value": "duplication",
+       "text": "Duplication"
+      }
+     ]
+    }
+   ],
+   "show": {},
+   "group": "light"
+  },
+  {
+   "id": "filter.video.ntscColors",
+   "text": "NTSC Colors",
+   "set": [],
+   "show": {},
+   "group": "light"
+  }
+ ],
+ "effects": [
+  {
+   "id": "layer.layerStyle.dropShadow",
+   "key": "dropShadow",
+   "text": "Drop Shadow",
+   "set": [
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#000000"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "from": 0,
+     "to": 100,
+     "rest": 35,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 120,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "distance",
+     "name": "Distance",
+     "from": 0,
+     "to": 300,
+     "rest": 6,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "spread",
+     "name": "Spread",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 0,
+     "to": 250,
+     "rest": 12,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "layer.layerStyle.outerGlow",
+   "key": "outerGlow",
+   "text": "Outer Glow",
+   "set": [
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#ffffff"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "from": 0,
+     "to": 100,
+     "rest": 60,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "spread",
+     "name": "Spread",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 0,
+     "to": 250,
+     "rest": 16,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "layer.layerStyle.stroke",
+   "key": "stroke",
+   "text": "Stroke",
+   "set": [
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#000000"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "from": 0,
+     "to": 100,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 1,
+     "to": 250,
+     "rest": 4,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "position",
+     "name": "Position",
+     "kind": "choice",
+     "rest": "outside",
+     "options": [
+      {
+       "value": "inside",
+       "text": "Inside"
+      },
+      {
+       "value": "center",
+       "text": "Center"
+      },
+      {
+       "value": "outside",
+       "text": "Outside"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "layer.layerStyle.innerShadow",
+   "key": "innerShadow",
+   "text": "Inner Shadow",
+   "set": [
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#000000"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "from": 0,
+     "to": 100,
+     "rest": 60,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 120,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "distance",
+     "name": "Distance",
+     "from": 0,
+     "to": 300,
+     "rest": 5,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "choke",
+     "name": "Choke",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 0,
+     "to": 250,
+     "rest": 8,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "layer.layerStyle.innerGlow",
+   "key": "innerGlow",
+   "text": "Inner Glow",
+   "set": [
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#ffffff"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "from": 0,
+     "to": 100,
+     "rest": 60,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "choke",
+     "name": "Choke",
+     "from": 0,
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 0,
+     "to": 250,
+     "rest": 12,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "layer.layerStyle.bevelEmboss",
+   "key": "bevelEmboss",
+   "text": "Bevel & Emboss",
+   "set": [
+    {
+     "key": "style",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "inner",
+     "options": [
+      {
+       "value": "inner",
+       "text": "Inner Bevel"
+      },
+      {
+       "value": "outer",
+       "text": "Outer Bevel"
+      },
+      {
+       "value": "emboss",
+       "text": "Emboss"
+      },
+      {
+       "value": "pillow",
+       "text": "Pillow Emboss"
+      }
+     ]
+    },
+    {
+     "key": "depth",
+     "name": "Depth",
+     "from": 1,
+     "to": 1000,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 0,
+     "to": 250,
+     "rest": 7,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "soften",
+     "name": "Soften",
+     "from": 0,
+     "to": 16,
+     "rest": 0,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 120,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "altitude",
+     "name": "Altitude",
+     "from": 0,
+     "to": 90,
+     "rest": 30,
+     "step": 1,
+     "unit": "°"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "layer.layerStyle.colorOverlay",
+   "key": "colorOverlay",
+   "text": "Color Overlay",
+   "set": [
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#e06c75"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "from": 0,
+     "to": 100,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "layer.layerStyle.satin",
+   "key": "satin",
+   "text": "Satin",
+   "set": [
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#000000"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "from": 0,
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 120,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "distance",
+     "name": "Distance",
+     "from": 1,
+     "to": 250,
+     "rest": 11,
+     "step": 1,
+     "unit": " px"
+    },
+    {
+     "key": "size",
+     "name": "Size",
+     "from": 0,
+     "to": 250,
+     "rest": 14,
+     "step": 1,
+     "unit": " px"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "layer.layerStyle.gradientOverlay",
+   "key": "gradientOverlay",
+   "text": "Gradient Overlay",
+   "set": [
+    {
+     "key": "from",
+     "name": "Start Color",
+     "kind": "color",
+     "rest": "#61afef"
+    },
+    {
+     "key": "to",
+     "name": "End Color",
+     "kind": "color",
+     "rest": "#c678dd"
+    },
+    {
+     "key": "style",
+     "name": "Style",
+     "kind": "list",
+     "rest": "linear",
+     "options": [
+      {
+       "value": "linear",
+       "text": "Linear"
+      },
+      {
+       "value": "radial",
+       "text": "Radial"
+      },
+      {
+       "value": "angle",
+       "text": "Angle"
+      },
+      {
+       "value": "reflected",
+       "text": "Reflected"
+      },
+      {
+       "value": "diamond",
+       "text": "Diamond"
+      }
+     ]
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "from": 0,
+     "to": 100,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 90,
+     "step": 1,
+     "unit": "°"
+    },
+    {
+     "key": "scale",
+     "name": "Scale",
+     "from": 10,
+     "to": 150,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "reverse",
+     "name": "Reverse",
+     "kind": "switch",
+     "rest": false
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "layer.layerStyle.patternOverlay",
+   "key": "patternOverlay",
+   "text": "Pattern Overlay",
+   "set": [
+    {
+     "key": "pattern",
+     "name": "Pattern",
+     "kind": "pattern"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "from": 0,
+     "to": 100,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "scale",
+     "name": "Scale",
+     "from": 1,
+     "to": 1000,
+     "rest": 100,
+     "step": 1,
+     "unit": "%"
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "from": -180,
+     "to": 180,
+     "rest": 0,
+     "step": 1,
+     "unit": "°"
+    }
+   ],
+   "show": {}
+  }
+ ],
+ "looks": [
+  {
+   "id": "fx:stylize.dropShadow",
+   "text": "Drop Shadow",
+   "group": "soft",
+   "set": [
+    {
+     "key": "x",
+     "name": "X Offset",
+     "to": 100,
+     "rest": 7,
+     "step": 1,
+     "from": -100,
+     "unit": " px"
+    },
+    {
+     "key": "y",
+     "name": "Y Offset",
+     "to": 100,
+     "rest": 7,
+     "step": 1,
+     "from": -100,
+     "unit": " px"
+    },
+    {
+     "key": "blur",
+     "name": "Blur",
+     "to": 100,
+     "rest": 5,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "to": 100,
+     "rest": 75,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    },
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#000000"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:stylize.outerGlow",
+   "text": "Outer Glow",
+   "group": "soft",
+   "set": [
+    {
+     "key": "blur",
+     "name": "Blur",
+     "to": 100,
+     "rest": 10,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "to": 100,
+     "rest": 75,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    },
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#ffd166"
+    }
+   ],
+   "show": {
+    "color": "#ff9f43",
+    "mode": "normal",
+    "blur": 9
+   }
+  },
+  {
+   "id": "fx:stylize.innerGlow",
+   "text": "Inner Glow",
+   "group": "soft",
+   "set": [
+    {
+     "key": "blur",
+     "name": "Blur",
+     "to": 100,
+     "rest": 10,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    },
+    {
+     "key": "opacity",
+     "name": "Opacity",
+     "to": 100,
+     "rest": 75,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    },
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#ffd166"
+    }
+   ],
+   "show": {
+    "color": "#ffffff",
+    "blur": 9
+   }
+  },
+  {
+   "id": "fx:stylize.feather",
+   "text": "Feather",
+   "group": "soft",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "to": 200,
+     "rest": 8,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:blur.gaussian",
+   "text": "Gaussian Blur",
+   "group": "soft",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "to": 200,
+     "rest": 5,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:threeD.extrude",
+   "text": "Extrude & Bevel",
+   "group": "depth",
+   "set": [
+    {
+     "key": "depth",
+     "name": "Depth",
+     "to": 500,
+     "rest": 50,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    },
+    {
+     "key": "bevel",
+     "name": "Bevel",
+     "kind": "list",
+     "rest": "none",
+     "options": [
+      {
+       "value": "none",
+       "text": "None"
+      },
+      {
+       "value": "classic",
+       "text": "Classic"
+      },
+      {
+       "value": "rounded",
+       "text": "Round"
+      },
+      {
+       "value": "cove",
+       "text": "Concave"
+      },
+      {
+       "value": "step",
+       "text": "Step"
+      }
+     ]
+    },
+    {
+     "key": "bevelWidth",
+     "name": "Bevel Width",
+     "to": 100,
+     "rest": 4,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    },
+    {
+     "key": "twist",
+     "name": "Twist",
+     "to": 360,
+     "rest": 0,
+     "step": 1,
+     "from": 0,
+     "unit": "°"
+    },
+    {
+     "key": "taper",
+     "name": "Taper",
+     "to": 100,
+     "rest": 100,
+     "step": 1,
+     "from": 1,
+     "unit": "%"
+    },
+    {
+     "key": "rotationX",
+     "name": "Rotate X",
+     "to": 180,
+     "rest": -22,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "rotationY",
+     "name": "Rotate Y",
+     "to": 180,
+     "rest": -23,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "rotationZ",
+     "name": "Rotate Z",
+     "to": 180,
+     "rest": 9,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "perspectiveAngle",
+     "name": "Perspective",
+     "to": 160,
+     "rest": 0,
+     "step": 1,
+     "from": 0,
+     "unit": "°"
+    },
+    {
+     "key": "lightIntensity",
+     "name": "Light Intensity",
+     "to": 100,
+     "rest": 80,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    },
+    {
+     "key": "ambient",
+     "name": "Ambient Light",
+     "to": 200,
+     "rest": 25,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:threeD.inflate",
+   "text": "Inflate",
+   "group": "depth",
+   "set": [
+    {
+     "key": "depth",
+     "name": "Depth",
+     "to": 300,
+     "rest": 0,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    },
+    {
+     "key": "rotationX",
+     "name": "Rotate X",
+     "to": 180,
+     "rest": -22,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "rotationY",
+     "name": "Rotate Y",
+     "to": 180,
+     "rest": -23,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "rotationZ",
+     "name": "Rotate Z",
+     "to": 180,
+     "rest": 9,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "perspectiveAngle",
+     "name": "Perspective",
+     "to": 160,
+     "rest": 0,
+     "step": 1,
+     "from": 0,
+     "unit": "°"
+    },
+    {
+     "key": "lightIntensity",
+     "name": "Light Intensity",
+     "to": 100,
+     "rest": 80,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    },
+    {
+     "key": "ambient",
+     "name": "Ambient Light",
+     "to": 200,
+     "rest": 25,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:threeD.revolve",
+   "text": "Revolve",
+   "group": "depth",
+   "set": [
+    {
+     "key": "angle",
+     "name": "Angle",
+     "to": 360,
+     "rest": 360,
+     "step": 1,
+     "from": 1,
+     "unit": "°"
+    },
+    {
+     "key": "rotationX",
+     "name": "Rotate X",
+     "to": 180,
+     "rest": -22,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "rotationY",
+     "name": "Rotate Y",
+     "to": 180,
+     "rest": -23,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "rotationZ",
+     "name": "Rotate Z",
+     "to": 180,
+     "rest": 9,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "perspectiveAngle",
+     "name": "Perspective",
+     "to": 160,
+     "rest": 0,
+     "step": 1,
+     "from": 0,
+     "unit": "°"
+    },
+    {
+     "key": "lightIntensity",
+     "name": "Light Intensity",
+     "to": 100,
+     "rest": 80,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    },
+    {
+     "key": "ambient",
+     "name": "Ambient Light",
+     "to": 200,
+     "rest": 25,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:threeD.rotate",
+   "text": "Rotate",
+   "group": "depth",
+   "set": [
+    {
+     "key": "rotationX",
+     "name": "Rotate X",
+     "to": 180,
+     "rest": -22,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "rotationY",
+     "name": "Rotate Y",
+     "to": 180,
+     "rest": -23,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "rotationZ",
+     "name": "Rotate Z",
+     "to": 180,
+     "rest": 9,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "perspectiveAngle",
+     "name": "Perspective",
+     "to": 160,
+     "rest": 0,
+     "step": 1,
+     "from": 0,
+     "unit": "°"
+    },
+    {
+     "key": "lightIntensity",
+     "name": "Light Intensity",
+     "to": 100,
+     "rest": 80,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    },
+    {
+     "key": "ambient",
+     "name": "Ambient Light",
+     "to": 200,
+     "rest": 25,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:stylize.roundCorners",
+   "text": "Round Corners",
+   "group": "shape",
+   "set": [
+    {
+     "key": "radius",
+     "name": "Radius",
+     "to": 200,
+     "rest": 10,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:distort.roughen",
+   "text": "Roughen",
+   "group": "shape",
+   "set": [
+    {
+     "key": "size",
+     "name": "Size",
+     "to": 100,
+     "rest": 5,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    },
+    {
+     "key": "detail",
+     "name": "Detail",
+     "to": 100,
+     "rest": 10,
+     "step": 1,
+     "from": 0
+    },
+    {
+     "key": "points",
+     "name": "Points",
+     "kind": "choice",
+     "rest": "smooth",
+     "options": [
+      {
+       "value": "smooth",
+       "text": "Smooth"
+      },
+      {
+       "value": "corner",
+       "text": "Corner"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:distort.zigZag",
+   "text": "Zig Zag",
+   "group": "shape",
+   "set": [
+    {
+     "key": "size",
+     "name": "Size",
+     "to": 100,
+     "rest": 10,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    },
+    {
+     "key": "ridges",
+     "name": "Ridges per Segment",
+     "to": 60,
+     "rest": 4,
+     "step": 1,
+     "from": 0
+    },
+    {
+     "key": "points",
+     "name": "Points",
+     "kind": "choice",
+     "rest": "smooth",
+     "options": [
+      {
+       "value": "smooth",
+       "text": "Smooth"
+      },
+      {
+       "value": "corner",
+       "text": "Corner"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "size": 5,
+    "ridges": 3,
+    "points": "corner"
+   }
+  },
+  {
+   "id": "fx:distort.puckerBloat",
+   "text": "Pucker & Bloat",
+   "group": "shape",
+   "set": [
+    {
+     "key": "amount",
+     "name": "Amount",
+     "to": 200,
+     "rest": 40,
+     "step": 1,
+     "from": -200,
+     "unit": "%"
+    }
+   ],
+   "show": {
+    "amount": 50
+   }
+  },
+  {
+   "id": "fx:distort.twist",
+   "text": "Twist",
+   "group": "shape",
+   "set": [
+    {
+     "key": "angle",
+     "name": "Angle",
+     "to": 720,
+     "rest": 45,
+     "step": 1,
+     "from": -720,
+     "unit": "°"
+    }
+   ],
+   "show": {
+    "angle": 90
+   }
+  },
+  {
+   "id": "fx:distort.tweak",
+   "text": "Tweak",
+   "group": "shape",
+   "set": [
+    {
+     "key": "h",
+     "name": "Horizontal",
+     "to": 100,
+     "rest": 10,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    },
+    {
+     "key": "v",
+     "name": "Vertical",
+     "to": 100,
+     "rest": 10,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    },
+    {
+     "key": "seed",
+     "name": "Random Seed",
+     "kind": "number",
+     "rest": 0
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:path.offsetPath",
+   "text": "Offset Path",
+   "group": "shape",
+   "set": [
+    {
+     "key": "offset",
+     "name": "Offset",
+     "to": 100,
+     "rest": 10,
+     "step": 1,
+     "from": -100,
+     "unit": " px"
+    },
+    {
+     "key": "joins",
+     "name": "Joins",
+     "kind": "choice",
+     "rest": "miter",
+     "options": [
+      {
+       "value": "miter",
+       "text": "Miter"
+      },
+      {
+       "value": "round",
+       "text": "Round"
+      },
+      {
+       "value": "bevel",
+       "text": "Bevel"
+      }
+     ]
+    }
+   ],
+   "show": {
+    "offset": 8,
+    "joins": "round"
+   }
+  },
+  {
+   "id": "fx:stylize.scribble",
+   "text": "Scribble",
+   "group": "shape",
+   "set": [
+    {
+     "key": "angle",
+     "name": "Angle",
+     "to": 180,
+     "rest": 30,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "strokeWidth",
+     "name": "Stroke Width",
+     "to": 50,
+     "rest": 3,
+     "step": 0.1,
+     "from": 0.2,
+     "unit": " px"
+    },
+    {
+     "key": "spacing",
+     "name": "Spacing",
+     "to": 50,
+     "rest": 5,
+     "step": 0.1,
+     "from": 0.2,
+     "unit": " px"
+    },
+    {
+     "key": "curviness",
+     "name": "Curviness",
+     "to": 100,
+     "rest": 5,
+     "step": 1,
+     "from": 0,
+     "unit": "%"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:distort.transform",
+   "text": "Transform",
+   "group": "shape",
+   "set": [
+    {
+     "key": "copies",
+     "name": "Copies",
+     "to": 60,
+     "rest": 5,
+     "step": 1,
+     "from": 0
+    },
+    {
+     "key": "moveH",
+     "name": "Move Horizontal",
+     "to": 300,
+     "rest": 10,
+     "step": 1,
+     "from": -300,
+     "unit": " px"
+    },
+    {
+     "key": "moveV",
+     "name": "Move Vertical",
+     "to": 300,
+     "rest": 0,
+     "step": 1,
+     "from": -300,
+     "unit": " px"
+    },
+    {
+     "key": "rotate",
+     "name": "Rotate",
+     "to": 180,
+     "rest": 10,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "scaleH",
+     "name": "Scale Horizontal",
+     "to": 300,
+     "rest": 95,
+     "step": 1,
+     "from": 1,
+     "unit": "%"
+    },
+    {
+     "key": "scaleV",
+     "name": "Scale Vertical",
+     "to": 300,
+     "rest": 95,
+     "step": 1,
+     "from": 1,
+     "unit": "%"
+    }
+   ],
+   "show": {
+    "copies": 5,
+    "moveH": 8,
+    "rotate": 12,
+    "scaleH": 90,
+    "scaleV": 90
+   }
+  },
+  {
+   "id": "fx:addon.color.halftone",
+   "text": "Color Halftone",
+   "group": "shape",
+   "set": [
+    {
+     "key": "shape",
+     "name": "Dot Shape",
+     "kind": "list",
+     "rest": "circle",
+     "options": [
+      {
+       "value": "circle",
+       "text": "Circles"
+      },
+      {
+       "value": "square",
+       "text": "Squares"
+      },
+      {
+       "value": "diamond",
+       "text": "Diamonds"
+      },
+      {
+       "value": "line",
+       "text": "Lines"
+      },
+      {
+       "value": "ellipse",
+       "text": "Ellipses"
+      }
+     ]
+    },
+    {
+     "key": "frequency",
+     "name": "Frequency",
+     "to": 150,
+     "rest": 20,
+     "step": 1,
+     "from": 1
+    },
+    {
+     "key": "angle",
+     "name": "Angle",
+     "to": 180,
+     "rest": 45,
+     "step": 1,
+     "from": -180,
+     "unit": "°"
+    },
+    {
+     "key": "color",
+     "name": "Color",
+     "kind": "color",
+     "rest": "#000000"
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:addon.path.dashes",
+   "text": "Dashes",
+   "group": "shape",
+   "set": [
+    {
+     "key": "dash1",
+     "name": "Dash",
+     "to": 200,
+     "rest": 12,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    },
+    {
+     "key": "gap1",
+     "name": "Gap",
+     "to": 200,
+     "rest": 6,
+     "step": 1,
+     "from": 0,
+     "unit": " px"
+    },
+    {
+     "key": "alignCorners",
+     "name": "Align Dashes to Corners",
+     "kind": "switch",
+     "rest": false
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.arc",
+   "text": "Arc",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.arcLower",
+   "text": "Arc Lower",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.arcUpper",
+   "text": "Arc Upper",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.arch",
+   "text": "Arch",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.bulge",
+   "text": "Bulge",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.shellLower",
+   "text": "Shell Lower",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.shellUpper",
+   "text": "Shell Upper",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.flag",
+   "text": "Flag",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.wave",
+   "text": "Wave",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.fish",
+   "text": "Fish",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.rise",
+   "text": "Rise",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.fisheye",
+   "text": "Fisheye",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.inflate",
+   "text": "Inflate",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.squeeze",
+   "text": "Squeeze",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:warp.twist",
+   "text": "Twist",
+   "group": "bend",
+   "set": [
+    {
+     "key": "bend",
+     "name": "Bend",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "horizontal",
+     "name": "Horizontal Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "vertical",
+     "name": "Vertical Distortion",
+     "to": 100,
+     "rest": 0,
+     "step": 1,
+     "from": -100,
+     "unit": "%"
+    },
+    {
+     "key": "orientation",
+     "name": "Style",
+     "kind": "choice",
+     "rest": "horizontal",
+     "options": [
+      {
+       "value": "horizontal",
+       "text": "Horizontal"
+      },
+      {
+       "value": "vertical",
+       "text": "Vertical"
+      }
+     ]
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:artistic.watercolor",
+   "text": "Watercolor",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "brushDetail",
+     "name": "Detail",
+     "to": 14,
+     "rest": 9,
+     "step": 1,
+     "from": 1
+    },
+    {
+     "key": "shadowIntensity",
+     "name": "Shadows",
+     "to": 10,
+     "rest": 1,
+     "step": 1,
+     "from": 0
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:artistic.coloredPencil",
+   "text": "Colored Pencil",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "pencilWidth",
+     "name": "Pencil Width",
+     "to": 24,
+     "rest": 5,
+     "step": 1,
+     "from": 1
+    },
+    {
+     "key": "strokePressure",
+     "name": "Stroke Pressure",
+     "to": 15,
+     "rest": 5,
+     "step": 1,
+     "from": 0
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:artistic.plasticWrap",
+   "text": "Plastic Wrap",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "highlightStrength",
+     "name": "Highlight Strength",
+     "to": 20,
+     "rest": 15,
+     "step": 1,
+     "from": 0
+    },
+    {
+     "key": "detail",
+     "name": "Detail",
+     "to": 15,
+     "rest": 9,
+     "step": 1,
+     "from": 1
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "to": 15,
+     "rest": 7,
+     "step": 1,
+     "from": 1
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:artistic.sponge",
+   "text": "Sponge",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "brushSize",
+     "name": "Brush Size",
+     "to": 10,
+     "rest": 2,
+     "step": 1,
+     "from": 0
+    },
+    {
+     "key": "definition",
+     "name": "Contrast",
+     "to": 25,
+     "rest": 12,
+     "step": 1,
+     "from": 0
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:brushStrokes.crosshatch",
+   "text": "Crosshatch",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "strokeLength",
+     "name": "Stroke Length",
+     "to": 50,
+     "rest": 9,
+     "step": 1,
+     "from": 3
+    },
+    {
+     "key": "strength",
+     "name": "Strength",
+     "to": 3,
+     "rest": 1,
+     "step": 1,
+     "from": 1
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:brushStrokes.inkOutlines",
+   "text": "Ink Outlines",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "strokeLength",
+     "name": "Stroke Length",
+     "to": 50,
+     "rest": 4,
+     "step": 1,
+     "from": 1
+    },
+    {
+     "key": "darkIntensity",
+     "name": "Dark Intensity",
+     "to": 50,
+     "rest": 20,
+     "step": 1,
+     "from": 0
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:sketch.charcoal",
+   "text": "Charcoal",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "thickness",
+     "name": "Charcoal Thickness",
+     "to": 7,
+     "rest": 1,
+     "step": 1,
+     "from": 1
+    },
+    {
+     "key": "detail",
+     "name": "Detail",
+     "to": 5,
+     "rest": 5,
+     "step": 1,
+     "from": 0
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:sketch.chrome",
+   "text": "Chrome",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "detail",
+     "name": "Detail",
+     "to": 10,
+     "rest": 4,
+     "step": 1,
+     "from": 0
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "to": 10,
+     "rest": 7,
+     "step": 1,
+     "from": 0
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:sketch.halftonePattern",
+   "text": "Halftone Pattern",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "size",
+     "name": "Size",
+     "to": 12,
+     "rest": 1,
+     "step": 1,
+     "from": 1
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "to": 50,
+     "rest": 5,
+     "step": 1,
+     "from": 0
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:texture.stainedGlass",
+   "text": "Stained Glass",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "cellSize",
+     "name": "Cell Size",
+     "to": 50,
+     "rest": 10,
+     "step": 1,
+     "from": 2
+    },
+    {
+     "key": "borderThickness",
+     "name": "Border Thickness",
+     "to": 20,
+     "rest": 4,
+     "step": 1,
+     "from": 1
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:texture.grain",
+   "text": "Grain",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "intensity",
+     "name": "Amount",
+     "to": 100,
+     "rest": 40,
+     "step": 1,
+     "from": 0
+    },
+    {
+     "key": "contrast",
+     "name": "Contrast",
+     "to": 100,
+     "rest": 50,
+     "step": 1,
+     "from": 0
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:texture.mosaicTiles",
+   "text": "Mosaic Tiles",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "tileSize",
+     "name": "Tile Size",
+     "to": 100,
+     "rest": 12,
+     "step": 1,
+     "from": 2
+    },
+    {
+     "key": "groutWidth",
+     "name": "Grout Width",
+     "to": 15,
+     "rest": 3,
+     "step": 1,
+     "from": 1
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:pixelate.crystallize",
+   "text": "Crystallize",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "cellSize",
+     "name": "Size",
+     "to": 300,
+     "rest": 10,
+     "step": 1,
+     "from": 3
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:distort.glass",
+   "text": "Glass",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "distortion",
+     "name": "Distortion",
+     "to": 20,
+     "rest": 5,
+     "step": 1,
+     "from": 0
+    },
+    {
+     "key": "smoothness",
+     "name": "Smoothness",
+     "to": 15,
+     "rest": 3,
+     "step": 1,
+     "from": 1
+    }
+   ],
+   "show": {}
+  },
+  {
+   "id": "fx:distort.oceanRipple",
+   "text": "Ocean Ripple",
+   "group": "drawn",
+   "set": [
+    {
+     "key": "rippleSize",
+     "name": "Ripple Size",
+     "to": 15,
+     "rest": 9,
+     "step": 1,
+     "from": 1
+    },
+    {
+     "key": "rippleMagnitude",
+     "name": "Ripple Magnitude",
+     "to": 20,
+     "rest": 9,
+     "step": 1,
+     "from": 0
+    }
+   ],
+   "show": {}
+  }
+ ]
+}

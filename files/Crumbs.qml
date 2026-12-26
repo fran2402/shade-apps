@@ -8,6 +8,7 @@ Rectangle {
     id: root
     property var folder                    // the FolderModel
     property bool editing: false
+    property string listIcon: "tag"
     signal go(string path)
 
     implicitHeight: Theme.controlSm + Theme.px(4)
@@ -68,7 +69,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.px(2)
             Repeater {
-                model: root.folder && root.folder.mode === "list" ? [{ name: root.folder.title, path: "", icon: "tag" }] : root.parts
+                model: root.folder && root.folder.mode === "list" ? [{ name: root.folder.title, path: "", icon: root.listIcon }] : root.parts
                 delegate: Row {
                     required property var modelData
                     required property int index
@@ -120,7 +121,7 @@ Rectangle {
                 Txt {
                     id: q
                     anchors.centerIn: parent
-                    text: root.folder ? "search: " + root.folder.query + (root.folder.searching ? " …" : " · " + root.folder.count) : ""
+                    text: root.folder ? "Search: " + root.folder.query + (root.folder.searching ? " …" : " · " + root.folder.count) : ""
                     color: Theme.primary
                     font.pixelSize: Theme.fsCaption
                     font.weight: Theme.wStrong

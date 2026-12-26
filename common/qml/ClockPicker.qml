@@ -109,7 +109,7 @@ Rectangle {
                         text: inside || pop.mode === "minute" ? cp.two(val) : val
                         color: here ? Theme.primaryInk : inside ? Theme.textMuted : Theme.textPrimary
                         font.pixelSize: inside ? Theme.fsCaption : Theme.fsBody
-                        font.weight: here ? Theme.wHeavy : Theme.wStrong
+                        font.weight: here ? Theme.wStrong : Theme.wBody
                     }
                 }
                 MouseArea {

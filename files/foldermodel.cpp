@@ -7,6 +7,9 @@
 #include <QThread>
 #include <QUrl>
 #include <algorithm>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <tuple>
 
 // --------------------------------------------------------------------------- one file
 
@@ -110,6 +113,15 @@ static void readRepo(FolderModel::Item &it)
             : host.contains(QLatin1String("gitlab")) ? QStringLiteral("gitlab") : QStringLiteral("git");
 }
 
+// where something is mounted: a look inside may have to cross the network (sshfs, rclone). Asked
+// of the kernel only, which doesn't cross it either
+static bool isMountPoint(const QString &path)
+{
+    struct statx sx;
+    return statx(AT_FDCWD, QFile::encodeName(path).constData(), AT_STATX_DONT_SYNC | AT_NO_AUTOMOUNT, 0, &sx) == 0
+        && (sx.stx_attributes & STATX_ATTR_MOUNT_ROOT);
+}
+
 FolderModel::Item describe(const QFileInfo &fi)
 {
     static const QMimeDatabase db;                 // thread-safe
@@ -121,19 +133,27 @@ FolderModel::Item describe(const QFileInfo &fi)
     it.hidden = it.name.startsWith(QLatin1Char('.'));
     it.size = it.isDir ? 0 : fi.size();
     it.modified = fi.lastModified();
+    it.created = fi.birthTime();
     if (it.isDir) {
         it.mime = QStringLiteral("inode/directory");
         it.kind = QStringLiteral("folder");
         it.icon = iconFor({}, true);
-        readRepo(it);
+        if (!isMountPoint(it.path))
+            readRepo(it);
         return it;
     }
     const QMimeType m = db.mimeTypeForFile(fi, QMimeDatabase::MatchExtension);
     it.mime = m.name();
-    it.icon = iconFor(m, false);
+    // a folder has many files of few types, and these two take longer than all the rest
+    struct Look { QString icon, comment; };
+    static thread_local QHash<QString, Look> looks;
+    auto look = looks.constFind(it.mime);
+    if (look == looks.constEnd())
+        look = looks.insert(it.mime, {iconFor(m, false), m.comment()});
+    it.icon = look->icon;
     const bool vague = m.isDefault() || (m.name() == QLatin1String("text/plain") && fi.suffix().toLower() != QLatin1String("txt"));
     const QString bySuffix = kindFromSuffix(fi.suffix());
-    it.kind = vague && !bySuffix.isEmpty() ? bySuffix : m.comment();
+    it.kind = vague && !bySuffix.isEmpty() ? bySuffix : look->comment;
     if (vague && it.icon == QLatin1String("file") && m.name() == QLatin1String("text/plain"))
         it.icon = QStringLiteral("file-code");
     return it;
@@ -270,7 +290,7 @@ bool FolderModel::setFolder(const QString &path)
         p = QDir::homePath() + p.mid(1);
     const QFileInfo fi(p);
     if (!fi.isDir()) {
-        m_error = fi.exists() ? tr("not a folder: %1").arg(p) : tr("no such folder: %1").arg(p);
+        m_error = fi.exists() ? tr("%1 is not a folder").arg(p) : tr("The folder %1 does not exist").arg(p);
         emit pathChanged();
         return false;
     }
@@ -295,13 +315,16 @@ bool FolderModel::setFolder(const QString &path)
         emit gitChanged();
     }
     watch(m_path);
+    if (!same)
+        m_justHere = true;
+    takeOrder(orderOf(m_path));
     emit pathChanged();
     list();
     runGit();
     return true;
 }
 
-void FolderModel::setList(const QStringList &paths, const QString &title)
+void FolderModel::setList(const QStringList &paths, const QString &title, bool ordered)
 {
     m_searchGen++;
     m_mode = QStringLiteral("list");
@@ -312,6 +335,7 @@ void FolderModel::setList(const QStringList &paths, const QString &title)
     m_selected.clear();
     m_anchor = -1;
     watch({});
+    takeOrder(ordered ? Order{QStringLiteral("given"), false, false} : sharedOrder());
     emit pathChanged();
     list();
 }
@@ -344,7 +368,7 @@ void FolderModel::list()
         items = listDir(m_path, 0, watched);
         watchDirs(watched);
         if (!QFileInfo(m_path).isReadable())
-            m_error = tr("can't read %1").arg(m_path);
+            m_error = tr("Permission denied: %1").arg(m_path);
     }
     apply(items, true);
 }
@@ -450,8 +474,24 @@ void FolderModel::collapseAll()
         list();
 }
 
+static bool same(const FolderModel::Item &a, const FolderModel::Item &b)      // (git comes after)
+{
+    auto all = [](const FolderModel::Item &i) {
+        return std::tie(i.path, i.name, i.dir, i.kind, i.mime, i.icon, i.repo, i.branch, i.isDir, i.isLink, i.hidden,
+                        i.inContents, i.depth, i.size, i.modified);
+    };
+    return all(a) == all(b);
+}
+
 void FolderModel::apply(QList<Item> items, bool keepSelection)
 {
+    // listed again and nothing is different: the rows stay (only "today" may have become "yesterday")
+    if (keepSelection && !items.isEmpty() && items.size() == m_items.size()
+        && std::equal(items.cbegin(), items.cend(), m_items.cbegin(), same)) {
+        emit dataChanged(index(0), index(m_items.size() - 1), {ModifiedRole});
+        emit relisted();
+        return;
+    }
     beginResetModel();
     m_items = items;
     if (keepSelection) {
@@ -472,19 +512,23 @@ void FolderModel::apply(QList<Item> items, bool keepSelection)
 
 void FolderModel::sortItems(QList<Item> &items) const
 {
+    if (m_order.key == QLatin1String("given"))
+        return;
     QCollator c;
     c.setNumericMode(true);
     c.setCaseSensitivity(Qt::CaseInsensitive);
-    const QString key = m_sortKey;
-    const bool desc = m_descending;
+    const QString key = m_order.key;
+    const bool desc = m_order.descending, foldersFirst = m_order.foldersFirst;
     std::stable_sort(items.begin(), items.end(), [&](const Item &a, const Item &b) {
-        if (a.isDir != b.isDir)
-            return a.isDir;                         // folders first, either way round
+        if (foldersFirst && a.isDir != b.isDir)
+            return a.isDir;                         // either way round
         int r = 0;
-        if (key == QLatin1String("size") && !a.isDir)
+        if (key == QLatin1String("size"))              // (a folder: 0)
             r = a.size < b.size ? -1 : a.size > b.size ? 1 : 0;
         else if (key == QLatin1String("modified"))
             r = a.modified < b.modified ? -1 : a.modified > b.modified ? 1 : 0;
+        else if (key == QLatin1String("created"))
+            r = a.created < b.created ? -1 : a.created > b.created ? 1 : 0;
         else if (key == QLatin1String("kind"))
             r = c.compare(a.kind, b.kind);
         else if (key == QLatin1String("git"))
@@ -506,6 +550,48 @@ void FolderModel::setShowHidden(bool on)
     refresh();
 }
 
+static bool isActive(const QVariantMap &f)
+{
+    return !f.value(QStringLiteral("kind")).toString().isEmpty() || f.value(QStringLiteral("days")).toInt() > 0
+        || f.value(QStringLiteral("min")).toLongLong() > 0 || f.value(QStringLiteral("max")).toLongLong() > 0;
+}
+
+static bool fits(const FolderModel::Item &it, const QVariantMap &f)
+{
+    const QString kind = f.value(QStringLiteral("kind")).toString();
+    if (!kind.isEmpty()) {
+        auto type = [&](const char *t) { return it.mime.startsWith(QLatin1String(t)); };
+        static const QSet<QString> code{QStringLiteral("file-code"), QStringLiteral("file-py"), QStringLiteral("file-js"), QStringLiteral("file-ts"),
+                                        QStringLiteral("file-cpp"), QStringLiteral("file-html"), QStringLiteral("file-css"), QStringLiteral("file-sql")};
+        static const QSet<QString> documents{QStringLiteral("file-pdf"), QStringLiteral("file-doc"), QStringLiteral("file-xls"), QStringLiteral("file-csv"),
+                                             QStringLiteral("file-md"), QStringLiteral("file-text")};
+        const bool ok = kind == QLatin1String("folder") ? it.isDir
+                      : it.isDir ? false
+                      : kind == QLatin1String("image") ? type("image/")
+                      : kind == QLatin1String("video") ? type("video/")
+                      : kind == QLatin1String("audio") ? type("audio/")
+                      : kind == QLatin1String("archive") ? it.icon == QLatin1String("file-zip")
+                      : kind == QLatin1String("code") ? code.contains(it.icon)
+                      : documents.contains(it.icon) || type("application/vnd.openxmlformats") || type("application/vnd.oasis.opendocument")
+                            || type("application/vnd.ms-") || type("application/epub") || type("application/rtf");
+        if (!ok)
+            return false;
+    }
+    const int days = f.value(QStringLiteral("days")).toInt();
+    if (days > 0 && it.modified < QDate::currentDate().addDays(1 - days).startOfDay())      // 1: today
+        return false;
+    const qint64 min = f.value(QStringLiteral("min")).toLongLong(), max = f.value(QStringLiteral("max")).toLongLong();
+    return !((min > 0 || max > 0) && it.isDir) && it.size >= min && (max <= 0 || it.size <= max);
+}
+
+void FolderModel::setFilter(const QVariantMap &filter)
+{
+    if (filter == m_filter)
+        return;
+    m_filter = filter;
+    emit filterChanged();
+}
+
 void FolderModel::setNameFilters(const QStringList &globs)
 {
     if (globs == m_nameFilters)
@@ -518,22 +604,104 @@ void FolderModel::setNameFilters(const QStringList &globs)
     refresh();
 }
 
-void FolderModel::setSortKey(const QString &key)
+// ── the order. Shared: files/sort, files/descending, files/foldersFirst; a folder's own:
+// files/order/<its path in hex> = [key, "descending"?, "mixed"?]
+
+static QString orderKey(const QString &dir)
 {
-    if (key == m_sortKey)
-        return;
-    m_sortKey = key;
+    return QStringLiteral("files/order/") + QString::fromLatin1(dir.toUtf8().toHex());
+}
+
+FolderModel::Order FolderModel::sharedOrder() const
+{
+    return {m_settings.value(QStringLiteral("files/sort"), QStringLiteral("name")).toString(),
+            m_settings.value(QStringLiteral("files/descending"), false).toBool(),
+            m_settings.value(QStringLiteral("files/foldersFirst"), true).toBool()};
+}
+
+FolderModel::Order FolderModel::orderOf(const QString &dir) const
+{
+    const QStringList own = m_settings.value(orderKey(dir)).toStringList();
+    if (own.isEmpty())
+        return sharedOrder();
+    return {own.first(), own.contains(QLatin1String("descending")), !own.contains(QLatin1String("mixed"))};
+}
+
+void FolderModel::keepShared(const Order &o)
+{
+    m_settings.setValue(QStringLiteral("files/sort"), o.key);
+    m_settings.setValue(QStringLiteral("files/descending"), o.descending);
+    m_settings.setValue(QStringLiteral("files/foldersFirst"), o.foldersFirst);
+}
+
+void FolderModel::keepOwn(const Order &o)
+{
+    QStringList own{o.key};
+    if (o.descending)
+        own << QStringLiteral("descending");
+    if (!o.foldersFirst)
+        own << QStringLiteral("mixed");
+    m_settings.setValue(orderKey(m_path), own);
+}
+
+void FolderModel::takeOrder(const Order &o)
+{
+    m_order = o;
     emit sortChanged();
+}
+
+void FolderModel::sortBy(const QString &key, bool descending, bool foldersFirst)
+{
+    const Order o{key, descending, foldersFirst};
+    if (o == m_order)
+        return;
+    if (m_mode == QLatin1String("folder")) {
+        if (m_justHere)
+            keepOwn(o);
+        else
+            keepShared(o);
+    }
+    takeOrder(o);
     resort();
 }
 
-void FolderModel::setDescending(bool on)
+void FolderModel::setJustHere(bool on)
 {
-    if (on == m_descending)
+    if (on == m_justHere || m_mode != QLatin1String("folder"))
         return;
-    m_descending = on;
+    m_justHere = on;
+    if (on) {
+        keepShared(m_sharedBefore);
+        keepOwn(m_order);
+    } else {
+        m_sharedBefore = sharedOrder();
+        keepShared(m_order);
+        m_settings.remove(orderKey(m_path));
+    }
     emit sortChanged();
+}
+
+void FolderModel::reloadOrder()
+{
+    m_settings.sync();
+    if (m_path.isEmpty() || m_mode != QLatin1String("folder") || orderOf(m_path) == m_order)
+        return;
+    takeOrder(orderOf(m_path));
     resort();
+}
+
+void FolderModel::moveOrders(QSettings &settings, const QString &from, const QString &to)
+{
+    settings.beginGroup(QStringLiteral("files/order"));
+    const QStringList keys = settings.childKeys();
+    settings.endGroup();
+    for (const QString &k : keys) {
+        const QString dir = QString::fromUtf8(QByteArray::fromHex(k.toLatin1()));
+        if (dir != from && !dir.startsWith(from + QLatin1Char('/')))
+            continue;
+        settings.setValue(orderKey(to + dir.mid(from.size())), settings.value(orderKey(dir)));
+        settings.remove(orderKey(dir));
+    }
 }
 
 // a folder sorts level by level, so it lists again; a search or a list sorts what it has
@@ -553,7 +721,8 @@ void FolderModel::resort()
 void FolderModel::search(const QString &query)
 {
     const QString q = query.trimmed();
-    if (q.isEmpty()) {
+    const QVariantMap filter = m_filter;
+    if (q.isEmpty() && !isActive(filter)) {
         if (m_mode == QLatin1String("search"))
             setFolder(m_path);
         return;
@@ -572,18 +741,21 @@ void FolderModel::search(const QString &query)
     m_anchor = -1;
     emit pathChanged();
     apply({}, false);
-    m_searching = 2;
+    const QString where = filter.value(QStringLiteral("where")).toString();
+    const bool names = where != QLatin1String("contents") || q.isEmpty();
+    const bool contents = where != QLatin1String("names") && !q.isEmpty();
+    m_searching = int(names) + int(contents);
     emit searchingChanged();
 
     const QString root = m_path;
-    auto done = [this, gen](QList<Item> found) {
+    auto done = [this, gen, filter](QList<Item> found) {
         if (gen != m_searchGen)
             return;
         QSet<QString> have;
         for (const Item &it : std::as_const(m_found))
             have.insert(it.path);
         for (Item &it : found)
-            if (!have.contains(it.path) && passes(it))
+            if (!have.contains(it.path) && passes(it) && fits(it, filter))
                 m_found.append(it);
         for (Item &it : m_found)
             it.dir = QDir(m_path).relativeFilePath(QFileInfo(it.path).absolutePath());
@@ -595,7 +767,7 @@ void FolderModel::search(const QString &query)
 
     // names: walk the tree on a worker thread (no .git, node_modules, caches)
     const bool hidden = m_showHidden;
-    QThread *t = QThread::create([this, gen, root, q, hidden, done] {
+    QThread *t = !names ? nullptr : QThread::create([this, gen, root, q, hidden, filter, done] {
         static const QSet<QString> skip = {QStringLiteral(".git"), QStringLiteral("node_modules"),
                                            QStringLiteral("__pycache__"), QStringLiteral(".cache")};
         QList<Item> found;
@@ -607,18 +779,23 @@ void FolderModel::search(const QString &query)
             const QFileInfoList entries = QDir(stack.takeLast()).entryInfoList(f, QDir::NoSort);
             for (const QFileInfo &fi : entries) {
                 if (fi.fileName().contains(q, Qt::CaseInsensitive))
-                    found.append(describe(fi));
+                    if (const Item it = describe(fi); fits(it, filter))
+                        found.append(it);
                 if (fi.isDir() && !fi.isSymLink() && !skip.contains(fi.fileName()))
                     stack.append(fi.absoluteFilePath());
             }
         }
         QMetaObject::invokeMethod(this, [done, found] { done(found); }, Qt::QueuedConnection);
     });
-    connect(t, &QThread::finished, t, &QObject::deleteLater);
     if (m_walker)
         m_walker->wait();                           // the last search stops at once (generation)
-    m_walker = t;
-    t->start(QThread::LowPriority);
+    if (t) {
+        connect(t, &QThread::finished, t, &QObject::deleteLater);
+        m_walker = t;
+        t->start(QThread::LowPriority);
+    }
+    if (!contents)
+        return;
 
     // contents: ripgrep, one match per file is enough
     m_rg = new QProcess(this);
@@ -715,6 +892,46 @@ void FolderModel::clearSelection()
     if (m_selected.isEmpty())
         return;
     m_selected.clear();
+    markSelection();
+}
+
+void FolderModel::invertSelection()
+{
+    QSet<QString> now;
+    for (const Item &it : std::as_const(m_items))
+        if (!m_selected.contains(it.path))
+            now.insert(it.path);
+    m_selected = now;
+    markSelection();
+}
+
+int FolderModel::selectMatching(const QString &pattern)
+{
+    QList<QRegularExpression> res;
+    for (const QString &g : pattern.split(QLatin1Char(';'), Qt::SkipEmptyParts))
+        if (const QString t = g.trimmed(); !t.isEmpty())
+            res.append(QRegularExpression::fromWildcard(t, Qt::CaseInsensitive));
+    m_selected.clear();
+    for (const Item &it : std::as_const(m_items))
+        for (const QRegularExpression &re : std::as_const(res))
+            if (re.match(it.name).hasMatch()) {
+                m_selected.insert(it.path);
+                break;
+            }
+    markSelection();
+    return int(m_selected.size());
+}
+
+void FolderModel::selectRows(const QList<int> &rows, const QStringList &kept)
+{
+    QSet<QString> now(kept.begin(), kept.end());
+    for (int r : rows)
+        if (r >= 0 && r < m_items.size())
+            now.insert(m_items[r].path);
+    if (now == m_selected)
+        return;
+    m_selected = now;
+    m_anchor = rows.isEmpty() ? -1 : rows.first();
     markSelection();
 }
 

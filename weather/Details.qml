@@ -57,7 +57,7 @@ GridLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.px(6)
                 width: parent.width - parent.children[0].width - parent.spacing
-                Txt { text: cWind.bf.name; font.weight: Theme.wHeavy; width: parent.width; elide: Text.ElideRight }
+                Txt { text: cWind.bf.name; font.weight: Theme.wStrong; width: parent.width; elide: Text.ElideRight }
                 Txt { text: "from the " + Sky.compass(dt.h("wind_direction_10m")) + " · " + dt.n(dt.h("wind_direction_10m")) + "°"; color: Theme.textMuted; font.pixelSize: Theme.fsSmall }
                 Txt { text: "gusts " + dt.wx.wind(dt.h("wind_gusts_10m")); color: dt.h("wind_gusts_10m") >= 60 ? Theme.orange : Theme.textBody; font.pixelSize: Theme.fsSmall; font.weight: Theme.wStrong }
                 Txt { text: "1.5 km up " + dt.wx.wind(dt.h("wind_speed_850hPa")) + " " + Sky.compass(dt.h("wind_direction_850hPa")); color: Theme.textFaint; font.pixelSize: Theme.fsCaption; width: parent.width; wrapMode: Text.Wrap }
@@ -293,7 +293,7 @@ GridLayout {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.px(6)
-                Txt { text: Sky.moonName(dt.wx.now); font.weight: Theme.wHeavy }
+                Txt { text: Sky.moonName(dt.wx.now); font.weight: Theme.wStrong }
                 Txt { text: "day " + Math.floor(Sky.moonAge(dt.wx.now) + 1) + " of 29.5"; color: Theme.textMuted; font.pixelSize: Theme.fsSmall }
                 Txt { text: "full " + Qt.formatDate(new Date(Sky.nextPhase(dt.wx.now, 0.5)), "ddd d MMM"); color: Theme.textBody; font.pixelSize: Theme.fsSmall }
                 Txt { text: "new " + Qt.formatDate(new Date(Sky.nextPhase(dt.wx.now, 0)), "ddd d MMM"); color: Theme.textBody; font.pixelSize: Theme.fsSmall }
@@ -354,7 +354,7 @@ GridLayout {
                         c.stroke();
                     });
                     c.fillStyle = "" + Theme.textFaint;
-                    c.font = Theme.fsMicro + "px sans-serif";
+                    c.font = Theme.canvasFont(Theme.fsMicro);
                     c.fillText(dt.wx.t(hi - 1), 2, Theme.fsMicro + 1);
                     c.fillText(dt.wx.t(lo + 1), 2, h - 3);
                     c.fillText("now", 0, height - 2);

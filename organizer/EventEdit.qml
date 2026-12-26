@@ -75,19 +75,19 @@ Popup {
         Keys.onReturnPressed: (e) => { if (!notes.activeFocus) ed.save(); else e.accepted = false }
         Section { width: parent.width; icon: ed.ev ? "calendar-check" : "calendar-plus"; text: ed.ev ? "event" : "new event"
             context: ed.ev && ed.ev.recurring ? "repeats" : "" }
-        Field { id: title; width: parent.width; icon: "text-t"; placeholder: "what" }
+        Field { id: title; width: parent.width; icon: "text-t"; placeholder: "Title" }
         Row {
             width: parent.width
             spacing: Theme.s2
             Field { id: date; width: Theme.px(150); icon: "calendar-blank"; placeholder: "2026-12-24" }
             Field { id: start; visible: !ed.allDay; width: Theme.px(96); icon: "clock"; placeholder: "09:00" }
-            Text { visible: !ed.allDay; anchors.verticalCenter: parent.verticalCenter; text: "–"; color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsBody }
+            Txt { visible: !ed.allDay; anchors.verticalCenter: parent.verticalCenter; text: "–"; color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsBody }
             Field { id: end; visible: !ed.allDay; width: Theme.px(80); placeholder: "10:00" }
         }
         Row {
             spacing: Theme.s2
             Toggle { on: ed.allDay; onToggled: (v) => ed.allDay = v; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: "all day"; color: Theme.textBody; font.family: Theme.font; font.pixelSize: Theme.fsBody; anchors.verticalCenter: parent.verticalCenter }
+            Txt { text: "all day"; color: Theme.textBody; font.family: Theme.font; font.pixelSize: Theme.fsBody; anchors.verticalCenter: parent.verticalCenter }
             Item { width: Theme.s4; height: 1 }
             Drop {
                 width: Theme.px(200)
@@ -96,7 +96,7 @@ Popup {
                 onPicked: (i, v) => ed.calName = ed.cal.calendars[i].name
             }
         }
-        Field { id: place; width: parent.width; icon: "map-pin"; placeholder: "where" }
+        Field { id: place; width: parent.width; icon: "map-pin"; placeholder: "Location" }
         Rectangle {
             width: parent.width
             height: Theme.px(80)
@@ -109,8 +109,8 @@ Popup {
                 anchors.fill: parent
                 wrapMode: TextEdit.Wrap
                 color: Theme.textPrimary
-                font.family: Theme.font; font.pixelSize: Theme.fsBody
-                placeholderText: "notes"
+                font.family: Theme.font; font.styleName: ""; font.weight: Theme.wBody; font.pixelSize: Theme.fsBody
+                placeholderText: "Notes"
                 placeholderTextColor: Theme.textFaint
                 background: null
             }
@@ -134,7 +134,7 @@ Popup {
                 Button { kind: "primary"; icon: "check"; text: ed.ev ? "save" : "add"; onClicked: ed.save() }
             }
         }
-        Text {
+        Txt {
             visible: !!ed.ev && ed.ev.recurring
             width: parent.width
             wrapMode: Text.WordWrap

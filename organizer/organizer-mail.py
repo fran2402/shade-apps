@@ -273,6 +273,10 @@ def cmd_folders(req):
 
 # ── headers and snippets ─────────────────────────────────────────────────────────────────────
 
+def one_line(s):
+    return re.sub(r"\s+", " ", s or "").strip()
+
+
 def text(h):
     try:
         return str(email.header.make_header(email.header.decode_header(h or ""))).strip()
@@ -391,7 +395,7 @@ FIELDS = "(UID FLAGS INTERNALDATE RFC822.SIZE BODYSTRUCTURE BODY.PEEK[HEADER.FIE
 def fetch_items(a, m, folder, uids):
     if not uids:
         return []
-    typ, resp = m.uid("FETCH", b",".join(uids), FIELDS.replace("(UID ", "(UID X-GM-MSGID ", 1) if a.conf["gmail"] else FIELDS)
+    typ, resp = m.uid("FETCH", b",".join(uids), FIELDS.replace("(UID ", "(UID X-GM-MSGID X-GM-THRID ", 1) if a.conf["gmail"] else FIELDS)
     by_uid = {}
     cur = None
     for part in resp or []:
@@ -423,12 +427,15 @@ def fetch_items(a, m, folder, uids):
         files = attachment_names(d["meta"])
         size = re.search(r"RFC822\.SIZE (\d+)", d["meta"])
         gm = re.search(r"X-GM-MSGID (\d+)", d["meta"])
+        thr = re.search(r"X-GM-THRID (\d+)", d["meta"])
+        subject = one_line(text(hdr.get("Subject"))) or "(no subject)"
         items.append({
             "acct": a.id, "folder": folder, "uid": int(uid), "key": msg_key(a, folder, uid, gm.group(1) if gm else ""),
             "from": (frm[0]["name"] or frm[0]["addr"]) if frm else "(unknown)",
             "fromAddr": frm[0]["addr"] if frm else "",
             "to": [p["name"] or p["addr"] for p in addr_list(hdr.get("To"))],
-            "subject": text(hdr.get("Subject")) or "(no subject)",
+            "subject": subject,
+            "thread": "t" + thr.group(1) if thr else subject_thread(subject),
             "date": when.astimezone().isoformat(),
             "seen": "\\SEEN" in flags, "flagged": "\\FLAGGED" in flags, "answered": "\\ANSWERED" in flags,
             "draft": "\\DRAFT" in flags,
@@ -503,6 +510,15 @@ class Superseded(Exception):
     pass
 
 
+REPLY_PREFIX = re.compile(r"^(?:\s*(?:re|fwd?|aw|wg|sv|vs|antw|tr|rif|odg)(?:\[\d+\])?\s*:\s*)+", re.I)
+
+
+def subject_thread(subject):
+    """A thread where the server keeps none (Gmail does: X-GM-THRID): the subject, replies and
+    forwards folded into the message they answer."""
+    return "s:" + re.sub(r"\s+", " ", REPLY_PREFIX.sub("", subject or "")).strip().lower()
+
+
 FILTERS = {"unread": "seen = 0", "starred": "flagged = 1", "attach": "attach = 1", "invite": "invite = 1"}
 
 
@@ -521,9 +537,23 @@ def cmd_list(req):
             mirrors[a.id].request(folder, 0, fresh=20)
         where = f"acct IN ({','.join('?' * len(accts))}) AND folder = ?" + (f" AND {filt}" if filt else "")
         args = [a.id for a in accts] + [folder]
-        total = q(f"SELECT count(*) FROM msgs WHERE {where}", args)[0][0]
-        rows = q(f"SELECT {COLS} FROM msgs WHERE {where} ORDER BY date DESC LIMIT ? OFFSET ?", args + [lim, off])
-        return {"total": total, "items": [to_item(r) for r in rows]}
+        # one row per conversation, as Gmail lists them: its newest message here, unread while any is
+        group = "acct, coalesce(nullif(thread, ''), 'u' || uid)"
+        total = q(f"SELECT count(*) FROM (SELECT 1 FROM msgs WHERE {where} GROUP BY {group})", args)[0][0]
+        rows = q(f"""SELECT {COLS}, unread, starred, uids FROM (
+                       SELECT {COLS}, row_number() OVER w AS rn,
+                              sum(1 - seen) OVER g AS unread, max(flagged) OVER g AS starred,
+                              group_concat(uid) OVER g AS uids
+                       FROM msgs WHERE {where}
+                       WINDOW g AS (PARTITION BY {group}), w AS (PARTITION BY {group} ORDER BY date DESC))
+                     WHERE rn = 1 ORDER BY date DESC LIMIT ? OFFSET ?""", args + [lim, off])
+        items = []
+        for r in rows:
+            x = to_item(r)
+            x.update(seen=not r[19], flagged=bool(r[20]), uids=[int(u) for u in str(r[21]).split(",")])
+            items.append(x)
+        add_people(items)
+        return {"total": total, "items": items}
     if len(accts) > 1:
         merged, total = [], 0
         for a in accts:
@@ -552,6 +582,69 @@ def cmd_list(req):
             raise Superseded("superseded")
         items = fetch_items(a, m, folder, uids[off:off + lim])
     return {"total": len(uids), "items": items}
+
+
+HIDDEN_ROLES = ("trash", "junk")
+
+
+def thread_rows(a, thread):
+    """Every message of a conversation, once each (Gmail lists one in several labels), oldest
+    first; what's in the trash or junk only when nothing else is."""
+    hidden = {folder_for(a, r) for r in HIDDEN_ROLES} - {None}
+    rows = q(f"SELECT {COLS} FROM msgs WHERE acct = ? AND thread = ? ORDER BY date", (a.id, thread))
+    return rows, hidden
+
+
+def add_people(items):
+    """Who is in each listed conversation and how many messages it has: "Pertti, me" · 4."""
+    by = {}
+    for x in items:
+        if x.get("thread"):
+            by.setdefault((x["acct"], x["thread"]), []).append(x)
+    for (acct, thread), xs in by.items():
+        a = accounts.get(acct)
+        if not a:
+            continue
+        rows, hidden = thread_rows(a, thread)
+        me = (a.conf["email"] or a.conf["user"] or "").lower()
+        keys, people = set(), []
+        for r in rows:
+            if r[1] in hidden or (r[3] and r[3] in keys):
+                continue
+            keys.add(r[3] or f"{r[1]}/{r[2]}")
+            who = "me" if (r[6] or "").lower() == me else (r[5] or r[6] or "").split(" ")[0].strip('"\'')
+            if who and who not in people:
+                people.append(who)
+        for x in xs:
+            x["count"] = max(1, len(keys))
+            x["people"] = people[-3:]
+
+
+def cmd_thread(req):
+    """{acct, thread (or uid), folder}: the conversation's messages, oldest first, one copy each (the one in
+    the folder open if it's there)."""
+    a = account(req["acct"])
+    folder = req.get("folder") or "INBOX"
+    thread = req.get("thread") or ""
+    if not thread and req.get("uid"):            # opened by its UID (the desk's mail widget)
+        r = q("SELECT thread FROM msgs WHERE acct = ? AND folder = ? AND uid = ?", (a.id, folder, int(req["uid"])))
+        thread = r[0][0] if r and r[0][0] else ""
+    if not thread:
+        return {"items": []}
+    rows, hidden = thread_rows(a, thread)
+    pick = {}
+    for r in rows:
+        k = r[3] or f"{r[1]}/{r[2]}"
+        if r[1] in hidden and r[1] != folder:
+            continue
+        rank = 0 if r[1] == folder else 1 if r[1] == "INBOX" else 3 if r[1].startswith("[Gmail]/All") else 2
+        if k not in pick or rank < pick[k][0]:
+            pick[k] = (rank, r)
+    items = sorted((to_item(r) for _, r in pick.values()), key=lambda x: x["date"])
+    me = (a.conf["email"] or a.conf["user"] or "").lower()
+    for x in items:
+        x["mine"] = x["fromAddr"].lower() == me
+    return {"items": items}
 
 
 # ── reading ──────────────────────────────────────────────────────────────────────────────────
@@ -682,13 +775,22 @@ PLAIN_BG = re.compile(r"(?:#f{3}\b|#f{6}\b|white|transparent|none|inherit|initia
 def designed(page):
     """An HTML message laid out as a page of its own (colours behind it, pictures, tables in tables:
     a newsletter, a receipt) rather than text with some formatting. The first keeps its white page,
-    the second is shown in the theme, as plain text is."""
-    if re.search(r"(?i)\bbgcolor\s*=|background-image|\sbackground\s*=", page):
+    the second is shown in the theme, as plain text is. Judged on what's new in it: the earlier
+    messages quoted under a reply (their signatures' tables and logos) don't count."""
+    page = re.sub(r'(?is)<details class="shade-quote">.*</details>', "", page)
+    if re.search(r"(?i)background-image|\sbackground\s*=", page):
         return True
-    for mt in re.finditer(r"(?i)background(?:-color)?\s*:\s*([^;\"'}]+)", page):
-        if not PLAIN_BG.match(mt.group(1).strip()):
+    # a white page behind text is still text (bgcolor="#ffffff" on a receipt-shaped letter)
+    for mt in re.finditer(r"(?i)\bbgcolor\s*=\s*[\"']?([#\w]+)|background(?:-color)?\s*:\s*([^;\"'}]+)", page):
+        if not PLAIN_BG.match((mt.group(1) or mt.group(2)).strip()):
             return True
-    return len(re.findall(r"(?i)<img\b", page)) > 2 or len(re.findall(r"(?i)<table\b", page)) > 2
+    # pictures that make the layout; a signature's logo and its little icons don't
+    def big(tag):
+        w = re.search(r"(?i)\bwidth\s*[=:]\s*[\"']?(\d+)", tag)
+        h = re.search(r"(?i)\bheight\s*[=:]\s*[\"']?(\d+)", tag)
+        return not ((w and int(w.group(1)) <= 160) or (h and int(h.group(1)) <= 120))
+    pictures = sum(1 for t in re.findall(r"(?i)<img\b[^<>]*>", page) if big(t))
+    return pictures > 2 or len(re.findall(r"(?i)<table\b", page)) > 2
 
 
 URL = re.compile(r"(https?://[^\s<>\"']+[^\s<>\"'.,;:!?)\]])|((?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8})")
@@ -848,7 +950,7 @@ def cmd_read(req):
         "acct": a.id, "folder": folder, "uid": uid,
         "from": addr_list(msg.get("From")), "to": addr_list(msg.get("To")), "cc": addr_list(msg.get("Cc")),
         "replyTo": addr_list(msg.get("Reply-To")),
-        "subject": text(msg.get("Subject")) or "(no subject)",
+        "subject": one_line(text(msg.get("Subject"))) or "(no subject)",
         "date": when.astimezone().isoformat(),
         "messageId": (msg.get("Message-ID") or "").strip(),
         "references": " ".join((msg.get("References") or "").split()),
@@ -1008,11 +1110,11 @@ CREATE TABLE IF NOT EXISTS folders(acct TEXT, folder TEXT, validity TEXT, modseq
     PRIMARY KEY(acct, folder));
 CREATE TABLE IF NOT EXISTS msgs(acct TEXT, folder TEXT, uid INTEGER, key TEXT, date TEXT, fromName TEXT,
     fromAddr TEXT, tos TEXT, subject TEXT, snippet TEXT, seen INTEGER, flagged INTEGER, answered INTEGER,
-    draft INTEGER, attach INTEGER, files TEXT, invite INTEGER, size INTEGER, PRIMARY KEY(acct, folder, uid));
+    draft INTEGER, attach INTEGER, files TEXT, invite INTEGER, size INTEGER, thread TEXT, PRIMARY KEY(acct, folder, uid));
 CREATE INDEX IF NOT EXISTS msgs_list ON msgs(acct, folder, date DESC);
 CREATE INDEX IF NOT EXISTS msgs_key ON msgs(acct, key);
 """
-COLS = "acct, folder, uid, key, date, fromName, fromAddr, tos, subject, snippet, seen, flagged, answered, draft, attach, files, invite, size"
+COLS = "acct, folder, uid, key, date, fromName, fromAddr, tos, subject, snippet, seen, flagged, answered, draft, attach, files, invite, size, thread"
 db_lock = threading.RLock()
 _db = []
 
@@ -1025,6 +1127,9 @@ def q(sql, args=()):
             c.execute("PRAGMA journal_mode=WAL")
             c.execute("PRAGMA synchronous=NORMAL")
             c.executescript(SCHEMA)
+            if "thread" not in [r[1] for r in c.execute("PRAGMA table_info(msgs)")]:
+                c.execute("ALTER TABLE msgs ADD COLUMN thread TEXT")      # older copies: filled in by the next sync
+            c.execute("CREATE INDEX IF NOT EXISTS msgs_thread ON msgs(acct, thread)")
             _db.append(c)
         return _db[0].execute(sql, args).fetchall()
 
@@ -1043,15 +1148,15 @@ def q_many(sql, rows):
 def to_row(x):
     return (x["acct"], x["folder"], x["uid"], x.get("key", ""), x["date"], x["from"], x["fromAddr"], json.dumps(x["to"]),
             x["subject"], x["snippet"], int(x["seen"]), int(x["flagged"]), int(x["answered"]), int(x["draft"]),
-            int(x["attach"]), json.dumps(x["files"]), int(x["invite"]), x["size"])
+            int(x["attach"]), json.dumps(x["files"]), int(x["invite"]), x["size"], x.get("thread") or "")
 
 
 def to_item(r):
     return {"acct": r[0], "folder": r[1], "uid": r[2], "key": r[3], "date": r[4], "from": r[5], "fromAddr": r[6],
-            "to": json.loads(r[7] or "[]"), "subject": r[8],
+            "to": json.loads(r[7] or "[]"), "subject": one_line(r[8]),
             "snippet": re.sub(r"\s+", " ", strip_html(r[9])).strip() if TAGGY.search(r[9] or "") else r[9], "seen": bool(r[10]), "flagged": bool(r[11]),
             "answered": bool(r[12]), "draft": bool(r[13]), "attach": bool(r[14]), "files": json.loads(r[15] or "[]"),
-            "invite": bool(r[16]), "size": r[17]}
+            "invite": bool(r[16]), "size": r[17], "thread": r[18] or ""}
 
 
 def store_path(a, key):
@@ -1188,7 +1293,7 @@ class Mirror:
             with c.lock:
                 m = c.select(folder)
                 items = fetch_items(c, m, folder, [str(u).encode() for u in missing[i:i + 200]])
-            q_many(f"INSERT OR REPLACE INTO msgs ({COLS}) VALUES ({','.join('?' * 18)})", [to_row(x) for x in items])
+            q_many(f"INSERT OR REPLACE INTO msgs ({COLS}) VALUES ({','.join('?' * 19)})", [to_row(x) for x in items])
             if row:
                 new += items
             changed = True
@@ -1218,11 +1323,31 @@ class Mirror:
             if ups:
                 q_many("UPDATE msgs SET seen = ?, flagged = ?, answered = ?, draft = ? WHERE acct = ? AND folder = ? AND uid = ?", ups)
                 changed = True
+        # copied before threads were kept: their threads, once
+        if q("SELECT 1 FROM msgs WHERE acct = ? AND folder = ? AND thread IS NULL LIMIT 1", (a.id, folder)):
+            self.fill_threads(folder)
+            changed = True
         q("INSERT OR REPLACE INTO folders (acct, folder, validity, modseq, synced) VALUES (?, ?, ?, ?, ?)",
           (a.id, folder, v, modseq, time.time()))
         if changed:
             emit({"event": "changed", "data": {"acct": a.id, "folder": folder}})
         return new
+
+    def fill_threads(self, folder):
+        a, c = self.a, self.sync_conn
+        threads = {}
+        if a.conf["gmail"]:
+            with c.lock:
+                typ, resp = c.select(folder).uid("FETCH", "1:*", "(UID X-GM-THRID)")
+            for part in resp or []:
+                line = part[0] if isinstance(part, tuple) else part
+                mt = re.search(rb"UID (\d+).*?X-GM-THRID (\d+)|X-GM-THRID (\d+).*?UID (\d+)", line or b"") if isinstance(line, bytes) else None
+                if mt:
+                    uid, thr = (mt.group(1), mt.group(2)) if mt.group(1) else (mt.group(4), mt.group(3))
+                    threads[int(uid)] = "t" + thr.decode()
+        rows = q("SELECT uid, subject FROM msgs WHERE acct = ? AND folder = ? AND thread IS NULL", (a.id, folder))
+        q_many("UPDATE msgs SET thread = ? WHERE acct = ? AND folder = ? AND uid = ?",
+               [(threads.get(uid) or subject_thread(subj), a.id, folder, uid) for uid, subj in rows])
 
     def download(self):
         """Every message onto disk, newest first, a few megabytes at a time."""

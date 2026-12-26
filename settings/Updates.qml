@@ -24,7 +24,7 @@ QtObject {
         Sys.run(["checkupdates", "--nocolor"], function (code, out, err) {
             // 2 = nothing to update
             if (code === 0 || code === 2) u.repo = u.parse(out);
-            else u.error = code === -1 ? "checkupdates isn't installed (pacman-contrib)" : (err || "check failed").trim();
+            else u.error = code === -1 ? "checkupdates is not installed (pacman-contrib)" : (err || "check failed").trim();
             if (u.helper.length && Cfg.get("updates.aur", true)) {
                 Sys.run([u.helper, "-Qua"], function (c2, o2) {
                     u.aur = u.parse(o2);

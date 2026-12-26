@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Develop
+GenericName=Raw Photo Editor
+Comment=Edit raw photos without changing the originals
+Exec=shade-develop %f
+Icon=shade-develop
+Terminal=false
+Categories=Graphics;Photography;Qt;
+MimeType=image/x-adobe-dng;image/x-canon-cr2;image/x-canon-cr3;image/x-nikon-nef;image/x-sony-arw;image/x-fuji-raf;image/x-panasonic-rw2;image/x-olympus-orf;image/x-pentax-pef;image/jpeg;image/png;image/tiff;image/webp;image/heic;image/avif;image/jxl;
+StartupWMClass=shade-develop

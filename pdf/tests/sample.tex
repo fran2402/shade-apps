@@ -1,0 +1,27 @@
+% the document the tests read: roman and arabic pages, an outline, links, a form
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\hypersetup{pdftitle={Sample},pdfauthor={Shade}}
+\begin{document}
+\pagenumbering{roman}
+\tableofcontents\newpage
+Front matter page two. \newpage
+\pagenumbering{arabic}
+\section{Alpha}\label{a}
+The quick brown fox jumps over the lazy dog. The Fox again, and foxes too.
+
+A second paragraph that is long enough to run over more than one line, because a selection of a whole paragraph has to take every line of it and nothing else.
+\newpage
+\section{Beta}
+See section~\ref{a}. Text on the beta page.
+\newpage
+\section{Form}
+\begin{Form}
+\TextField[name=who,width=6cm]{Name}\par\bigskip
+\CheckBox[name=yes]{Agree}\par\bigskip
+\ChoiceMenu[combo,name=color]{Color}{Red,Green,Blue}\par\bigskip
+\ChoiceMenu[radio,name=size]{Size}{Small=s,Large=l}
+\end{Form}
+\end{document}

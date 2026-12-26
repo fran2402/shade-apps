@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Sheets
+GenericName=Spreadsheet
+Comment=Tables and calculations: .xlsx, .ods, .csv
+Exec=shade-sheets %f
+Icon=shade-sheets
+Terminal=false
+Categories=Office;Spreadsheet;Qt;
+MimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.openxmlformats-officedocument.spreadsheetml.template;application/vnd.ms-excel;application/vnd.oasis.opendocument.spreadsheet;text/csv;text/tab-separated-values;
+StartupWMClass=shade-sheets

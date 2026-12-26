@@ -1,0 +1,30 @@
+[package]
+name = "shade-develop-engine"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "LightCraft's raw engine behind a small C interface, for shade-develop"
+
+[lib]
+crate-type = ["staticlib"]
+
+[[bin]]
+name = "engine-bench"
+path = "src/bench.rs"
+
+[dependencies]
+# LightCraft (MIT or Apache-2.0), pinned: raise the commit on purpose, then rerun engine-bench
+lightcraft-engine = { git = "https://github.com/storytold/lightcraft", rev = "a343b692afbc8be82fb5ef8d45337d5e126cab2f" }
+lightcraft-pipeline = { git = "https://github.com/storytold/lightcraft", rev = "a343b692afbc8be82fb5ef8d45337d5e126cab2f" }
+lightcraft-develop = { git = "https://github.com/storytold/lightcraft", rev = "a343b692afbc8be82fb5ef8d45337d5e126cab2f" }
+lightcraft-geom = { git = "https://github.com/storytold/lightcraft", rev = "a343b692afbc8be82fb5ef8d45337d5e126cab2f" }
+lightcraft-raster = { git = "https://github.com/storytold/lightcraft", rev = "a343b692afbc8be82fb5ef8d45337d5e126cab2f" }
+serde_json = "1"
+
+[profile.release]
+debug = false
+codegen-units = 16
+
+# as LightCraft's own build: the pixel loops need it
+[profile.release.package."*"]
+opt-level = 3

@@ -46,7 +46,7 @@ int main(int argc, char *argv[])
     Shade::webProfile("shade-weather");     // a disk cache for the map's tiles, fonts and style
 
     QCommandLineParser args;
-    args.setApplicationDescription(QStringLiteral("shade weather: the forecast, the radar and the sky in detail"));
+    args.setApplicationDescription(QStringLiteral("Weather: the forecast, the radar and the sky in detail"));
     args.addPositionalArgument(QStringLiteral("place"), QStringLiteral("lat,lon, a geo: URI or a place name to look up"), QStringLiteral("[place]"));
     args.addHelpOption();
     args.process(app);

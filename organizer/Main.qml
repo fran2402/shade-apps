@@ -16,7 +16,7 @@ Window {
     minimumHeight: 520
     visible: true
     color: Theme.windowTint
-    title: (view === "calendar" ? calTitle() : folderName) + " — shade organizer"
+    title: (view === "calendar" ? calTitle() : folderName) + " — Organizer"
 
     // mail · calendar (older settings said inbox · week)
     property string view: Store.value("organizer/view", "mail") === "week" || Store.value("organizer/view", "mail") === "calendar" ? "calendar" : "mail"
@@ -38,9 +38,12 @@ Window {
     property bool listing: false
     property string chip: "all"                     // all · unread · starred · invite
     property string query: ""
-    property var openItem: null
-    property var message: null
-    property bool reading: false
+    property var openItem: null                     // the list's row: a conversation
+    property var thread: []                         // its messages, oldest first
+    property var bodies: ({})                       // keyOf(message) → the message read
+    property var expanded: ({})                     // keyOf(message) → open in the reader
+    property var message: null                      // the newest message read: what R, F, a task answer
+    property bool drafting: false                   // a new message fills the reading pane
     property var addedEvents: ({})                  // invite uid → true, this session
     property string fromName: Store.value("organizer/fromName", "")
     property string taskList: ""                    // a calendar's name: the tasks show only that list
@@ -78,7 +81,7 @@ Window {
         folder = path || "INBOX";
         Store.setValue("organizer/acct", id);
         chip = "all";
-        message = null; openItem = null;
+        closeThread();
         if (view !== "mail") view = "mail";
         loadList();
     }
@@ -106,58 +109,112 @@ Window {
                       if (!ok) { toast.show(data, "warn"); return; }
                       win.items = more ? win.items.concat(data.items) : data.items;
                       win.total = data.total;
-                      if (!more && !win.message && !win.openItem && win.items.length && win.medium) win.read(win.items[0], false);
+                      if (!more && !win.openItem && !win.drafting && win.items.length && win.medium) win.read(win.items[0], false);
                   });
     }
-    property int readGen: 0
+    // ── a conversation open: its messages from the copy, the newest and the unread ones read
+    function keyOf(x) { return x.acct + "/" + x.folder + "/" + x.uid }
+    function sameThread(a, b) { return !!a && !!b && a.acct === b.acct && (a.thread && b.thread ? a.thread === b.thread : a.uid === b.uid && a.folder === b.folder) }
+    function isOpen(x) { return sameThread(openItem, x) }
+    function threadPeople(list) {
+        const out = [];
+        for (const x of list) { const n = x.mine ? "me" : (x.from || "").split(" ")[0].replace(/["']/g, ""); if (n && out.indexOf(n) < 0) out.push(n) }
+        return out;
+    }
+    property int threadGen: 0
     function read(item, markSeen) {
-        if (!(openItem && openItem.uid === item.uid && openItem.acct === item.acct)) message = null;   // reply / forward wait for this one
+        if (drafting) { reader.newDraft.keep(); drafting = false }
+        const same = sameThread(openItem, item);
         openItem = item;
-        reading = true;
-        const gen = ++readGen;               // only the newest answer counts (not by identity: var copies)
-        Mail.call("read", { acct: item.acct, folder: item.folder, uid: item.uid, markSeen: markSeen !== false, remote: remoteFor(item.fromAddr) },
+        if (!same) { thread = [item]; bodies = {}; expanded = {}; message = null }
+        const gen = ++threadGen;
+        const opened = (list) => {
+            const ex = Object.assign({}, expanded);
+            // every message open (a closed one opens again only if it was closed in this conversation)
+            if (!same || !Object.keys(ex).length) list.forEach(x => ex[keyOf(x)] = true);
+            else list.forEach(x => { if (ex[keyOf(x)] === undefined) ex[keyOf(x)] = true });
+            expanded = ex;
+            for (const x of list) if (ex[keyOf(x)]) load(x, markSeen);
+            if (markSeen !== false && !item.seen) {
+                patch(item, { seen: true });
+                const u = Object.assign({}, unread); u[item.acct] = Math.max(0, (u[item.acct] || 1) - 1); unread = u;
+            }
+        };
+        Mail.call("thread", { acct: item.acct, thread: item.thread || "", folder: item.folder, uid: item.uid }, function (ok, d) {
+            if (gen !== win.threadGen) return;
+            const list = ok && d.items.length ? d.items : [item];
+            // known now: the conversation it's in (opened by UID alone, the list's row had none)
+            if (!win.openItem.thread && list.length && list[0].thread) win.openItem = Object.assign({}, list.find(x => x.uid === item.uid && x.folder === item.folder) || list[list.length - 1], { seen: item.seen });
+            // the same messages again (a refresh): leave the reader as it is
+            // (the row it was opened from is only a stand-in until then)
+            if (list.map(keyOf).join() !== win.thread.map(keyOf).join() || win.thread.some(x => !x.date)) win.thread = list;
+            opened(list);
+        });
+    }
+    function refreshThread() { if (openItem) read(openItem, false) }
+    Timer { id: threadRefresh; interval: 600; onTriggered: win.refreshThread() }
+    function closeThread() { openItem = null; thread = []; bodies = {}; expanded = {}; message = null }
+    function toggle(x) {
+        const k = keyOf(x), ex = Object.assign({}, expanded);
+        ex[k] = !ex[k];
+        expanded = ex;
+        if (ex[k]) load(x, true);
+    }
+    // one message's text (once; the answer for a conversation since closed is dropped)
+    function load(x, markSeen) {
+        const k = keyOf(x), gen = threadGen;
+        if (bodies[k]) return;
+        Mail.call("read", { acct: x.acct, folder: x.folder, uid: x.uid, markSeen: markSeen !== false, remote: remoteFor(x.fromAddr) },
                   function (ok, data) {
-                      if (gen !== win.readGen) return;
-                      win.reading = false;
-                      if (!ok) { toast.show(data, "warn"); win.message = null; return; }
-                      win.message = data;
-                      if (markSeen !== false && !item.seen) {
-                          win.patch(item, { seen: true });
-                          const u = Object.assign({}, win.unread); u[item.acct] = Math.max(0, (u[item.acct] || 1) - 1); win.unread = u;
-                      }
+                      if (gen !== win.threadGen && !sameThread(win.openItem, x)) return;
+                      if (!ok) { toast.show(data, "warn"); return; }
+                      const b = Object.assign({}, win.bodies); b[k] = data; win.bodies = b;
+                      if (!win.message || new Date(data.date) >= new Date(win.message.date)) win.message = data;
                   });
     }
     // pictures from the web: per sender, once allowed
     function remoteFor(addr) { return (Store.list("organizer/remoteOk") || []).indexOf((addr || "").toLowerCase()) >= 0 }
-    function allowRemote(addr) { Store.pushRecent("organizer/remoteOk", (addr || "").toLowerCase(), 500); if (openItem) read(openItem, false) }
+    function allowRemote(addr) {
+        addr = (addr || "").toLowerCase();
+        Store.pushRecent("organizer/remoteOk", addr, 500);
+        const b = Object.assign({}, bodies);
+        const again = thread.filter(x => (x.fromAddr || "").toLowerCase() === addr && b[keyOf(x)]);
+        for (const x of again) delete b[keyOf(x)];
+        bodies = b;
+        for (const x of again) load(x, false);
+    }
     function patch(item, change) {
-        items = items.map(x => x.acct === item.acct && x.uid === item.uid && x.folder === item.folder ? Object.assign({}, x, change) : x);
-        if (openItem && openItem.uid === item.uid && openItem.acct === item.acct) openItem = Object.assign({}, openItem, change);
+        items = items.map(x => sameThread(x, item) ? Object.assign({}, x, change) : x);
+        if (sameThread(openItem, item)) openItem = Object.assign({}, openItem, change);
     }
     function nextAfter(item) {
-        const i = items.findIndex(x => x.uid === item.uid && x.acct === item.acct);
+        const i = items.findIndex(x => sameThread(x, item));
         return items[i + 1] || items[i - 1] || null;
     }
-    // archive · trash · junk · inbox (moves) and seen / flagged (flags)
+    // archive · trash · junk · inbox (moves) and seen / flagged (flags): the whole conversation
+    // as it is in this folder (a star goes on its newest message, as Gmail's does)
     function act(kind, item) {
         item = item || openItem;
         if (!item) return;
+        const uids = item.uids && item.uids.length ? item.uids : [item.uid];
         if (kind === "seen" || kind === "flagged") {
             const on = !item[kind];
             patch(item, kind === "seen" ? { seen: on } : { flagged: on });
-            Mail.call("flag", { acct: item.acct, folder: item.folder, uids: [item.uid], flag: kind, on: on }, (ok, d) => { if (!ok) toast.show(d, "warn") });
+            Mail.call("flag", { acct: item.acct, folder: item.folder, uids: kind === "flagged" && on ? [item.uid] : uids, flag: kind, on: on },
+                      (ok, d) => { if (!ok) toast.show(d, "warn") });
+            if (kind === "seen" && !on && isOpen(item)) closeThread();
             return;
         }
         const next = nextAfter(item);
-        items = items.filter(x => !(x.uid === item.uid && x.acct === item.acct));
-        if (openItem && openItem.uid === item.uid) { message = null; openItem = null; if (next) read(next) }
+        items = items.filter(x => !sameThread(x, item));
+        if (isOpen(item)) { closeThread(); if (next) read(next) }
         const done = (ok, d) => {
             if (!ok) { toast.show(d, "warn"); loadList(); return; }
             toast.show(kind === "delete" ? (d.gone ? "deleted" : "moved to the trash") : "moved to " + (kind === "move" ? d.to : kind), "done");
             loadFolders(item.acct);
         };
-        if (kind === "delete") Mail.call("delete", { acct: item.acct, folder: item.folder, uids: [item.uid] }, done);
-        else Mail.call("move", { acct: item.acct, folder: item.folder, uids: [item.uid], to: kind }, done);
+        if (kind === "delete") Mail.call("delete", { acct: item.acct, folder: item.folder, uids: uids }, done);
+        else Mail.call("move", { acct: item.acct, folder: item.folder, uids: uids, to: kind }, done);
     }
     function poll() {
         Mail.call("poll", {}, function (ok, d) {
@@ -167,7 +224,7 @@ Window {
             win.unread = u;
             if (d.new.length) {
                 const n = d.new[0];
-                Os.detach(["notify-send", "-a", "shade organizer", "-i", "mail-unread", d.new.length > 1 ? d.new.length + " new messages" : n.from, n.subject]);
+                Os.detach(["notify-send", "-a", "Organizer", "-i", "mail-unread", d.new.length > 1 ? d.new.length + " new messages" : n.from, n.subject]);
                 win.pendingOpen();
             }
         });
@@ -186,6 +243,8 @@ Window {
                 // the folder on screen changed in the copy (new mail, read elsewhere…): show it, once
                 // the burst is over
                 if (data.folder === win.folder && (win.acct === data.acct || win.acct === "*") && !win.query.length) refresh.restart();
+                // a reply sent, a message come in: the conversation open shows it
+                if (win.openItem && win.openItem.acct === data.acct && !win.drafting) threadRefresh.restart();
                 if (data.folder === "INBOX") folderCounts.restart();
             }
             else if (name === "mirror") { const m = Object.assign({}, win.mirror); m[data.acct] = data; win.mirror = m }
@@ -194,6 +253,14 @@ Window {
 
     // ── calendar state
     Calendar { id: cal }
+    // local AI (Settings → Local AI → Organizer): summaries, dates and tasks found, reply drafts, the morning's digest
+    MailAi { id: mailAi; app: win; cal: cal }
+    readonly property alias mailAi: mailAi
+    function aiThread() { if (openItem && thread.length && !drafting) mailAi.request(reader.openKey, thread, bodies) }
+    onThreadChanged: Qt.callLater(aiThread)
+    onBodiesChanged: Qt.callLater(aiThread)
+    onItemsChanged: if ((acct === "*" || folderInfo.role === "inbox") && chip === "all" && !query.length) Qt.callLater(() => mailAi.requestDigest(items))
+    Connections { target: Ai; function onConfigChanged() { win.aiThread() } }
     property date today: new Date()
     Timer { interval: 60000; running: true; repeat: true; onTriggered: win.today = new Date() }
     property date selected: new Date()
@@ -240,39 +307,28 @@ Window {
     function sameDay(a, b) { return a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate() }
     function hm(d) { return Qt.formatTime(d, "HH:mm") }
 
-    // ── writing
-    function compose(o) { composer.start(o || {}) }
-    function composerText(t) { if (t && t.trim().length) composer.insertTop(t) }
-    function notify(m, k) { toast.show(m, k || "warn") }
-    function reply(all, text) {
-        const m = message;
-        if (!m) return;
-        const me = (acctOf(m.acct).email || "").toLowerCase();
-        const to = (m.replyTo.length ? m.replyTo : m.from).map(p => p.name ? p.name + " <" + p.addr + ">" : p.addr);
-        const cc = all ? m.to.concat(m.cc).filter(p => p.addr.toLowerCase() !== me && !to.some(t => t.indexOf(p.addr) >= 0)).map(p => p.name ? p.name + " <" + p.addr + ">" : p.addr) : [];
-        const quoted = "\n\n" + Qt.formatDateTime(new Date(m.date), "ddd d MMM yyyy, HH:mm") + ", " + (m.from[0] ? (m.from[0].name || m.from[0].addr) : "") + " wrote:\n"
-                     + m.text.split("\n").map(l => "> " + l).join("\n");
-        const o = { acct: m.acct, to: to, cc: cc, subject: /^re:/i.test(m.subject) ? m.subject : "Re: " + m.subject, body: (text || "") + quoted,
-                    inReplyTo: m.messageId, references: m.references, replyTo: { folder: m.folder, uid: m.uid } };
-        if (text !== undefined && text.trim().length) composer.sendDirect(o);
-        else compose(o);
+    // ── writing: in the reading pane, a new message in the whole of it, a reply under the conversation
+    function compose(o) {
+        o = o || {};
+        if (o.inReplyTo) { reader.replyBox.begin(message, "reply"); return }
+        drafting = true;
+        reader.newDraft.start(o);
     }
-    function forward() {
-        const m = message;
-        if (!m) return;
-        const head = "\n\n---------- Forwarded message ----------\nFrom: " + m.from.map(p => p.name ? p.name + " <" + p.addr + ">" : p.addr).join(", ")
-                   + "\nDate: " + Qt.formatDateTime(new Date(m.date), "ddd d MMM yyyy, HH:mm") + "\nSubject: " + m.subject
-                   + "\nTo: " + m.to.map(p => p.addr).join(", ") + "\n\n";
-        compose({ acct: m.acct, subject: /^fwd?:/i.test(m.subject) ? m.subject : "Fwd: " + m.subject, body: head + m.text,
-                  forwardFrom: { acct: m.acct, folder: m.folder, uid: m.uid, attachments: m.attachments } });
+    function notify(m, k) { toast.show(m, k || "warn") }
+    function reply(all) { if (message && !drafting) reader.replyBox.begin(message, all ? "all" : "reply") }
+    function forward() { if (message && !drafting) reader.replyBox.begin(message, "forward") }
+    // sent: the folders that show it change; the conversation gets the copy when Sent is in step
+    function sentFrom(f) {
+        if (folderInfo.role === "sent" || folderInfo.role === "drafts") loadList();
+        Mail.call("poll", {}, () => {});
     }
     function taskFromMail() {
         if (!message) return;
         cal.addTask(message.subject.replace(/^(re|fwd?):\s*/i, ""), { description: "from mail: " + message.subject + " · " + (message.from[0] ? message.from[0].addr : "") },
                     (ok) => toast.show(ok ? "added to the tasks" : cal.error, ok ? "done" : "warn"));
     }
-    function addInvite() {
-        const inv = message && message.invite;
+    function addInvite(m) {
+        const inv = (m || message) && (m || message).invite;
         if (!inv) return;
         const done = (ok) => {
             if (ok) { const a = Object.assign({}, addedEvents); a[inv.uid || inv.title] = true; addedEvents = a; toast.show("added to the calendar", "done") }
@@ -306,7 +362,7 @@ Window {
             view = "calendar";
             const file = Os.cacheDir("shade-organizer") + "/webcal.ics";
             Os.run(["curl", "-fsSL", "-o", file, "https://" + t.replace(/^webcals?:\/\//, "")], function (code) {
-                if (code !== 0) { toast.show("couldn't fetch the calendar", "warn"); return; }
+                if (code !== 0) { toast.show("Could not fetch the calendar", "warn"); return; }
                 cal.importInvite(file, cal.defaultCal ? cal.defaultCal.name : "", (ok) => toast.show(ok ? "its events are in the calendar" : cal.error, ok ? "done" : "warn"));
             }, "", 60000);
         } else if (/\.(ics|ical|ifb|icalendar)$/i.test(t)) {
@@ -320,13 +376,17 @@ Window {
     // the message asked for: in the inbox of its account (the desk's mail widget lists inboxes)
     function pendingOpen() {
         if (!wanted || !accounts.length) return;
-        const i = wanted.lastIndexOf(":");
-        const id = wanted.slice(0, i), uid = parseInt(wanted.slice(i + 1));
+        // "acct:uid", or "acct:uid@folder" (the local AI's sources, from any folder)
+        const at = wanted.indexOf("@", wanted.lastIndexOf(":"));
+        const where = at > 0 ? wanted.slice(at + 1) : "INBOX";
+        const w = at > 0 ? wanted.slice(0, at) : wanted;
+        const i = w.lastIndexOf(":");
+        const id = w.slice(0, i), uid = parseInt(w.slice(i + 1));
         wanted = null;
         if (!accounts.find(a => a.id === id)) { toast.show("no account " + id, "warn"); return; }
-        if (acct !== id || folder !== "INBOX" || chip !== "all" || query.length) pick(id, "INBOX");
-        const item = { acct: id, folder: "INBOX", uid: uid, seen: false };
-        const known = items.find(x => x.acct === id && x.uid === uid);
+        if (acct !== id || folder !== where || chip !== "all" || query.length) pick(id, where);
+        const known = items.find(x => x.acct === id && (x.uid === uid || (x.uids || []).indexOf(uid) >= 0));
+        const item = { acct: id, folder: where, uid: uid, seen: false };
         read(known || item, true);
     }
     function raiseWin() { if (visibility === Window.Minimized) showNormal(); raise(); requestActivate() }
@@ -338,25 +398,25 @@ Window {
     }
 
     // ── keys
-    Shortcut { sequence: "Ctrl+N"; onActivated: win.compose() }
+    Shortcut { sequences: Keymap.create; onActivated: win.compose() }
     Shortcut { sequence: "Ctrl+Shift+E"; onActivated: eventEdit.create(win.selected) }
     Shortcut { sequence: "Ctrl+T"; onActivated: agenda.focusTask() }
-    Shortcut { sequences: [StandardKey.Find, "/"]; onActivated: search.input.forceActiveFocus() }
+    Shortcut { sequences: Keymap.find; onActivated: search.input.forceActiveFocus() }
     // mail ⇄ calendar
-    Shortcut { sequences: ["Ctrl+1", "Alt+1"]; onActivated: win.view = "mail" }
-    Shortcut { sequences: ["Ctrl+2", "Alt+2"]; onActivated: win.view = "calendar" }
-    Shortcut { sequences: ["Ctrl+Tab", "Ctrl+Shift+Tab"]; onActivated: win.toggleView() }
+    Shortcut { sequences: Keymap.view(1); onActivated: win.view = "mail" }
+    Shortcut { sequences: Keymap.view(2); onActivated: win.view = "calendar" }
+    Shortcut { sequences: [...Keymap.nextView, ...Keymap.previousView]; onActivated: win.toggleView() }
     // the calendar's views
     Shortcut { sequence: "D"; enabled: win.view === "calendar"; onActivated: win.setCalMode("day") }
     Shortcut { sequence: "W"; enabled: win.view === "calendar"; onActivated: win.setCalMode("week") }
     Shortcut { sequence: "M"; enabled: win.view === "calendar"; onActivated: win.setCalMode("month") }
     Shortcut { sequence: "Y"; enabled: win.view === "calendar"; onActivated: win.setCalMode("year") }
-    Shortcut { sequences: [StandardKey.Refresh]; onActivated: { win.loadList(); cal.reload(); win.poll() } }
-    Shortcut { sequence: "R"; enabled: win.view === "mail" && !!win.message; onActivated: win.reply(false) }
-    Shortcut { sequence: "Shift+R"; enabled: win.view === "mail" && !!win.message; onActivated: win.reply(true) }
-    Shortcut { sequence: "F"; enabled: win.view === "mail" && !!win.message; onActivated: win.forward() }
+    Shortcut { sequences: Keymap.reload; onActivated: { win.loadList(); cal.reload(); win.poll() } }
+    Shortcut { sequence: "R"; enabled: win.view === "mail" && !!win.message && !win.drafting; onActivated: win.reply(false) }
+    Shortcut { sequence: "Shift+R"; enabled: win.view === "mail" && !!win.message && !win.drafting; onActivated: win.reply(true) }
+    Shortcut { sequence: "F"; enabled: win.view === "mail" && !!win.message && !win.drafting; onActivated: win.forward() }
     Shortcut { sequence: "E"; enabled: win.view === "mail" && !!win.openItem; onActivated: win.act("archive") }
-    Shortcut { sequence: "Delete"; enabled: win.view === "mail" && !!win.openItem; onActivated: win.act("delete") }
+    Shortcut { sequences: Keymap.remove; enabled: win.view === "mail" && !!win.openItem; onActivated: win.act("delete") }
     Shortcut { sequence: "S"; enabled: win.view === "mail" && !!win.openItem; onActivated: win.act("flagged") }
     Shortcut { sequence: "U"; enabled: win.view === "mail" && !!win.openItem; onActivated: win.act("seen") }
     Shortcut { sequences: ["J", "Down"]; enabled: win.view === "mail"; onActivated: mailList.step(1) }
@@ -364,9 +424,8 @@ Window {
     Shortcut { sequences: ["Left", "H"]; enabled: win.view === "calendar"; onActivated: win.calStep(-1) }
     Shortcut { sequences: ["Right", "L"]; enabled: win.view === "calendar"; onActivated: win.calStep(1) }
     Shortcut { sequence: "T"; enabled: win.view === "calendar"; onActivated: win.showDay(new Date()) }
-    Shortcut { sequences: [StandardKey.Quit]; onActivated: win.close() }
 
-    ScaleKeys { anchors.fill: parent }
+    AppKeys { anchors.fill: parent }
 
     Item {
         id: root
@@ -383,7 +442,7 @@ Window {
             anchors.left: parent.left
             anchors.right: parent.right
             height: Theme.controlSm + Theme.px(4)
-            Text {
+            Txt {
                 id: who
                 visible: win.wide
                 anchors.verticalCenter: parent.verticalCenter
@@ -401,8 +460,8 @@ Window {
                 width: Math.min(Theme.px(440), parent.width - tools.width - (who.visible ? who.width : 0) - Theme.s4 * 2)
                 height: Theme.controlSm
                 icon: "magnifying-glass"
-                placeholder: "search mail, events and tasks"
-                onAccepted: { win.query = text.trim(); win.view = "mail"; win.message = null; win.openItem = null; win.loadList() }
+                placeholder: "Search"
+                onAccepted: { win.query = text.trim(); win.view = "mail"; win.closeThread(); win.loadList() }
                 onEscaped: { text = ""; if (win.query.length) { win.query = ""; win.loadList() } }
                 input.onTextChanged: if (!text.length && win.query.length) { win.query = ""; win.loadList() }
             }
@@ -460,7 +519,7 @@ Window {
                 }
                 Reader {
                     id: reader
-                    visible: parent.width >= Theme.px(640) || !!win.openItem
+                    visible: parent.width >= Theme.px(640) || !!win.openItem || win.drafting
                     app: win
                     cal: cal
                     anchors.left: parent.width >= Theme.px(640) ? mailList.right : parent.left
@@ -495,7 +554,6 @@ Window {
         }
     }
 
-    Compose { id: composer; app: win; parent: root; onSent: (msg) => toast.show(msg, "done"); onFailed: (msg) => toast.show(msg, "warn") }
     EventEdit { id: eventEdit; app: win; cal: cal; parent: root; onMessage: (m, k) => toast.show(m, k) }
     Connections { target: cal; function onErrorChanged() { if (cal.error.length) toast.show(cal.error, "warn") } }
 }

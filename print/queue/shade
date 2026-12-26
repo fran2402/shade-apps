@@ -1,0 +1,23 @@
+#!/bin/sh
+# CUPS backend of the "Shade" queue: hands the document to the desktop of whoever printed it, where
+# shade-print asks how and on which printer (org.shade.Print, print/service.cpp). It is the system's
+# default printer, so an app without a portal dialog of its own still ends up there.
+#   shade job-id user title copies options [file]
+# Runs as root (mode 0700, or cupsd would run it as its own user, who can't reach anyone's desktop) and
+# does nothing as root but look up the user: the rest runs as them.
+if [ $# -eq 0 ]; then echo 'direct shade:/ "Unknown" "Shade print dialog"'; exit 0; fi
+
+job=$1 user=$2 title=$3 copies=$4 options=$5
+uid=$(id -u -- "$user" 2>/dev/null) || { echo "ERROR: there is no user $user here" >&2; exit 4; }
+bus=/run/user/$uid/bus
+home=$(getent passwd "$uid" | cut -d: -f6)
+[ "$uid" -ge 1000 ] && [ -S "$bus" ] && [ -d "$home" ] || { echo "ERROR: $user has no desktop open" >&2; exit 4; }
+[ $# -ge 6 ] && exec < "$6"
+
+exec setpriv --reuid="$uid" --regid="$(id -g -- "$user")" --init-groups --reset-env \
+    env HOME="$home" XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" \
+    sh -c '
+        umask 077
+        mkdir -p "$HOME/.cache/shade-print" && f="$HOME/.cache/shade-print/job-$1" && rm -f -- "$f" && cat > "$f" || exit 1
+        busctl --user call org.shade.Print /org/shade/Print org.shade.Print Queued sss "$f" "$2" "copies=$3 $4" || { rm -f -- "$f"; exit 1; }
+    ' sh "$job" "$title" "$copies" "$options"

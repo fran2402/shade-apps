@@ -134,7 +134,7 @@ Card {
                     width: Theme.px(34)
                     text: days.wx.t(row.tmax)
                     color: Theme.textPrimary
-                    font.weight: Theme.wHeavy
+                    font.weight: Theme.wStrong
                 }
                 // the wind: strongest gust and where it comes from
                 Row {

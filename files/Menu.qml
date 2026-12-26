@@ -1,7 +1,7 @@
 import QtQuick
 import Shade
 
-// A context menu on the shared Popup: rows of { text, icon, keys, danger, enabled, run }, and
+// A context menu on the shared Popup: rows of { text, icon, keys, danger, enabled, run, raw (a name: as given) }, and
 // { separator: true }. openAt(x, y, items) in window coordinates.
 Popup {
     id: menu
@@ -49,7 +49,7 @@ Popup {
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Txt {
-                        text: modelData.text || ""
+                        text: modelData.raw ? modelData.text : Theme.cap(modelData.text)
                         color: modelData.danger ? Theme.red : Theme.textPrimary
                         font.weight: Theme.wBody
                         font.pixelSize: Theme.fsBody

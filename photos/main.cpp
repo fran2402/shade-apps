@@ -1,4 +1,3 @@
-#include "editor.h"
 #include "shade.h"
 
 #include <QCommandLineParser>
@@ -17,7 +16,7 @@ int main(int argc, char *argv[])
     Shade::init(app, "shade-photos", "shade-photos");
 
     QCommandLineParser args;
-    args.setApplicationDescription(QStringLiteral("shade photos: look through a folder of pictures, and edit them"));
+    args.setApplicationDescription(QStringLiteral("Photos: look through a folder of pictures"));
     args.addPositionalArgument(QStringLiteral("path"), QStringLiteral("A picture (its folder opens, at it) or a folder"), QStringLiteral("[path]"));
     args.addHelpOption();
     args.process(app);
@@ -29,7 +28,6 @@ int main(int argc, char *argv[])
         start = QFileInfo(start).absoluteFilePath();
 
     QQmlApplicationEngine engine;
-    engine.addImageProvider(QStringLiteral("shadeedit"), new EditImages);
     engine.rootContext()->setContextProperty(QStringLiteral("startPath"), start);
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

@@ -38,10 +38,10 @@ Flickable {
                 readonly property bool thisMonth: yr.app.today.getFullYear() === yr.year && yr.app.today.getMonth() === index
                 width: yr.monthW
                 spacing: Theme.px(2)
-                Text {
+                Txt {
                     text: Qt.formatDate(mcol.month, "MMMM").toUpperCase()
                     color: mcol.thisMonth ? Theme.primary : mh.containsMouse ? Theme.textPrimary : Theme.textBody
-                    font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wHeavy; font.letterSpacing: 1
+                    font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wStrong; font.letterSpacing: 1
                     bottomPadding: Theme.px(4)
                     MouseArea { id: mh; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: yr.openMonth(mcol.month) }
                 }
@@ -49,7 +49,7 @@ Flickable {
                     columns: 7
                     Repeater {
                         model: ["M", "T", "W", "T", "F", "S", "S"]
-                        delegate: Text {
+                        delegate: Txt {
                             required property string modelData
                             width: yr.cell; height: Theme.px(18)
                             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
@@ -68,12 +68,12 @@ Flickable {
                             radius: Theme.px(3)
                             color: isToday ? Theme.primary : n > 0 ? Theme.soft(Theme.tertiary, Math.min(0.55, 0.14 + n * 0.1))
                                  : dm.containsMouse && inMonth ? Theme.hoverBg : "transparent"
-                            Text {
+                            Txt {
                                 anchors.centerIn: parent
                                 visible: parent.inMonth
                                 text: parent.day.getDate()
                                 color: parent.isToday ? Theme.primaryInk : parent.day.getDay() % 6 === 0 ? Theme.secondary : Theme.textPrimary
-                                font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: parent.isToday || parent.n > 0 ? Theme.wHeavy : Theme.wBody
+                                font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: parent.isToday ? Theme.wHeavy : parent.n > 0 ? Theme.wStrong : Theme.wBody
                             }
                             MouseArea { id: dm; anchors.fill: parent; enabled: parent.inMonth; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: yr.openDay(parent.day) }

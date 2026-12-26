@@ -31,6 +31,8 @@ public:
         // a JS array or object arrives as a QJSValue, which QSettings can't write: plain values
         m_settings.setValue(key, value.metaType() == QMetaType::fromType<QJSValue>() ? value.value<QJSValue>().toVariant() : value);
     }
+    // read again what other windows of the app have saved since
+    Q_INVOKABLE void sync() { m_settings.sync(); }
     Q_INVOKABLE QStringList list(const QString &key) const
     {
         return m_settings.value(key).toStringList();

@@ -4,22 +4,20 @@ import Shade
 import ShadePhotos
 
 // What the file and the camera say: size, when, which camera and lens, the exposure, where
-// (the map opens in the browser), the folder, and whether it was edited (the original kept).
+// (the map opens in the browser), and the folder.
 Item {
     id: dt
     required property var app
-    required property var editor
     property var exif: ({})
     property var file: ({})
     property var dims: ({})
-    property string backup: ""
+    property alias tags: tags
     readonly property string path: app.current
 
     function reload() {
         exif = {};
         file = path.length ? Os.info(path) : {};
-        dims = path.length ? editor.imageSize(path) : {};
-        backup = path.length ? editor.backupOf(path) : "";
+        dims = path.length ? Pictures.size(path) : {};
         if (!path.length || !Os.has("exiftool")) return;
         const want = path;
         Os.run(["exiftool", "-j", "-Make", "-Model", "-LensModel", "-FNumber", "-ExposureTime", "-ISO", "-FocalLength",
@@ -86,7 +84,7 @@ Item {
                     radius: Theme.rControl
                     color: rm.containsMouse && modelData[3] ? Theme.hoverBg : Theme.inner
                     Icon { id: ric; x: Theme.s3; anchors.verticalCenter: parent.verticalCenter; name: modelData[2]; size: Theme.px(14); color: Theme.textMuted }
-                    Text {
+                    Txt {
                         id: key
                         anchors.left: ric.right; anchors.leftMargin: Theme.s2
                         anchors.verticalCenter: parent.verticalCenter
@@ -94,7 +92,7 @@ Item {
                         text: modelData[0].toUpperCase()
                         color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong; font.letterSpacing: 0.5
                     }
-                    Text {
+                    Txt {
                         id: val
                         anchors.left: key.right; anchors.right: go.left; anchors.rightMargin: Theme.s2
                         anchors.verticalCenter: parent.verticalCenter
@@ -119,24 +117,8 @@ Item {
                 }
             }
 
-            Item { width: 1; height: Theme.s2 }
-            Section { width: parent.width; icon: "sliders-horizontal"; text: "edited"; context: dt.backup.length ? "original kept" : "" }
-            Text {
-                width: parent.width
-                wrapMode: Text.WordWrap
-                text: dt.backup.length ? "Saved with edits from shade photos. The picture as it came is kept aside and can come back."
-                                       : "No. Edit (E) to crop, turn and adjust it; saving keeps the original aside."
-                color: Theme.textBody; font.family: Theme.font; font.pixelSize: Theme.fsSmall
-            }
-            Row {
-                spacing: Theme.s2
-                Button { kind: "outline"; icon: "sliders-horizontal"; text: "edit"; onClicked: dt.app.mode = "edit" }
-                Button {
-                    visible: dt.backup.length > 0
-                    icon: "clock-counter-clockwise"; text: "bring back the original"
-                    onClicked: { if (dt.editor.restore(dt.path)) { dt.app.notify("the original is back", "done"); dt.reload() } }
-                }
-            }
+            Item { width: 1; height: Theme.s2; visible: Os.has("exiftool") }
+            Tags { id: tags; width: parent.width; path: dt.path; visible: Os.has("exiftool") }
         }
     }
 }

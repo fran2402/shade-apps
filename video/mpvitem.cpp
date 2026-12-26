@@ -174,8 +174,12 @@ MpvItem::MpvItem(QQuickItem *parent) : QQuickFramebufferObject(parent)
     opt("osc", QStringLiteral("no"));
     opt("osd-level", QStringLiteral("0"));
     opt("sub-auto", QStringLiteral("fuzzy"));                // movie.en.srt next to movie.mkv
-    opt("sub-font", QStringLiteral("Maple Mono"));
-    opt("sub-bold", QStringLiteral("yes"));
+    // subtitles are always in Arial: plain ones by sub-font, every ASS style by the override, and
+    // no fonts a file brings along (embedded fonts would stand in for Arial)
+    opt("sub-font", QStringLiteral("Arial"));
+    opt("sub-ass-style-overrides", QStringLiteral("FontName=Arial"));
+    opt("embeddedfonts", QStringLiteral("no"));
+    opt("sub-bold", QStringLiteral("no"));
     opt("sub-border-size", QStringLiteral("2.5"));
     opt("sub-shadow-offset", QStringLiteral("0"));
     opt("sub-back-color", QStringLiteral("#99000000"));

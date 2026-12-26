@@ -8,6 +8,7 @@ Rectangle {
     property int currentIndex: 0
     property bool iconsOnly: false
     property bool fill: false
+    property bool raw: false            // units: the labels as given
     signal activated(int index)
 
     implicitHeight: Theme.control
@@ -43,7 +44,7 @@ Rectangle {
                     }
                     Txt {
                         visible: !root.iconsOnly && !!modelData.text
-                        text: modelData.text || ""
+                        text: root.raw ? modelData.text || "" : Theme.cap(modelData.text)
                         color: on ? Theme.textPrimary : Theme.textMuted
                         font.pixelSize: Theme.fsBody
                         font.weight: Theme.wStrong
@@ -57,7 +58,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: { root.currentIndex = index; root.activated(index) }
                 }
-                Tip { target: seg; text: root.iconsOnly ? (modelData.text || "") : "" }
+                Tip { target: seg; text: root.iconsOnly ? Theme.cap(modelData.text) : "" }
             }
         }
     }

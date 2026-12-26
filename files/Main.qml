@@ -4,28 +4,92 @@ import QtQuick.Controls.Basic as C
 import Shade
 import ShadeFiles
 
-// shade files: a glass window with places on the left, a folder (list or grid) in the middle and
-// what is selected on the right. Git status, tags, search through names and contents.
+// shade files: a glass window with places on the left, a folder (list or grid) in the middle, or two
+// side by side, and what is selected on the right. Tabs, undo, git status, tags, search through names
+// and contents. `pane` is the folder being worked in; everything below acts on it.
 Window {
     id: win
-    width: Store.number("files/width", 1440)
-    height: Store.number("files/height", 900)
     minimumWidth: 640
     minimumHeight: 460
-    visible: true
+    visible: false                 // until begin()
     color: Theme.windowTint
-    title: choosing && chooser.title.length ? chooser.title
-         : (folder.mode === "list" ? folder.title : folder.mode === "search" ? "search" : Fmt.label(folder.path)) + " — shade files"
+    title: choosing && chooser.title.length ? chooser.title : pane.title + " — Files"
 
     // another app asked for a file / folder / a place to save (the portal in service.cpp)
     readonly property bool choosing: chooser.mode.length > 0
 
-    property bool grid: Store.flag("files/grid", false)
-    property bool showPreview: Store.flag("files/preview", true)
-    property string currentTag: ""
-    // Ctrl+F: the search field stands in for the path until it's emptied or Esc
+    property bool grid: false
+    property int cell: 136                  // the grid's cells, before scaling
+    property bool showPreview: true
+
+    // ── the folder worked in, and its twin beside it
+    property bool split: false
+    property bool inSecond: false
+    readonly property Pane pane: split && inSecond && second.item ? second.item : first
+    readonly property Pane other: !split || !second.item ? null : inSecond ? first : second.item
+    readonly property var folder: pane.folder
+    readonly property var files: pane.view
+    onPaneChanged: if (visible) { syncSearch(); updatePreview() }
+    function setSplit(on) {
+        if (on === split) return;
+        const s = pane.state();
+        if (!on) { split = false; inSecond = false; first.restore(s); return; }     // what was worked in stays
+        split = true;
+        second.item.restore(s);
+        inSecond = true;
+        second.item.view.forceActiveFocus();
+    }
+    function go(path) { return pane.go(path) }
+
+    // ── tabs: one is live in the panes, the others are kept as { title, first, second, split, inSecond }
+    property var tabs: [{ title: "" }]
+    property int tab: 0
+    readonly property var tabItems: tabs.map((t, i) => ({ text: i === tab ? pane.title : t.title, tip: i === tab ? Fmt.tilde(folder.path) : t.first ? Fmt.tilde((t.inSecond ? t.second : t.first).path) : "" }))
+    function keepTab() {
+        const t = { title: pane.title, first: first.state(), second: split ? second.item.state() : null, split: split, inSecond: inSecond };
+        tabs = tabs.map((o, i) => i === tab ? t : o);
+    }
+    function loadTab(i) {
+        const t = tabs[i];
+        tab = i;
+        split = !!t.split;
+        first.restore(t.first);
+        if (split) second.item.restore(t.second);
+        inSecond = !!t.inSecond;
+        syncSearch();
+        files.forceActiveFocus();
+    }
+    function showTab(i) { if (i !== tab && i >= 0 && i < tabs.length) { keepTab(); loadTab(i) } }
+    function newTab(path, behindIt) {
+        if (choosing) return;
+        keepTab();
+        const s = { path: path || folder.path, mode: "folder" };
+        const list = tabs.slice();
+        list.splice(tab + 1, 0, { title: Fmt.label(s.path), first: s });
+        tabs = list;
+        if (!behindIt) loadTab(tab + 1);
+    }
+    function closeTab(i) {
+        if (tabs.length < 2) { close(); return; }
+        const live = i === tab;
+        if (!live) keepTab();
+        tabs = tabs.filter((t, k) => k !== i);
+        if (live) loadTab(Math.min(i, tabs.length - 1));
+        else if (i < tab) tab -= 1;
+    }
+
+    // ── search: Ctrl+F: the field stands in for the path until it's emptied or Esc
     property bool searchOpen: false
+    // by keyword, or by what is in the files (local AI; Settings → Local AI → Files)
+    property bool meaning: false
+    readonly property bool byMeaning: meaning && Ai.can["files.meaning"] && searchShown && folder.mode !== "list"
+    onMeaningChanged: { Store.setValue("files/meaning", meaning); if (searchShown) { if (byMeaning) { folder.filter = ({}); folder.search(""); } runSearch() } }
     readonly property bool searchShown: searchOpen || folder.mode === "search"
+    function revealPath(p) {
+        const dir = p.slice(0, p.lastIndexOf("/")) || "/";
+        if (dir !== folder.path) folder.setFolder(dir);
+        pane.select([p]);
+    }
     function openSearch() {
         if (folder.mode === "list") return;
         crumbs.editing = false;
@@ -33,97 +97,61 @@ Window {
         search.input.forceActiveFocus();
         search.input.selectAll();
     }
+    function runSearch() {
+        searchDelay.stop();
+        pane.savedSearch = null;
+        if (byMeaning) meaningPanel.run(search.text); else folder.search(search.text.trim());
+    }
     function closeSearch() {
         searchOpen = false;
         search.text = "";
+        meaningPanel.run("");
+        pane.savedSearch = null;
+        folder.filter = ({});
         folder.search("");
         files.forceActiveFocus();
     }
-
-    FolderModel {
-        id: folder
-        showHidden: Store.flag("files/hidden", false)
-        sortKey: Store.value("files/sort", "name")
-        descending: Store.flag("files/descending", false)
-        nameFilters: win.choosing && chooser.filters.length ? chooser.filters[chooser.filter].globs : []
-        onSelectionChanged: win.updatePreview()
-        onRelisted: win.updatePreview()
-        onPathChanged: win.updatePreview()
+    // another folder or pane: the field shows what is searched for there
+    function syncSearch() {
+        searchDelay.stop();
+        searchOpen = folder.mode === "search";
+        search.text = searchOpen ? folder.query : "";
+        searchDelay.stop();
+        meaningPanel.run("");
+    }
+    property var searches: []
+    function saveSearches(l) { searches = l; Store.setValue("files/searches", l.map(s => JSON.stringify(s))) }
+    function showSearch(s) {
+        meaning = false;
+        if (!pane.show(s.path)) return;
+        folder.filter = s.filter || ({});
+        folder.search(s.query);
+        pane.savedSearch = s;
+        syncSearch();
     }
 
-    // ── going places, with back / forward
-    property var behind: []
-    property var ahead: []
-    function go(path) {
-        if (!path || !path.length) return false;
-        if (path.startsWith("~")) path = homePath + path.slice(1);
-        if (path.startsWith("file://")) path = decodeURIComponent(path.slice(7));
-        if (path === folder.path && folder.mode === "folder") return true;
-        const from = folder.mode === "folder" ? folder.path : "";
-        if (!show(path)) return false;
-        if (from.length) { behind.push(from); ahead = []; behindChanged(); }
-        return true;
-    }
-    function show(path) {
-        currentTag = "";
-        search.text = "";
-        searchOpen = false;
-        if (!folder.setFolder(path)) {
-            toast.show(folder.error.length ? folder.error : "can't open " + path);
-            return false;
-        }
-        files.forceActiveFocus();
-        return true;
-    }
-    function back() {
-        if (!behind.length) return;
-        const to = behind.pop();
-        if (folder.mode === "folder") ahead.push(folder.path);
-        show(to);
-        behindChanged(); aheadChanged();
-    }
-    function forward() {
-        if (!ahead.length) return;
-        const to = ahead.pop();
-        if (folder.mode === "folder") behind.push(folder.path);
-        show(to);
-        behindChanged(); aheadChanged();
-    }
-    // up, keeping the folder we came out of selected
-    function up() {
-        if (folder.mode !== "folder") { show(folder.path); return; }
-        if (folder.path === "/") return;
-        const child = folder.path;
-        if (go(child.slice(0, child.lastIndexOf("/")) || "/")) pendingSelect = [child], updatePreview();
-    }
-    function showTag(t) {
-        currentTag = t;
-        search.text = "";
-        searchOpen = false;
-        folder.setList(Ops.tagged(t), t);
-        files.forceActiveFocus();
-    }
     Connections {
         target: Ops
-        function onTagsChanged() { if (folder.mode === "list" && win.currentTag.length) folder.setList(Ops.tagged(win.currentTag), win.currentTag) }
         function onError(message) { toast.show(message) }
+        function onOpened(path) { unlocking.close(); win.go(path) }
+        function onUnlockFailed(object, message) { unlocking.busy = false; if (unlocking.visible) unlocking.error = message; else toast.show(message) }
+        function onPasswordNeeded(archive, dest, wrong) { archivePassword.ask(archive, dest, wrong) }
         // a new folder / archive / pasted file: select it once it's listed
-        function onFinished(kind, created) { win.pendingSelect = created; folder.refresh() }
+        function onFinished(kind, created) {
+            for (const p of [win.pane, win.other]) {
+                if (!p) continue;
+                if (created.length && p === win.pane && !crumbs.editing) p.pendingSelect = created.filter(c => p.folder.mode !== "folder" || c.startsWith(p.folder.path === "/" ? "/" : p.folder.path + "/"));
+                p.folder.refresh();
+            }
+        }
     }
-    property var pendingSelect: []
-    // Enter, a double click, → on a folder: in (from the keyboard with the first item selected,
-    // so the arrows carry on); on a file: open it
-    function activate(i, byKey) {
+    function openFile(i) {
         const m = folder.get(i);
-        if (!m.path) return;
-        if (m.isDir) {
-            if (folder.path === Ops.trashPath) return;
-            if (go(m.path) && byKey && folder.count) { files.current = 0; folder.select(0, 0); }
-        } else if (choosing) {
+        if (choosing) {
             if (chooser.mode === "save") nameField.text = m.name;
             if (chooser.mode !== "folder") choose();
         } else {
-            Ops.open(folder.selectedPaths().length > 1 && m.selected ? folder.selectedPaths() : [m.path]);
+            Ops.open(folder.selectedPaths().length > 1 && m.selected ? folder.selectedPaths().filter(p => !folder.info(p).isDir) : [m.path]);
         }
     }
 
@@ -140,10 +168,10 @@ Window {
             if (!chooser.multiple) paths = [paths[0]];
         } else if (chooser.mode === "folder") {
             paths = picked.length === 1 && picked[0].isDir ? [picked[0].path]
-                  : folder.mode === "folder" && folder.path !== Ops.trashPath ? [folder.path] : [];
+                  : win.folder.mode === "folder" && folder.path !== Ops.trashPath ? [folder.path] : [];
         } else {
             const name = nameField.text.trim();
-            if (!name.length || name.includes("/") || folder.mode !== "folder") { nameField.input.forceActiveFocus(); return; }
+            if (!name.length || name.includes("/") || win.folder.mode !== "folder") { nameField.input.forceActiveFocus(); return; }
             const path = (folder.path === "/" ? "" : folder.path) + "/" + name;
             const there = folder.info(path);
             if (there.isDir) { go(path); return; }
@@ -151,26 +179,18 @@ Window {
             paths = [path];
         }
         if (!paths.length) return;
-        Store.setValue("files/chooseFolder", folder.mode === "folder" ? folder.path : paths[0].slice(0, paths[0].lastIndexOf("/")));
+        Store.setValue("files/chooseFolder", win.folder.mode === "folder" ? folder.path : paths[0].slice(0, paths[0].lastIndexOf("/")));
         chooser.done(paths);
     }
 
     // the right panel follows the selection (nothing selected: the folder itself)
     function updatePreview() {
-        if (pendingSelect.length) {
-            const p = pendingSelect;
-            pendingSelect = [];
-            folder.selectPaths(p);
-            const i = folder.indexOf(p[0]);
-            if (i >= 0) { files.current = i; files.view.positionViewAtIndex(i, ListView.Contain); }
-            return;                          // selectionChanged comes back here
-        }
         const n = folder.selectedCount;
         preview.count = n;
         preview.item = n > 0 ? folder.get(folder.firstSelected()) : folder.mode === "folder" ? folder.info(folder.path) : ({});
     }
 
-    // Ctrl+P: pin the selected folder (else this one); again: unpin
+    // Ctrl+D: pin the selected folder (else this one); again: unpin
     function togglePin() {
         const one = folder.selectedCount === 1 ? folder.get(folder.firstSelected()) : null;
         const dir = one && one.isDir ? one.path : folder.mode === "folder" ? folder.path : "";
@@ -178,58 +198,138 @@ Window {
         if (Ops.isPinned(dir)) Ops.unpin(dir); else Ops.pin(dir);
     }
 
-    Component.onCompleted: {
+    // ── what is done with the selection
+    function paste(asLink) {
+        const paths = Ops.clipboardPaths();
+        if (!inFolder || !paths.length) return;
+        if (asLink) { Ops.link(paths, folder.path); return; }
+        const cut = Ops.clipboardCut;
+        if (cut) Ops.clearClipboard();                 // a cut pastes once
+        conflicts.begin(paths, folder.path, cut);
+    }
+    function renameSelected() { if (sel.length > 1) batch.ask(sel); else if (sel.length === 1) rename.ask(sel[0]) }
+    function showProperties() {
+        const p = sel.length === 1 ? sel[0] : !sel.length && folder.mode === "folder" ? folder.path : "";
+        if (p.length) properties.ask(p, folder.info(p));
+    }
+    function quickLook() {
+        if (!folder.count) return;
+        const i = folder.selectedCount ? Math.max(0, files.current >= 0 && folder.get(files.current).selected ? files.current : folder.firstSelected()) : 0;
+        if (!folder.selectedCount) files.moveTo(i, false);
+        look.begin(i);
+    }
+    function extractTo(archive) {
+        const dir = archive.slice(0, archive.lastIndexOf("/")) || "/";
+        Os.run(["shade-files-window", "--choose", "folder", "--title", "Extract to", "--accept", "Extract", dir], (code, out) => {
+            let paths = [];
+            try { paths = JSON.parse(out.trim().split("\n").pop()).paths || []; } catch (e) {}
+            if (paths.length) Ops.extract(archive, paths[0]);
+        }, "", 3600000);
+    }
+    function setCell(v) { cell = Math.round(Math.max(96, Math.min(320, v))) }
+
+    // how the last window was left
+    function restore() {
+        Store.sync();
+        width = Store.number("files/width", 1440);
+        height = Store.number("files/height", 900);
+        grid = Store.flag("files/grid", false);
+        cell = Store.number("files/cell", 136);
+        showPreview = Store.flag("files/preview", true);
+        meaning = Store.flag("files/meaning", false);
+        searches = Store.list("files/searches").map(s => { try { return JSON.parse(s) } catch (e) { return null } }).filter(s => !!s);
+        first.folder.showHidden = Store.flag("files/hidden", false);
+        first.folder.reloadOrder();
+    }
+    // a spare window (service.cpp): everything built, on the likeliest folder, but not shown
+    function prepare() {
+        restore();
+        first.show(homePath);
+    }
+    Timer { id: recheck; interval: 250; onTriggered: folder.refresh() }
+    Component.onCompleted: Fmt.isDir = (p) => !!win.folder.info(p).isDir
+    // what to open is known (main.cpp): show it
+    function begin(startPath) {
+        restore();
+        Ops.wake();
+        // a spare window has its folder listed already, and watches it: show that, look again after
+        const open = (dir) => {
+            if (folder.mode !== "folder" || folder.path !== dir) return pane.show(dir);
+            recheck.start();
+            return true;
+        };
         if (choosing && !startPath.length) {
-            if (!show(Store.value("files/chooseFolder", homePath))) show(homePath);
+            if (!open(Store.value("files/chooseFolder", homePath))) open(homePath);
         } else if (startPath.length) {
             const info = folder.info(startPath);
             const dir = info.isDir ? startPath : startPath.slice(0, startPath.lastIndexOf("/")) || "/";
-            show(dir);
-            if (!info.isDir) pendingSelect = [startPath], updatePreview();
-        } else if (!show(Store.value("files/folder", homePath))) {
-            show(homePath);
+            open(dir);
+            if (!info.isDir) pane.select([startPath]);
+        } else if (!open(Store.value("files/folder", homePath))) {
+            open(homePath);
         }
+        if (chooser.mode === "save") nameField.pick();
+        visible = true;
     }
     onClosing: {
         if (choosing) chooser.cancel();
         Store.setValue("files/width", width);
         Store.setValue("files/height", height);
         Store.setValue("files/grid", grid);
+        Store.setValue("files/cell", cell);
         Store.setValue("files/preview", showPreview);
         Store.setValue("files/hidden", folder.showHidden);
-        Store.setValue("files/sort", folder.sortKey);
-        Store.setValue("files/descending", folder.descending);
         if (folder.mode === "folder" && !choosing) Store.setValue("files/folder", folder.path);
     }
 
     // ── keyboard
     // (the counts are read so the list is re-read when the selection or the folder changes)
     readonly property var sel: folder.selectedCount >= 0 && folder.count >= 0 ? folder.selectedPaths() : []
+    readonly property bool inTrash: folder.path === Ops.trashPath && folder.mode === "folder"
     readonly property bool inFolder: folder.mode === "folder" && folder.path !== Ops.trashPath
-    Shortcut { sequence: "Ctrl+P"; onActivated: win.togglePin() }
-    Shortcut { sequences: [StandardKey.Back]; onActivated: win.back() }            // Alt+←
-    Shortcut { sequences: [StandardKey.Forward]; onActivated: win.forward() }      // Alt+→
-    Shortcut { sequences: ["Alt+Up", "Backspace"]; onActivated: win.up() }
-    Shortcut { sequence: "Alt+Home"; onActivated: win.go(homePath) }
-    Shortcut { sequence: "Ctrl+L"; onActivated: { if (win.searchShown) win.closeSearch(); crumbs.edit() } }
-    Shortcut { sequences: [StandardKey.Find]; onActivated: win.openSearch() }
-    Shortcut { sequence: "Ctrl+H"; onActivated: folder.showHidden = !folder.showHidden }
-    Shortcut { sequence: "Ctrl+1"; onActivated: win.grid = false }
-    Shortcut { sequence: "Ctrl+2"; onActivated: win.grid = true }
-    Shortcut { sequence: "Ctrl+I"; onActivated: win.showPreview = !win.showPreview }
-    Shortcut { sequences: [StandardKey.SelectAll]; onActivated: folder.selectAll() }
-    Shortcut { sequences: [StandardKey.Copy]; enabled: win.sel.length > 0; onActivated: Ops.toClipboard(win.sel, false) }
-    // Ctrl+X, not StandardKey.Cut: that also takes Shift+Del, which deletes for good here
-    Shortcut { sequence: "Ctrl+X"; enabled: win.sel.length > 0 && win.inFolder; onActivated: Ops.toClipboard(win.sel, true) }
-    Shortcut { sequences: [StandardKey.Paste]; enabled: win.inFolder && Ops.clipboardHasFiles; onActivated: Ops.paste(folder.path) }
-    Shortcut { sequence: "Delete"; enabled: win.sel.length > 0; onActivated: folder.path === Ops.trashPath && folder.mode === "folder" ? confirm.ask(win.sel) : Ops.trash(win.sel) }
-    Shortcut { sequence: "Shift+Delete"; enabled: win.sel.length > 0; onActivated: confirm.ask(win.sel) }
-    Shortcut { sequence: "F2"; enabled: win.sel.length === 1; onActivated: rename.ask(win.sel[0]) }
-    Shortcut { sequences: [StandardKey.Refresh]; onActivated: { folder.refresh(); Ops.refreshDrives(); Ops.refreshPhones() } }
-    Shortcut { sequence: "Ctrl+Shift+N"; enabled: win.inFolder; onActivated: naming.ask("folder") }
+    // the keys that act on files rest while a dialog is open
+    readonly property bool free: !look.visible && !rename.visible && !naming.visible && !batch.visible && !compress.visible && !server.visible
+        && !properties.visible && !conflicts.visible && !confirm.visible && !pattern.visible && !unlocking.visible && !archivePassword.visible && !searchName.visible
+    Shortcut { sequences: Keymap.pin; enabled: win.free; onActivated: win.togglePin() }
+    Shortcut { sequences: Keymap.goBack; enabled: win.free; onActivated: win.pane.back() }
+    Shortcut { sequences: Keymap.goForward; enabled: win.free; onActivated: win.pane.forward() }
+    Shortcut { sequences: ["Alt+Up", "Backspace"]; enabled: win.free; onActivated: win.pane.up() }
+    Shortcut { sequence: "Alt+Home"; enabled: win.free; onActivated: win.go(homePath) }
+    Shortcut { sequences: Keymap.goTo; enabled: win.free; onActivated: { if (win.searchShown) win.closeSearch(); crumbs.edit() } }
+    Shortcut { sequences: Keymap.find; enabled: win.free; onActivated: win.openSearch() }
+    Shortcut { sequence: "Ctrl+H"; onActivated: win.setHidden(!folder.showHidden) }
+    Shortcut { sequences: Keymap.view(1); onActivated: win.grid = false }
+    Shortcut { sequences: Keymap.view(2); onActivated: win.grid = true }
+    Shortcut { sequences: Keymap.zoomIn; enabled: win.grid; onActivated: win.setCell(win.cell * 1.15) }
+    Shortcut { sequences: Keymap.zoomOut; enabled: win.grid; onActivated: win.setCell(win.cell / 1.15) }
+    Shortcut { sequences: Keymap.zoomFit; enabled: win.grid; onActivated: win.setCell(136) }
+    Shortcut { sequences: Keymap.details; onActivated: win.showPreview = !win.showPreview }
+    Shortcut { sequences: Keymap.newTab; enabled: win.free && !win.choosing; onActivated: win.newTab("") }
+    Shortcut { sequences: Keymap.closeTab; enabled: win.free; onActivated: win.closeTab(win.tab) }
+    Shortcut { sequences: Keymap.nextView; enabled: win.free && win.tabs.length > 1; onActivated: win.showTab((win.tab + 1) % win.tabs.length) }
+    Shortcut { sequences: Keymap.previousView; enabled: win.free && win.tabs.length > 1; onActivated: win.showTab((win.tab + win.tabs.length - 1) % win.tabs.length) }
+    Shortcut { sequence: "Ctrl+\\"; enabled: win.free && !win.choosing; onActivated: win.setSplit(!win.split) }
+    Shortcut { sequence: "F6"; enabled: win.free && win.split; onActivated: win.other.view.forceActiveFocus() }
+    Shortcut { sequences: Keymap.undo; enabled: win.free && Ops.undoText.length > 0; onActivated: Ops.undo() }
+    Shortcut { sequences: Keymap.redo; enabled: win.free && Ops.redoText.length > 0; onActivated: Ops.redo() }
+    Shortcut { sequences: Keymap.selectAll; enabled: win.free; onActivated: folder.selectAll() }
+    Shortcut { sequence: "Ctrl+Shift+I"; enabled: win.free; onActivated: folder.invertSelection() }
+    Shortcut { sequence: "Ctrl+Shift+P"; enabled: win.free; onActivated: pattern.begin("*", false) }
+    Shortcut { sequences: Keymap.copy; enabled: win.free && win.sel.length > 0; onActivated: Ops.toClipboard(win.sel, false) }
+    // Ctrl+X, and not Shift+Del as elsewhere: that takes Shift+Del, which deletes for good here
+    Shortcut { sequences: Keymap.cut; enabled: win.free && win.sel.length > 0 && !win.inTrash; onActivated: Ops.toClipboard(win.sel, true) }
+    Shortcut { sequences: Keymap.paste; enabled: win.free && win.inFolder && Ops.clipboardHasFiles; onActivated: win.paste(false) }
+    Shortcut { sequence: "Ctrl+Shift+D"; enabled: win.free && win.sel.length > 0 && !win.inTrash; onActivated: Ops.duplicate(win.sel) }
+    Shortcut { sequences: Keymap.remove; enabled: win.free && win.sel.length > 0; onActivated: win.inTrash ? confirm.ask(win.sel) : Ops.trash(win.sel) }
+    Shortcut { sequences: Keymap.destroy; enabled: win.free && win.sel.length > 0; onActivated: confirm.ask(win.sel) }
+    Shortcut { sequences: Keymap.rename; enabled: win.free && win.sel.length > 0 && !win.inTrash; onActivated: win.renameSelected() }
+    Shortcut { sequences: ["Alt+Return", "Alt+Enter"]; enabled: win.free; onActivated: win.showProperties() }
+    Shortcut { sequences: Keymap.reload; enabled: win.free; onActivated: { folder.refresh(); if (win.other) win.other.folder.refresh(); Ops.refreshDrives(); Ops.refreshPhones() } }
+    Shortcut { sequence: "Ctrl+Shift+N"; enabled: win.free && win.inFolder; onActivated: naming.ask("folder") }
     Shortcut { sequence: "Ctrl+Alt+T"; onActivated: Ops.terminal(folder.mode === "folder" ? folder.path : homePath) }
     Shortcut {
-        sequence: "Escape"
+        sequences: Keymap.back
+        enabled: win.free
         onActivated: {
             if (crumbs.editing) crumbs.editing = false;
             else if (win.searchShown) win.closeSearch();
@@ -238,14 +338,15 @@ Window {
             files.forceActiveFocus();
         }
     }
+    function setHidden(on) { first.folder.showHidden = on; if (second.item) second.item.folder.showHidden = on }
 
-    ScaleKeys { anchors.fill: parent }
+    AppKeys { anchors.fill: parent }
 
     // the mouse's back / forward buttons
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.BackButton | Qt.ForwardButton
-        onClicked: (m) => m.button === Qt.BackButton ? win.back() : win.forward()
+        onClicked: (m) => m.button === Qt.BackButton ? win.pane.back() : win.pane.forward()
     }
 
     Item {
@@ -258,11 +359,33 @@ Window {
         readonly property int level: width >= Theme.px(1240) ? 0 : width >= Theme.px(1040) ? 1
                                    : width >= Theme.px(820) ? 2 : 3
 
+        // ── tabs, from the second one on
+        TabStrip {
+            id: strip
+            visible: win.tabs.length > 1
+            height: visible ? implicitHeight : 0
+            anchors.top: parent.top
+            anchors.topMargin: visible ? Theme.s2 : 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            tabs: win.tabItems
+            current: win.tab
+            addTip: "New tab (Ctrl+T)"
+            dropping: true
+            onPicked: (i) => win.showTab(i)
+            onClosed: (i) => win.closeTab(i)
+            onAdded: win.newTab("")
+            onDropped: (i, d) => {
+                const t = win.tabs[i], s = i === win.tab ? { path: folder.path, mode: folder.mode } : t.inSecond ? t.second : t.first;
+                if (s.mode === "folder" || !s.mode) win.drop(d.urls, s.path === Ops.trashPath ? "trash" : s.path, d.proposedAction === Qt.CopyAction);
+            }
+        }
+
         // ── back / forward / up, the path (or the search, Ctrl+F), view, hidden, details
         Item {
             id: nav
-            anchors.top: parent.top
-            anchors.topMargin: Theme.s3
+            anchors.top: strip.bottom
+            anchors.topMargin: strip.visible ? Theme.s2 : Theme.s3
             anchors.left: parent.left
             anchors.right: parent.right
             height: Theme.controlSm + Theme.px(4)
@@ -270,14 +393,15 @@ Window {
                 id: arrows
                 spacing: Theme.px(2)
                 anchors.verticalCenter: parent.verticalCenter
-                IconButton { compact: true; icon: "arrow-left"; enabled: win.behind.length > 0; tip: "back (Alt+←)"; onClicked: win.back() }
-                IconButton { compact: true; icon: "arrow-right"; enabled: win.ahead.length > 0; tip: "forward (Alt+→)"; onClicked: win.forward() }
-                IconButton { compact: true; icon: "arrow-up"; enabled: folder.mode !== "folder" || folder.path !== "/"; tip: "up (Alt+↑)"; onClicked: win.up() }
+                IconButton { compact: true; icon: "arrow-left"; enabled: win.pane.behind.length > 0; tip: "Back (Alt+←)"; onClicked: win.pane.back() }
+                IconButton { compact: true; icon: "arrow-right"; enabled: win.pane.ahead.length > 0; tip: "Forward (Alt+→)"; onClicked: win.pane.forward() }
+                IconButton { compact: true; icon: "arrow-up"; enabled: folder.mode !== "folder" || folder.path !== "/"; tip: "Enclosing folder (Alt+↑)"; onClicked: win.pane.up() }
             }
             Crumbs {
                 id: crumbs
-                folder: folder
+                folder: win.folder
                 visible: !win.searchShown
+                listIcon: win.pane.isRecent ? "clock-counter-clockwise" : "tag"
                 anchors.left: arrows.right
                 anchors.leftMargin: Theme.s2
                 anchors.right: tail.left
@@ -289,30 +413,55 @@ Window {
                 id: search
                 visible: win.searchShown
                 anchors.left: crumbs.left
-                anchors.right: crumbs.right
                 anchors.verticalCenter: parent.verticalCenter
                 height: crumbs.height
-                icon: "magnifying-glass"
-                placeholder: "search in " + (folder.mode === "folder" || folder.mode === "search" ? Fmt.label(folder.path) : "here") + " · contents too"
+                anchors.right: meaningSeg.visible ? meaningSeg.left : crumbs.right
+                anchors.rightMargin: meaningSeg.visible ? Theme.s2 : 0
+                icon: win.byMeaning ? "list-magnifying-glass" : "magnifying-glass"
+                placeholder: (win.byMeaning ? "Semantic search in " : "Search ") + Fmt.label(folder.path)
                 enabled: folder.mode !== "list"
                 // after a pause in typing; Enter at once; empty: back to the folder
                 input.onTextChanged: searchDelay.restart()
-                onAccepted: { searchDelay.stop(); folder.search(text.trim()) }
+                onAccepted: win.runSearch()
                 onEscaped: win.closeSearch()
                 // left empty: the path comes back
-                input.onActiveFocusChanged: if (!input.activeFocus && !text.trim().length && folder.mode !== "search") win.searchOpen = false
-                Timer { id: searchDelay; interval: 350; onTriggered: if (search.text.trim() !== folder.query) folder.search(search.text.trim()) }
+                input.onActiveFocusChanged: if (!input.activeFocus && !text.trim().length && folder.mode !== "search" && !filters.hovering) win.searchOpen = false
+                Timer { id: searchDelay; interval: win.byMeaning ? 900 : 350
+                    onTriggered: if (search.text.trim() !== (win.byMeaning ? meaningPanel.query : folder.query)) win.runSearch() }
                 Keys.onDownPressed: files.forceActiveFocus()
+            }
+            Seg {
+                id: meaningSeg
+                visible: win.searchShown && Ai.can["files.meaning"]
+                anchors.right: crumbs.right
+                anchors.verticalCenter: parent.verticalCenter
+                height: Theme.controlSm
+                model: [{ text: "Keyword", icon: "" }, { text: "Semantic", icon: "list-magnifying-glass" }]
+                currentIndex: win.meaning ? 1 : 0
+                onActivated: (i) => win.meaning = i === 1
             }
             Row {
                 id: tail
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.px(6)
+                IconButton { compact: true; visible: root.level < 3 && Ops.undoText.length + Ops.redoText.length > 0; icon: "arrow-counter-clockwise"; enabled: Ops.undoText.length > 0 && !Ops.busy; tip: ("Undo " + Ops.undoText).trim() + " (Ctrl+Z)"; onClicked: Ops.undo() }
+                IconButton { compact: true; visible: root.level < 3 && Ops.redoText.length > 0; icon: "arrow-clockwise"; enabled: !Ops.busy; tip: "Redo " + Ops.redoText + " (Ctrl+Shift+Z)"; onClicked: Ops.redo() }
+                IconButton { compact: true; visible: root.level < 3 && !win.choosing && !strip.visible; icon: "plus"; tip: "New tab (Ctrl+T)"; onClicked: win.newTab("") }
+                IconButton { compact: true; visible: root.level < 3 && !win.choosing; icon: "columns"; checked: win.split; tip: "Split view (Ctrl+\\)"; onClicked: win.setSplit(!win.split) }
+                IconButton {
+                    id: orderButton
+                    compact: true
+                    icon: folder.descending ? "sort-descending" : "sort-ascending"
+                    checked: order.visible
+                    tip: folder.sortKey === "given" ? "Sort: last opened" : "Sort: " + folder.sortKey + " · " + Fmt.directions(folder.sortKey)[folder.descending ? 1 : 0]
+                    onClicked: order.visible ? order.close() : order.open()
+                    Order { id: order; folder: win.folder; y: parent.height + Theme.px(6); x: parent.width - width }
+                }
                 Seg {
                     height: Theme.controlSm
                     iconsOnly: true
-                    model: [{ text: "list (Ctrl+1)", icon: "list" }, { text: "grid (Ctrl+2)", icon: "squares-four" }]
+                    model: [{ text: "List (Ctrl+1)", icon: "list" }, { text: "Grid (Ctrl+2)", icon: "squares-four" }]
                     currentIndex: win.grid ? 1 : 0
                     onActivated: (i) => win.grid = i === 1
                 }
@@ -321,10 +470,10 @@ Window {
                     icon: folder.showHidden ? "eye" : "eye-slash"
                     text: root.level ? "" : "hidden"
                     checked: folder.showHidden
-                    tip: (folder.showHidden ? "hide" : "show") + " dotfiles (Ctrl+H)"
-                    onClicked: folder.showHidden = !folder.showHidden
+                    tip: (folder.showHidden ? "Hide" : "Show") + " hidden files (Ctrl+H)"
+                    onClicked: win.setHidden(!folder.showHidden)
                 }
-                IconButton { compact: true; icon: "sidebar"; checked: preview.visible; enabled: root.level < 3; tip: "details (Ctrl+I)"; onClicked: win.showPreview = !win.showPreview }
+                IconButton { compact: true; icon: "sidebar"; checked: preview.visible; enabled: root.level < 3; tip: "Details (Ctrl+I)"; onClicked: win.showPreview = !win.showPreview }
             }
         }
 
@@ -349,9 +498,18 @@ Window {
             anchors.bottomMargin: Theme.padY
             anchors.left: parent.left
             current: folder.mode === "folder" ? folder.path : ""
-            currentTag: win.currentTag
+            currentTag: win.pane.currentTag
+            recent: win.pane.isRecent
+            searches: win.searches
+            search: win.pane.savedSearch
             onGo: (p) => win.go(p)
-            onShowTag: (t) => win.showTag(t)
+            onShowTag: (t) => win.pane.showTag(t)
+            onShowRecent: win.pane.showRecent()
+            onShowSearch: (s) => win.showSearch(s)
+            onRemoveSearch: (s) => win.saveSearches(win.searches.filter(o => o.name !== s.name))
+            onServerAsked: server.ask()
+            onUnlockAsked: (object, name) => unlocking.ask(object, name)
+            onNewTab: (p) => win.newTab(p, true)
             onDropped: (urls, path, copy) => win.drop(urls, path, copy)
             onIconAsked: (path, x, y) => iconPicker.ask(path, x, y)
         }
@@ -365,21 +523,81 @@ Window {
             anchors.bottom: parent.bottom
         }
 
-        // ── the folder
-        FileView {
-            id: files
-            folder: folder
-            grid: win.grid
-            focus: true
+        // ── a search's filters, or the matches by meaning, over the folder
+        Filters {
+            id: filters
+            readonly property bool hovering: hover.hovered
+            HoverHandler { id: hover }
+            visible: win.searchShown && !win.byMeaning && folder.mode !== "list"
+            folder: win.folder
+            canSave: folder.mode === "search"
             anchors.top: rule.bottom
+            anchors.topMargin: visible ? Theme.s3 : 0
+            anchors.left: stage.left
+            anchors.leftMargin: places.visible ? 0 : Theme.padX
+            anchors.right: stage.right
+            height: visible ? implicitHeight : 0
+            onChanged: win.runSearch()
+            onSaveAsked: searchName.begin(search.text.trim() || "Search in " + Fmt.label(folder.path), false)
+        }
+        Meaning {
+            id: meaningPanel
+            visible: win.byMeaning && query.length > 0
+            under: folder.path
+            anchors.top: rule.bottom
+            anchors.topMargin: Theme.padY
+            anchors.left: stage.left
+            anchors.leftMargin: places.visible ? 0 : Theme.padX
+            anchors.right: stage.right
+            height: visible ? implicitHeight : 0
+            onReveal: (p) => win.revealPath(p)
+            onOpen: (p) => Ops.open([p])
+        }
+
+        // ── the folder, or two
+        component Side: Pane {
+            grid: win.grid
+            cell: Theme.px(win.cell)
+            headed: win.split
+            active: win.pane === this
+            nameFilters: win.choosing && chooser.filters.length ? chooser.filters[chooser.filter].globs : []
+            onFailed: (m) => toast.show(m)
+            onOpened: (i) => win.openFile(i)
+            onTabAsked: (p) => win.newTab(p, true)
+            onDropped: (urls, dest, copy) => win.drop(urls, dest, copy)
+            onShown: if (win.pane === this) win.updatePreview()
+            onWent: if (win.pane === this) win.syncSearch()
+            view.onLookAsked: win.quickLook()
+            view.onZoomAsked: (f) => win.setCell(win.cell * f)
+            view.onSizeAsked: (c) => win.setCell(c / Theme.scale)
+        }
+        Item {
+            id: stage
+            anchors.top: meaningPanel.visible ? meaningPanel.bottom : filters.visible ? filters.bottom : rule.bottom
+            anchors.topMargin: meaningPanel.visible || filters.visible ? Theme.s3 : 0
             anchors.bottom: parent.bottom
             anchors.left: places.visible ? places.right : parent.left
             anchors.leftMargin: places.visible ? Theme.padX + 1 : -Theme.padX
             anchors.right: preview.visible ? preview.left : parent.right
             anchors.rightMargin: preview.visible ? Theme.padX : -Theme.padX
-            onActivated: (i, byKey) => win.activate(i, byKey)
-            onLeave: win.up()
-            onDropped: (urls, dest, copy) => win.drop(urls, dest, copy)
+            Side {
+                id: first
+                width: win.split ? Math.floor((stage.width - 1) / 2) : stage.width
+                height: stage.height
+                onEntered: win.inSecond = false
+            }
+            Rectangle { visible: win.split; x: first.width; width: 1; height: stage.height; color: Theme.divider }
+            Loader {
+                id: second
+                active: win.split
+                x: first.width + 1
+                width: stage.width - x
+                height: stage.height
+                sourceComponent: Side {
+                    onEntered: win.inSecond = true
+                    Component.onCompleted: { folder.showHidden = first.folder.showHidden; folder.reloadOrder() }
+                }
+            }
         }
 
         // ── details
@@ -401,8 +619,18 @@ Window {
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Theme.padY
             anchors.right: parent.right
-            folder: folder
-            onRenameAsked: rename.ask(folder.selectedPaths()[0])
+            folder: win.folder
+            other: win.other && win.other.folder.mode === "folder" && win.other.folder.path !== Ops.trashPath ? win.other.folder.path : ""
+            onSendAsked: (move) => conflicts.begin(win.sel, other, move)
+            onRenameAsked: win.renameSelected()
+            onPasteAsked: (asLink) => win.paste(asLink)
+            onCompressAsked: compress.ask(win.sel)
+            onExtractAsked: win.extractTo(win.sel[0])
+            onPropertiesAsked: win.showProperties()
+            onLookAsked: win.quickLook()
+            onPatternAsked: pattern.begin("*", false)
+            onDeleteAsked: confirm.ask(win.sel)
+            onEmptyAsked: confirm.askEmpty()
             onOpenWith: (x, y) => win.openWithMenu(folder.selectedPaths(), x, y)
             onToPhone: (x, y) => win.phoneMenu(folder.selectedPaths(), x, y)
             onTagAsked: (x, y) => tagger.ask(folder.selectedPaths(), x, y)
@@ -410,20 +638,18 @@ Window {
         }
 
         // ── something went wrong
-        Rectangle {
+        Frost {
             id: toast
+            source: stage
             property string message
             function show(m) { message = m; hideToast.restart() }
             visible: hideToast.running
             z: 10
-            anchors.horizontalCenter: files.horizontalCenter
+            anchors.horizontalCenter: stage.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Theme.px(48)
-            width: Math.min(files.width - Theme.s4 * 2, toastRow.implicitWidth + Theme.s3 * 2)
+            width: Math.min(stage.width - Theme.s4 * 2, toastRow.implicitWidth + Theme.s3 * 2)
             height: toastRow.implicitHeight + Theme.s2 * 2
-            radius: Theme.rounding
-            color: Theme.panelSolid
-            border.width: Theme.borderWidth
             border.color: Theme.orange
             Timer { id: hideToast; interval: 4500 }
             Row {
@@ -433,7 +659,7 @@ Window {
                 Icon { name: "warning-circle"; size: Theme.px(15); color: Theme.orange; anchors.verticalCenter: parent.verticalCenter }
                 Txt {
                     text: toast.message
-                    width: Math.min(implicitWidth, files.width - Theme.px(120))
+                    width: Math.min(implicitWidth, stage.width - Theme.px(120))
                     elide: Text.ElideRight
                     color: Theme.textPrimary
                     font.weight: Theme.wBody
@@ -454,64 +680,32 @@ Window {
         }
         if (!paths.length) return;
         if (dest === "trash") Ops.trash(paths);
-        else if (copy) Ops.copy(paths, dest);
-        else Ops.move(paths, dest);
+        else conflicts.begin(paths, dest, !copy);
     }
 
-    // ── choices under the open with / to phone buttons
+    // ── choices under the open with / send to device buttons
     Menu { id: menu }
     function openWithMenu(paths, x, y) {
         const apps = Ops.appsFor(paths[0]);
-        if (!apps.length) { toast.show("no program says it opens this kind of file"); return; }
-        menu.openAt(x, y, apps.slice(0, 14).map(a => ({ text: a.name + (a.isDefault ? "  ·  default" : ""), icon: a.isDefault ? "star" : "app-window", run: () => Ops.openWith(a.id, paths) })));
+        if (!apps.length) { toast.show("No application is available for this file type"); return; }
+        menu.openAt(x, y, apps.slice(0, 14).map(a => ({ raw: true, text: a.name + (a.isDefault ? "  ·  default" : ""), icon: a.isDefault ? "star" : "app-window", run: () => Ops.openWith(a.id, paths) })));
     }
     function phoneMenu(paths, x, y) {
-        menu.openAt(x, y, Ops.phones.map(p => ({ text: p.name, icon: "device-mobile", enabled: p.reachable, keys: p.reachable ? "" : "offline", run: () => Ops.sendToPhone(p.id, paths) })));
+        menu.openAt(x, y, Ops.phones.map(p => ({ raw: true, text: p.name, icon: "device-mobile", enabled: p.reachable, keys: p.reachable ? "" : "offline", run: () => Ops.sendToPhone(p.id, paths) })));
     }
 
-    // ── a name for something new, or a new name
-    component NameBox: Popup {
-        id: box
-        property string title
-        property string action
-        property string error
-        signal done(string name)
-        parent: C.Overlay.overlay
-        anchors.centerIn: parent
-        width: Theme.px(380)
-        modal: true
-        function begin(name, selectStem) {
-            error = "";
-            field.text = name;
-            open();
-            field.input.forceActiveFocus();
-            const dot = name.lastIndexOf(".");
-            if (selectStem && dot > 0) field.input.select(0, dot); else field.input.selectAll();
-        }
-        contentItem: Column {
-            spacing: Theme.s3
-            Section { width: parent.width; text: box.title }
-            Field {
-                id: field
-                width: parent.width
-                onAccepted: box.done(text)
-                onEscaped: box.close()
-                input.onTextChanged: box.error = ""
-            }
-            Txt {
-                visible: box.error.length > 0
-                text: box.error
-                color: Theme.red
-                font.weight: Theme.wBody
-                font.pixelSize: Theme.fsCaption
-            }
-            Row {
-                anchors.right: parent.right
-                spacing: Theme.px(6)
-                Button { compact: true; text: "cancel"; onClicked: box.close() }
-                Button { compact: true; kind: "primary"; text: box.action; enabled: field.text.trim().length > 0; onClicked: box.done(field.text) }
-            }
-        }
+    // ── the dialogs
+    Conflicts { id: conflicts }
+    BatchRename { id: batch }
+    Compress { id: compress }
+    Server { id: server }
+    Properties { id: properties }
+    QuickLook {
+        id: look
+        folder: win.folder
+        onMoved: (r) => win.files.moveTo(r, false)
+        onOpened_: win.pane.activate(row, false)
+        onClosed: win.files.forceActiveFocus()
     }
     NameBox {
         id: rename
@@ -522,7 +716,7 @@ Window {
         onDone: (name) => {
             const e = Ops.rename(path, name);
             if (e.length) { error = e; return; }
-            win.pendingSelect = [path.slice(0, path.lastIndexOf("/") + 1) + name.trim()];
+            win.pane.pendingSelect = [path.slice(0, path.lastIndexOf("/") + 1) + name.trim()];
             close();
         }
     }
@@ -530,13 +724,55 @@ Window {
         id: naming
         property string what
         title: what === "folder" ? "new folder" : "new text file"
-        action: "make"
-        function ask(w) { what = w; begin(w === "folder" ? "new folder" : "untitled.txt", w !== "folder") }
+        action: "create"
+        function ask(w) { what = w; begin(w === "folder" ? "New folder" : "Untitled.txt", w !== "folder") }
         onDone: (name) => {
-            if (name.includes("/")) { error = "a name can't contain /"; return; }
+            if (name.includes("/")) { error = "A name cannot contain /"; return; }
             const p = what === "folder" ? Ops.makeFolder(folder.path, name.trim()) : Ops.makeFile(folder.path, name.trim());
-            if (p.length) { win.pendingSelect = [p]; folder.refresh(); close(); }
+            if (p.length) { win.pane.pendingSelect = [p]; folder.refresh(); close(); }
         }
+    }
+    NameBox {
+        id: pattern
+        title: "select by pattern"
+        action: "select"
+        note: "* matches any characters, ? matches one. Separate patterns with a semicolon."
+        placeholder: "Pattern"
+        onDone: (t) => { if (folder.selectMatching(t)) close(); else error = "No matching items" }
+    }
+    NameBox {
+        id: searchName
+        title: "save search"
+        action: "save"
+        placeholder: "Name"
+        onDone: (t) => {
+            const s = { name: t.trim(), path: folder.path, query: folder.query, filter: folder.filter };
+            win.saveSearches(win.searches.filter(o => o.name !== s.name).concat([s]));
+            win.pane.savedSearch = s;
+            close();
+        }
+    }
+    NameBox {
+        id: unlocking
+        property string object
+        property bool busy: false
+        title: "unlock drive"
+        action: busy ? "unlocking…" : "unlock"
+        placeholder: "Passphrase"
+        secret: true
+        function ask(o, name) { object = o; note = name; busy = false; begin("", false) }
+        onDone: (t) => { if (busy) return; busy = true; Ops.unlockDrive(object, t) }
+    }
+    NameBox {
+        id: archivePassword
+        property string archive
+        property string dest
+        title: "password required"
+        action: "extract"
+        placeholder: "Password"
+        secret: true
+        function ask(a, d, wrong) { archive = a; dest = d; note = a.split("/").pop(); begin("", false); if (wrong) error = "Incorrect password" }
+        onDone: (t) => { Ops.extract(archive, dest, t); close() }
     }
 
     // ── tags for the selection: toggle the existing ones, or type a new one
@@ -559,7 +795,7 @@ Window {
                 id: tagField
                 width: parent.width
                 icon: "tag"
-                placeholder: "new tag"
+                placeholder: "New tag"
                 onAccepted: { if (text.trim().length) { Ops.setTag(tagger.paths, text.trim(), true); text = ""; } }
                 onEscaped: tagger.close()
             }
@@ -636,21 +872,20 @@ Window {
         property bool emptying: false
         parent: C.Overlay.overlay
         anchors.centerIn: parent
-        width: Theme.px(380)
+        width: Theme.px(400)
         modal: true
         function ask(p) { paths = p; emptying = false; open() }
         function askEmpty() { paths = []; emptying = true; open() }
         contentItem: Column {
             spacing: Theme.s3
-            Section { width: parent.width; icon: "warning-circle"; text: "delete for good" }
+            Section { width: parent.width; icon: "warning-circle"; text: confirm.emptying ? "empty Trash" : "delete permanently" }
             Txt {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: confirm.emptying ? "Everything in the trash (" + Ops.trashCount + (Ops.trashCount === 1 ? " item" : " items") + ") is deleted and can't be brought back."
-                    : (confirm.paths.length === 1 ? confirm.paths[0].split("/").pop() : confirm.paths.length + " items") + " will be deleted and can't be brought back."
+                textFormat: Text.PlainText
+                text: (confirm.emptying ? Ops.trashCount + (Ops.trashCount === 1 ? " item" : " items")
+                    : confirm.paths.length === 1 ? "“" + confirm.paths[0].split("/").pop() + "”" : confirm.paths.length + " items") + " will be deleted permanently. This cannot be undone."
                 color: Theme.textBody
-                font.weight: Theme.wBody
-                font.pixelSize: Theme.fsBody
             }
             Row {
                 anchors.right: parent.right
@@ -686,11 +921,11 @@ Window {
                 visible: chooser.mode === "save"
                 width: Theme.px(360)
                 icon: "file"
-                placeholder: "file name"
+                placeholder: "File name"
                 text: chooser.name
                 onAccepted: win.choose()
                 onEscaped: files.forceActiveFocus()
-                Component.onCompleted: if (visible) {
+                function pick() {
                     input.forceActiveFocus();
                     const dot = text.lastIndexOf(".");            // the name, not its extension
                     input.select(0, dot > 0 ? dot : text.length);
@@ -700,9 +935,9 @@ Window {
                 visible: chooser.mode !== "save"
                 anchors.verticalCenter: parent.verticalCenter
                 text: chooser.mode === "folder" ? (folder.selectedCount === 1 && folder.get(folder.firstSelected()).isDir
-                                                   ? "the selected folder" : "this folder: " + Fmt.label(folder.path))
+                                                   ? folder.get(folder.firstSelected()).name : Fmt.label(folder.path))
                     : folder.selectedCount > 0 ? (folder.selectedCount === 1 ? folder.get(folder.firstSelected()).name : folder.selectedCount + " selected")
-                    : chooser.multiple ? "choose files" : "choose a file"
+                    : "No file selected"
                 color: Theme.textBody
                 font.weight: Theme.wBody
                 font.pixelSize: Theme.fsBody
@@ -727,11 +962,11 @@ Window {
             anchors.rightMargin: Theme.padX
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.s2
-            Button { text: "cancel"; tip: "Esc"; onClicked: chooser.cancel() }
+            Button { text: "cancel"; tip: "Cancel (Esc)"; onClicked: chooser.cancel() }
             Button {
                 kind: "primary"
                 icon: chooser.mode === "save" ? "floppy-disk" : chooser.mode === "folder" ? "folder-open" : "check"
-                text: chooser.accept.length ? chooser.accept.toLowerCase()
+                text: chooser.accept.length ? chooser.accept
                     : chooser.mode === "save" ? "save" : chooser.mode === "folder" ? "choose folder" : "open"
                 enabled: chooser.mode === "save" ? nameField.text.trim().length > 0
                        : chooser.mode === "folder" ? folder.mode === "folder" || folder.selectedCount === 1
@@ -754,7 +989,7 @@ Window {
             Txt {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: replacing.path.split("/").pop() + " is already here. Save over it?"
+                text: "“" + replacing.path.split("/").pop() + "” already exists. Replacing it overwrites its contents."
                 color: Theme.textBody
                 font.weight: Theme.wBody
                 font.pixelSize: Theme.fsBody

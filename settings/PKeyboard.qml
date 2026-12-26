@@ -7,8 +7,8 @@ import ShadeSettings
 Page {
     id: page
     icon: "keyboard"
-    title: "Keyboard & shortcuts"
-    sub: layouts.map(l => page.layoutName(l.code)).join(" · ")
+    title: "Shortcuts"
+    resetHypr: ["input:repeat_delay", "input:repeat_rate", "input:kb_options", "input:numlock_by_default"]
 
     property var layouts: []        // [{ code, variant }]
     property var options: []        // xkb options: ["grp:alt_shift_toggle", "caps:escape", …]
@@ -31,9 +31,9 @@ Page {
         names = out;
     }
     function save() {
-        Hypr.set("input:kb_layout", layouts.map(l => l.code).join(","));
-        Hypr.set("input:kb_variant", layouts.map(l => l.variant || "").join(","));
-        Hypr.set("input:kb_options", options.join(","));
+        Ui.hset("input:kb_layout", layouts.map(l => l.code).join(","));
+        Ui.hset("input:kb_variant", layouts.map(l => l.variant || "").join(","));
+        Ui.hset("input:kb_options", options.join(","));
     }
     function setOption(prefix, value) {
         options = options.filter(o => !o.startsWith(prefix)).concat(value ? [value] : []);
@@ -259,7 +259,7 @@ Page {
         // a copy of the file as it was, once
         const backup = luaConf + ".before-shade";
         if (!Sys.exists(backup)) Sys.write(backup, Sys.read(luaConf));
-        if (!Sys.write(luaConf, lines.join("\n"))) { Ui.toast("couldn't write hyprland.lua", true); return; }
+        if (!Sys.write(luaConf, lines.join("\n"))) { Ui.toast("Could not write hyprland.lua", true); return; }
         Ui.toast(b.what + ": " + keysOf(combo).join(" + "));
         loadBinds();
         // Hyprland re-reads hyprland.lua by itself; settings kept only live (not yet in it) come back
@@ -286,149 +286,176 @@ Page {
         loadBinds();
     }
 
-    Flow {
-        width: parent.width
-        spacing: page.gap
-        Flow {
-            width: parent.width
-            spacing: page.gap
-            Group {
-                width: page.half
-                icon: "globe"; text: "layouts"
-                Repeater {
-                    model: page.layouts
-                    delegate: SRow {
-                        required property var modelData
-                        required property int index
-                        readonly property bool on: page.active.length ? page.active.toLowerCase().indexOf(page.layoutName(modelData.code).toLowerCase().split(" (")[0]) === 0 : index === 0
-                        tile: true; icon: "keyboard"; tint: index === 0 ? Theme.primary : Theme.secondary
-                        text: page.layoutName(modelData.code)
-                        sub: modelData.code + (modelData.variant ? " · " + modelData.variant : "") + (index === 0 ? " · default" : "")
+    // the second layout's letters, drawn on the keys of the first
+    readonly property var second: ({ hr: { y: "z", z: "y", "[": "š", "]": "đ", ";": "č", "'": "ć", "\\": "ž" }, de: { y: "z", z: "y", "[": "ü", ";": "ö", "'": "ä", "-": "ß" },
+        it: { "[": "è", ";": "ò", "'": "à", "\\": "ù" }, si: { y: "z", z: "y", "[": "š", "]": "đ", ";": "č", "'": "ć", "\\": "ž" }, sk: { "2": "ľ", "3": "š", "4": "č", "5": "ť", "6": "ž", "7": "ý", "8": "á", "9": "í", "0": "é" },
+        cz: { "2": "ě", "3": "š", "4": "č", "5": "ř", "6": "ž", "7": "ý", "8": "á", "9": "í", "0": "é" }, es: { ";": "ñ" } })
+    readonly property var otherLayout: page.layouts.find(l => !!page.second[l.code]) || null
+    readonly property var other: otherLayout ? page.second[otherLayout.code] : ({})
+    readonly property string capsAs: ({ "": "caps", "caps:escape": "esc", "caps:ctrl_modifier": "ctrl", "caps:swapescape": "esc", "caps:backspace": "bksp" })[page.opt("caps:")] || "caps"
+    // ── the keyboard with every shortcut written on its key, one modifier set at a time
+    property string mods: "super"
+    readonly property var modSets: ["super", "super + shift", "super + ctrl", "super + alt"]
+    function kindColor(k) { return k === "apps" ? Theme.primary : (k === "windows" || k === "focus and layout") ? Theme.tertiary : k === "workspaces" ? Theme.secondary : Theme.yellow }
+    // modifier set → key → bind
+    readonly property var keyMap: {
+        const out = {};
+        for (const b of page.binds) {
+            const ks = b.keys.map(k => k.toLowerCase());
+            const key = ks[ks.length - 1];
+            const set = ks.slice(0, -1).sort((a, c) => ["super", "shift", "ctrl", "alt"].indexOf(a) - ["super", "shift", "ctrl", "alt"].indexOf(c)).join(" + ");
+            const norm = ({ "return": "enter", "escape": "esc", "backspace": "bksp", "grave": "`", "period": ".", "comma": ",", "minus": "-", "equal": "=", "slash": "/", "semicolon": ";", "apostrophe": "'", "bracketleft": "[", "bracketright": "]", "backslash": "\\" })[key] || key;
+            (out[set] = out[set] || {});
+            if (/1…0$/.test(norm) || norm === "1…0") { for (const d of "1234567890") out[set][d] = { b: b, short: (/move/i.test(b.what) ? "to ws " : "ws ") + (d === "0" ? 10 : d) }; continue; }
+            out[set][norm] = { b: b, short: b.what.replace(/^(Open |Go to |Toggle |Show |Take a )/, "").toLowerCase() };
+        }
+        return out;
+    }
+    readonly property var held: page.mods.split(" + ")
+    readonly property var rows: [
+        "`1234567890-=".split("").map(t => [t, 1]).concat([["bksp", 1.8, "⌫"]]),
+        [["tab", 1.5]].concat("qwertyuiop[]".split("").map(t => [t, 1])).concat([["\\", 1.3]]),
+        [["caps", 1.8]].concat("asdfghjkl;'".split("").map(t => [t, 1])).concat([["enter", 2]]),
+        [["shift", 2.3, "", true]].concat("zxcvbnm,./".split("").map(t => [t, 1])).concat([["shift", 2.7, "", true]]),
+        [["ctrl", 1.4, "", true], ["super", 1.4, "", true], ["alt", 1.4, "", true], ["space", 6], ["alt", 1.4, "", true], ["ctrl", 1.4, "", true]]]
+
+    Hero {
+        width: parent.width; height: Theme.px(420)
+        title: "Shortcuts"; sub: "pick the keys you hold · click a key to give it a shortcut"
+        note: Object.keys(page.keyMap[page.mods] || {}).length + " keys with " + page.mods
+        Column {
+            anchors.fill: parent
+            spacing: Theme.s2
+            Item {
+                width: parent.width; height: Theme.px(28)
+                Row {
+                    spacing: Theme.px(6)
+                    Txt { text: "hold"; font.pixelSize: Theme.fs(10); color: Theme.textFaint; anchors.verticalCenter: parent.verticalCenter }
+                    Repeater {
+                        model: page.modSets
                         Rectangle {
-                            visible: on
-                            width: at.implicitWidth + Theme.px(10); height: Theme.px(18); radius: Theme.px(2); color: Theme.primary
-                            anchors.verticalCenter: parent.verticalCenter
-                            Txt { id: at; anchors.centerIn: parent; text: "ACTIVE"; color: Theme.primaryInk; font.pixelSize: Theme.fsMicro; font.weight: Theme.wHeavy }
-                        }
-                        Button {
-                            visible: index > 0; compact: true; icon: "arrow-up"; tip: "make default"
-                            onClicked: { const l = page.layouts.slice(); const x = l.splice(index, 1)[0]; l.unshift(x); page.layouts = l; page.save() }
-                        }
-                        Button {
-                            visible: page.layouts.length > 1; compact: true; icon: "x"; tip: "remove"
-                            onClicked: { page.layouts = page.layouts.filter((x, i) => i !== index); page.save() }
+                            required property string modelData
+                            readonly property bool on: page.mods === modelData
+                            width: mr.implicitWidth + Theme.px(24); height: Theme.px(28); radius: Theme.rControl
+                            color: on ? Theme.selBg : "transparent"; border.width: 1; border.color: on ? Theme.primary : Theme.line
+                            Row { id: mr; anchors.centerIn: parent; spacing: Theme.s2
+                                Txt { text: modelData.split(" + ").map(m => Theme.cap(m)).join(" + "); color: parent.parent.on ? Theme.textPrimary : Theme.textMuted; font.weight: Theme.wStrong }
+                                Txt { text: Object.keys(page.keyMap[modelData] || {}).length; font.pixelSize: Theme.fs(9); color: parent.parent.on ? Theme.primary : Theme.tick; anchors.verticalCenter: parent.verticalCenter } }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.mods = modelData }
                         }
                     }
                 }
                 Row {
-                    spacing: Theme.s2
-                    Drop {
-                        width: Theme.px(260)
-                        placeholder: "add a layout…"
-                        options: Object.keys(page.names).map(k => ({ text: page.names[k], value: k }))
-                        onPicked: (i, v) => { if (!page.layouts.some(l => l.code === v)) { page.layouts = page.layouts.concat([{ code: v, variant: "" }]); page.save() } }
-                    }
-                }
-                SRow {
-                    icon: "arrows-left-right"; text: "Switch layouts"
-                    readonly property var choices: [["grp:alt_shift_toggle", ["alt", "shift"]], ["grp:win_space_toggle", ["super", "space"]], ["grp:ctrl_shift_toggle", ["ctrl", "shift"]], ["grp:caps_toggle", ["caps"]]]
-                    readonly property int cur: choices.findIndex(c => c[0] === page.opt("grp:"))
-                    KeyCaps { keys: parent.parent.cur >= 0 ? parent.parent.choices[parent.parent.cur][1] : [] }
-                    Drop {
-                        width: Theme.px(130)
-                        options: parent.parent.choices.map(c => c[1].join(" + "))
-                        current: parent.parent.cur >= 0 ? parent.parent.choices[parent.parent.cur][1].join(" + ") : "none"
-                        onPicked: (i) => page.setOption("grp:", parent.parent.choices[i][0])
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.px(14)
+                    Repeater {
+                        model: [["apps", Theme.primary], ["windows", Theme.tertiary], ["workspaces", Theme.secondary], ["shell and system", Theme.yellow], ["free", Theme.soft(Theme.textPrimary, 0.12)]]
+                        Row { required property var modelData; spacing: Theme.px(5)
+                            Rectangle { width: Theme.px(10); height: width; radius: Theme.px(2); color: modelData[1]; anchors.verticalCenter: parent.verticalCenter }
+                            Txt { text: modelData[0]; font.pixelSize: Theme.fs(10); color: Theme.textMuted } }
                     }
                 }
             }
-            Group {
-                width: page.half
-                icon: "text-aa"; text: "typing"
-                Slide { icon: "timer"; text: "Repeat delay"; from: 150; to: 800; step: 25; value: page.delay
-                    format: (v) => Math.round(v) + " ms"; onDone: (v) => { page.delay = v; Hypr.set("input:repeat_delay", Math.round(v)) } }
-                Slide { icon: "lightning"; text: "Repeat rate"; from: 10; to: 60; value: page.rate
-                    format: (v) => Math.round(v) + " /s"; onDone: (v) => { page.rate = v; Hypr.set("input:repeat_rate", Math.round(v)) } }
-                SRow {
-                    icon: "arrow-fat-up"; text: "Caps Lock acts as"
-                    readonly property var choices: [["", "Caps Lock"], ["caps:escape", "Escape"], ["caps:ctrl_modifier", "Ctrl"], ["caps:swapescape", "Escape (swapped)"], ["caps:backspace", "Backspace"]]
-                    Drop {
-                        width: Theme.px(170)
-                        options: parent.parent.choices.map(c => c[1])
-                        current: (parent.parent.choices.find(c => c[0] === page.opt("caps:")) || ["", "Caps Lock"])[1]
-                        onPicked: (i) => page.setOption("caps:", parent.parent.choices[i][0])
-                    }
-                }
-                SRow {
-                    icon: "text-aa"; text: "Compose key"; sub: "then a sequence: ' e → é"
-                    readonly property var choices: [["", "none"], ["compose:ralt", "Right Alt"], ["compose:rctrl", "Right Ctrl"], ["compose:menu", "Menu"], ["compose:caps", "Caps Lock"]]
-                    Drop {
-                        width: Theme.px(170)
-                        options: parent.parent.choices.map(c => c[1])
-                        current: (parent.parent.choices.find(c => c[0] === page.opt("compose:")) || ["", "none"])[1]
-                        onPicked: (i) => page.setOption("compose:", parent.parent.choices[i][0])
-                    }
-                }
-            }
-        }
-        Group {
-            width: parent.width
-            icon: "command"; text: "shortcuts"; context: page.binds.length + " bindings in Hyprland"
-            Row {
-                width: parent.width
-                spacing: Theme.s2
-                Field { id: find; width: parent.width - edit.width - Theme.s2; icon: "magnifying-glass"; placeholder: "find a shortcut: what it does or its keys" }
-                Button { id: edit; kind: "outline"; icon: "pencil-simple"; text: "edit file"; onClicked: Sys.detach(["shade-edit", page.luaConf]) }
-            }
-            Note { text: "Click a shortcut's keys, then press the new ones (Esc cancels)." }
-            // by kind, in two columns that each stack their own groups
-            Flow {
-                width: parent.width
-                spacing: page.gap
+            Column {
+                width: parent.width; height: parent.height - Theme.px(36)
+                spacing: Theme.px(5)
                 Repeater {
-                    model: page.narrow ? [page.grouped(find.text)] : page.columns(page.grouped(find.text))
-                    delegate: Column {
+                    model: page.rows
+                    Row {
+                        id: kr
                         required property var modelData
-                        width: page.half
-                        spacing: Theme.px(18)
+                        readonly property real units: modelData.reduce((a, k) => a + k[1], 0)
+                        readonly property real unit: (parent.width - Theme.px(5) * (modelData.length - 1)) / units
+                        width: parent.width; height: (parent.height - Theme.px(5) * 4) / 5
+                        spacing: Theme.px(5)
                         Repeater {
-                            model: modelData
-                            delegate: Group {
+                            model: kr.modelData
+                            Rectangle {
+                                id: key
                                 required property var modelData
-                                width: parent.width
-                                icon: modelData.icon; text: modelData.name; context: modelData.list.length + ""
-                                Repeater {
-                                    model: modelData.list
-                                    delegate: SRow {
-                                        id: br
-                                        required property var modelData
-                                        readonly property bool rec: page.recording === modelData.line
-                                        icon: modelData.icon
-                                        text: modelData.what
-                                        selected: rec
-                                        Txt { visible: br.rec; text: "press the new keys…"; color: Theme.primary; font.weight: Theme.wStrong; anchors.verticalCenter: parent.verticalCenter }
-                                        Item {
-                                            visible: !br.rec
-                                            width: kc.implicitWidth; height: kc.implicitHeight
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            KeyCaps { id: kc; keys: modelData.keys; opacity: km.containsMouse && modelData.editable ? 0.75 : 1 }
-                                            MouseArea {
-                                                id: km
-                                                anchors.fill: parent
-                                                enabled: modelData.editable
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: page.record(modelData.line)
-                                            }
-                                            Tip { target: km; text: modelData.editable ? "click, then press the new keys" : "" }
-                                        }
-                                    }
-                                }
+                                readonly property bool isMod: !!modelData[3]
+                                readonly property bool heldNow: isMod && page.held.indexOf(modelData[0]) >= 0
+                                readonly property var hit: !isMod ? (page.keyMap[page.mods] || {})[modelData[0]] : null
+                                readonly property color col: hit ? page.kindColor(page.kindOf(hit.b.what)) : "transparent"
+                                width: kr.unit * modelData[1]; height: kr.height; radius: Theme.rControl
+                                color: heldNow ? Theme.soft(Theme.textPrimary, 0.85) : hit ? col : km.containsMouse ? Theme.soft(Theme.textPrimary, 0.1) : Theme.soft(Theme.textPrimary, 0.05)
+                                border.width: heldNow ? 1 : 0; border.color: Theme.textPrimary
+                                Txt { x: Theme.px(6); y: Theme.px(4); text: key.modelData[2] || key.modelData[0]; font.pixelSize: Theme.fs(10)
+                                    color: key.heldNow || key.hit ? Theme.primaryInk : Theme.textFaint; opacity: key.hit ? 0.75 : 1 }
+                                Txt { anchors.right: parent.right; anchors.rightMargin: Theme.px(6); y: Theme.px(4); visible: !!page.other[key.modelData[0]]; text: page.other[key.modelData[0]] || ""
+                                    font.pixelSize: Theme.fs(10); color: key.hit ? Theme.primaryInk : Theme.textFaint; opacity: 0.6 }
+                                Txt { x: Theme.px(6); anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.px(4); width: parent.width - Theme.px(12); visible: !!key.hit
+                                    text: key.hit ? key.hit.short : ""; wrapMode: Text.WrapAnywhere; maximumLineCount: 2; elide: Text.ElideRight
+                                    font.pixelSize: Theme.fs(10); font.weight: Theme.wStrong; color: Theme.primaryInk; lineHeight: 0.95 }
+                                MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; cursorShape: key.isMod ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                    onClicked: { if (key.isMod) return; if (key.hit && key.hit.b.editable) { page.record(key.hit.b.line); catcher.forceActiveFocus() } else if (!key.hit) Ui.toast(page.mods + " + " + key.modelData[0] + " is free: add it in hyprland.lua (edit file)") } }
+                                Tip { target: km; text: key.hit ? key.hit.b.what + " · " + key.hit.b.keys.join(" + ") : "" }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+    Masonry {
+        Sec {
+            icon: "globe"; title: "Layout"
+            Rows {
+                model: page.layouts.map((l, i) => ({ icon: "globe", n: page.layoutName(l.code), sub: i === 0 ? "first · default" : "switch with " + (({ "grp:alt_shift_toggle": "alt+shift", "grp:win_space_toggle": "super+space", "grp:caps_toggle": "caps lock", "grp:ctrl_shift_toggle": "ctrl+shift" })[page.opt("grp:")] || "–"),
+                                                     tag: l.code, btn: i === 0 ? "" : "remove" }))
+                onPressed: (i) => { page.layouts = page.layouts.filter((x, j) => j !== i); page.save() }
+            }
+            Item { width: parent.width; height: addl.height
+            Drop {
+                id: addl
+                width: Theme.px(220)
+                placeholder: "+ Add a layout"
+                options: Object.keys(page.names).map(k => ({ text: page.names[k], value: k }))
+                onPicked: (i, v) => { if (!page.layouts.some(l => l.code === v)) { page.layouts = page.layouts.concat([{ code: v, variant: "" }]); page.save() } }
+            } }
+            Choice { icon: "arrows-left-right"; title: "Switch layouts with"; current: page.opt("grp:")
+                options: [{ n: "Alt+Shift", v: "grp:alt_shift_toggle" }, { n: "Super+Space", v: "grp:win_space_toggle" }, { n: "caps lock", v: "grp:caps_toggle" }]
+                onPicked: (v) => page.setOption("grp:", v) }
+        }
+        Sec {
+            icon: "command"; title: "Shortcuts"; note: page.binds.length + " · from hyprland.lua"
+            Item { width: parent.width; height: find.height; Field { id: find; width: parent.width; icon: "magnifying-glass"; placeholder: "Search shortcuts" } }
+            Column {
+                width: parent.width; spacing: Theme.px(6)
+                Repeater {
+                    model: page.binds.filter(b => { const q = find.text.trim().toLowerCase(); return !q.length || (b.what + " " + b.keys.join(" ")).toLowerCase().indexOf(q) >= 0 }).slice(0, find.text.length ? 60 : 12)
+                    Rectangle {
+                        id: sr
+                        required property var modelData
+                        readonly property bool rec: page.recording === modelData.line
+                        width: parent.width; height: Theme.px(46); radius: Theme.rControl
+                        color: rec ? Theme.selBg : Theme.inner; border.width: 1; border.color: rec ? Theme.primary : "transparent"
+                        Rectangle { x: Theme.px(10); anchors.verticalCenter: parent.verticalCenter; width: Theme.px(30); height: width; radius: Theme.rControl; color: Theme.soft(Theme.textPrimary, 0.06)
+                            Icon { anchors.centerIn: parent; name: sr.modelData.icon; size: Theme.px(15); color: Theme.textMuted } }
+                        Txt { x: Theme.px(50); anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - kc.width - ch.width - Theme.px(30); elide: Text.ElideRight
+                            text: sr.rec ? "press the new keys… (Esc cancels)" : sr.modelData.what; color: sr.rec ? Theme.primary : Theme.textPrimary; font.weight: Theme.wStrong }
+                        KeyCaps { id: kc; keys: sr.modelData.keys; anchors.right: ch.left; anchors.rightMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter }
+                        Rectangle { id: ch; visible: sr.modelData.editable; width: visible ? cl.implicitWidth + Theme.px(20) : 0; height: Theme.px(28); radius: Theme.px(3); color: cm.containsMouse ? Theme.inner : "transparent"
+                            border.width: 1; border.color: Theme.line; anchors.right: parent.right; anchors.rightMargin: Theme.px(10); anchors.verticalCenter: parent.verticalCenter
+                            Txt { id: cl; anchors.centerIn: parent; text: "Change"; font.weight: Theme.wStrong; color: Theme.textPrimary }
+                            MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { page.record(sr.modelData.line); catcher.forceActiveFocus() } } }
+                    }
+                }
+            }
+            Btns { model: [{ n: "edit file", icon: "pencil-simple", act: () => Sys.detach(["shade-edit", page.luaConf]) }] }
+        }
+        Sec {
+            icon: "text-aa"; title: "Typing"
+            RepeatTimeline { text: "Holding a key"; sub: "where repeating starts, and how fast"; delay: page.delay; rate: page.rate
+                onDelayDone: (v) => { page.delay = v; Ui.hset("input:repeat_delay", Math.round(v)) }
+                onRateDone: (v) => { page.rate = v; Ui.hset("input:repeat_rate", Math.round(v)) } }
+            Item { width: parent.width; height: tryf.height; Field { id: tryf; width: parent.width; icon: "keyboard"; placeholder: "Test area" } }
+            Choice { icon: "arrow-fat-up"; title: "Caps Lock acts as"; stacked: true; current: page.opt("caps:")
+                options: [{ n: "caps lock", v: "" }, { n: "ctrl", v: "caps:ctrl_modifier" }, { n: "esc", v: "caps:escape" }, { n: "super", v: "caps:super" }, { n: "off", v: "caps:none" }]
+                onPicked: (v) => page.setOption("caps:", v) }
+            Choice { icon: "text-aa"; title: "Compose key"; stacked: true; current: page.opt("compose:")
+                options: [{ n: "off", v: "" }, { n: "right alt", v: "compose:ralt" }, { n: "menu", v: "compose:menu" }]
+                onPicked: (v) => page.setOption("compose:", v) }
+            Tog { icon: "keyboard"; title: "Num Lock on at login"; checked: Cfg.get("keyboard.numlock", false); onToggled: (v) => { Cfg.set("keyboard.numlock", v); Ui.hset("input:numlock_by_default", v) } }
         }
     }
     // takes the keys while a shortcut is being recorded

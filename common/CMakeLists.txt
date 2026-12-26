@@ -3,7 +3,7 @@
 # drop-downs, rows and groups, swatches): a new app imports Shade and builds from these.
 qt_add_library(shadeui STATIC)
 
-set_source_files_properties(qml/Theme.qml qml/Icons.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/Theme.qml qml/Icons.qml qml/Signs.qml qml/Keymap.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(shadeui
     URI Shade
@@ -16,9 +16,11 @@ qt_add_qml_module(shadeui
         shade.h shade.cpp
         os.h os.cpp
         net.h net.cpp
+        ai.h ai.cpp
     QML_FILES
         qml/Theme.qml
         qml/Icons.qml
+        qml/Signs.qml
         qml/Icon.qml
         qml/Button.qml
         qml/IconButton.qml
@@ -27,12 +29,16 @@ qt_add_qml_module(shadeui
         qml/Section.qml
         qml/Divider.qml
         qml/Popup.qml
+        qml/Backdrop.qml
+        qml/Frost.qml
         qml/Scroll.qml
         qml/SmoothScroll.qml
         qml/Tip.qml
-        qml/ScaleKeys.qml
+        qml/AppKeys.qml
+        qml/Keymap.qml
         qml/Txt.qml
         qml/Slide.qml
+        qml/ValueBox.qml
         qml/Toggle.qml
         qml/Drop.qml
         qml/Chip.qml
@@ -43,16 +49,23 @@ qt_add_qml_module(shadeui
         qml/Group.qml
         qml/SRow.qml
         qml/Tile.qml
-        qml/Swatch.qml
+        qml/Swatch.qml qml/TabStrip.qml
         qml/KeyCaps.qml
         qml/ClockPicker.qml
         qml/CurveEdit.qml
         qml/Toast.qml
         qml/WebMap.qml
+        qml/AiMark.qml
+        qml/AiCard.qml
+        qml/AiChip.qml
+        qml/AiThinking.qml
+        qml/AiPending.qml
+        qml/AiAsk.qml
     RESOURCES
         fonts/Phosphor-Bold.ttf
         fonts/Phosphor-Fill.ttf
         fonts/Phosphor-Duotone.ttf
+        img/grain.png
         web/map.html
         web/map.js
         web/maplibre-gl.js

@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Controls.Basic as T
 
-// A floating glass card (menus, small dialogs): 2 px outline, 5 px corners, ease-out fade + rise.
+// A floating glass card (menus, small dialogs): what's behind it blurred, 2 px outline, 5 px
+// corners, ease-out fade + rise. Every shade app's popups are this one.
 T.Popup {
     id: pop
     padding: Theme.s3
@@ -16,10 +17,5 @@ T.Popup {
         }
     }
     exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 80 } }
-    background: Rectangle {
-        radius: Theme.rounding
-        color: Theme.panelSolid
-        border.width: Theme.borderWidth
-        border.color: Theme.border
-    }
+    background: Frost { follow: pop }
 }

@@ -1,4 +1,6 @@
 #include "fileops.h"
+#include "foldermodel.h"
+#include "volumes.h"
 
 #include <QClipboard>
 #include <memory>
@@ -26,30 +28,16 @@
 #include <QStorageInfo>
 #include <QThread>
 #include <QUrl>
+#include <QXmlStreamReader>
+#include <sys/stat.h>
+#include <unistd.h>
 
-static QString freeNameIn(const QString &dir, const QString &name)
-{
-    if (!QFileInfo::exists(dir + QLatin1Char('/') + name) && !QFileInfo(dir + QLatin1Char('/') + name).isSymLink())
-        return dir + QLatin1Char('/') + name;
-    // "report.pdf" → "report (2).pdf"; folders and dotfiles keep the whole name in front
-    const int dot = name.lastIndexOf(QLatin1Char('.'));
-    const bool split = dot > 0 && !QFileInfo(dir + QLatin1Char('/') + name).isDir();
-    const QString stem = split ? name.left(dot) : name;
-    const QString ext = split ? name.mid(dot) : QString();
-    for (int n = 2;; ++n) {
-        const QString p = dir + QLatin1Char('/') + stem + QStringLiteral(" (%1)").arg(n) + ext;
-        if (!QFileInfo::exists(p) && !QFileInfo(p).isSymLink())
-            return p;
-    }
+extern "C" {
+#include <mupdf/fitz.h>
 }
 
-static bool removeAny(const QString &path)
-{
-    const QFileInfo fi(path);
-    if (fi.isDir() && !fi.isSymLink())
-        return QDir(path).removeRecursively();
-    return QFile::remove(path);
-}
+static QString freeNameIn(const QString &dir, const QString &name) { return Files::freeName(dir, name); }
+static bool removeAny(const QString &path) { return Files::remove(path); }
 
 FileOps::FileOps(QObject *parent) : QObject(parent)
 {
@@ -64,8 +52,21 @@ FileOps::FileOps(QObject *parent) : QObject(parent)
     refreshDrives();
     m_drivePoll.setInterval(15000);              // drives come and go; free space changes
     connect(&m_drivePoll, &QTimer::timeout, this, [this] { refreshDrives(); refreshPhones(); });
+}
+
+void FileOps::wake()
+{
+    m_settings.sync();
+    loadTags();
+    emit placesChanged();
+    emit tagsChanged();
+    refreshDrives();
+    refreshPhones();
+    if (!m_drivePoll.isActive())                 // a stick plugged in or pulled out shows at once
+        for (const char *change : {"InterfacesAdded", "InterfacesRemoved"})
+            QDBusConnection::systemBus().connect(QStringLiteral("org.freedesktop.UDisks2"), QStringLiteral("/org/freedesktop/UDisks2"),
+                                                 QStringLiteral("org.freedesktop.DBus.ObjectManager"), QLatin1String(change), this, SLOT(refreshDrives()));
     m_drivePoll.start();
-    QTimer::singleShot(0, this, &FileOps::refreshPhones);
 }
 
 FileOps::~FileOps()
@@ -96,7 +97,7 @@ QVariantList FileOps::places() const
         const QString p = QStandardPaths::writableLocation(l);
         return p == home ? QString() : p;           // unset XDG dirs fall back to home
     };
-    add(QStringLiteral("home"), home, "house", false);
+    add(QStringLiteral("Home"), home, "house", false);
     add(QStringLiteral("Desktop"), std(QStandardPaths::DesktopLocation), "desktop", false);
     add(QStringLiteral("Documents"), std(QStandardPaths::DocumentsLocation), "file-text", false);
     add(QStringLiteral("Downloads"), std(QStandardPaths::DownloadLocation), "download-simple", false);
@@ -164,7 +165,8 @@ static QVariantList scanDrives()
                            : !v.name().isEmpty() ? v.name() : QFileInfo(root).fileName();
         const QVariantMap m{{QStringLiteral("name"), name}, {QStringLiteral("path"), root},
                             {QStringLiteral("free"), v.bytesAvailable()}, {QStringLiteral("total"), v.bytesTotal()},
-                            {QStringLiteral("device"), shortDevice(dev)}};
+                            {QStringLiteral("device"), shortDevice(dev)}, {QStringLiteral("object"), QString()},
+                            {QStringLiteral("encrypted"), false}, {QStringLiteral("removable"), false}, {QStringLiteral("system"), true}};
         // one entry per device (btrfs subvolumes mount it several times): the shortest path
         if (auto it = byDevice.find(dev); it != byDevice.end()) {
             if (root.size() < out[*it].toMap().value(QStringLiteral("path")).toString().size())
@@ -173,6 +175,24 @@ static QVariantList scanDrives()
         }
         byDevice.insert(dev, out.size());
         out.append(m);
+    }
+    // what UDisks knows of them (which can be ejected), and the ones that aren't mounted
+    const QVariantList known = Volumes::scan();
+    for (const QVariant &v : known) {
+        const QVariantMap k = v.toMap();
+        const QString path = k.value(QStringLiteral("path")).toString();
+        if (path.isEmpty()) {
+            out.append(k);
+            continue;
+        }
+        for (QVariant &o : out) {
+            QVariantMap m = o.toMap();
+            if (m.value(QStringLiteral("path")).toString() != path)
+                continue;
+            for (const char *key : {"object", "removable", "system"})
+                m[QLatin1String(key)] = k.value(QLatin1String(key));
+            o = m;
+        }
     }
     return out;
 }
@@ -276,7 +296,8 @@ QVariantList FileOps::roots() const
     QVariantList out;
     for (const QVariant &v : m_drives) {
         const QVariantMap m = v.toMap();
-        if (m.value(QStringLiteral("path")).toString() != QLatin1String("/"))
+        const QString path = m.value(QStringLiteral("path")).toString();
+        if (!path.isEmpty() && path != QLatin1String("/"))
             out.append(QVariantMap{{QStringLiteral("path"), m.value(QStringLiteral("path"))}, {QStringLiteral("name"), m.value(QStringLiteral("name"))},
                                    {QStringLiteral("icon"), QStringLiteral("hard-drives")}, {QStringLiteral("remote"), false}});
     }
@@ -352,7 +373,7 @@ void FileOps::sendToPhone(const QString &id, const QStringList &paths)
         ++sent;
     }
     if (sent < paths.size())
-        emit error(tr("folders can't be sent: compress them first"));
+        emit error(tr("Folders cannot be sent to a device. Compress them first."));
 }
 
 // the phone's storage over KDE Connect (sshfs under /run/user): mounted on demand, then opened
@@ -370,8 +391,8 @@ void FileOps::browsePhone(const QString &id)
         auto bus = QDBusConnection::sessionBus();
         if (mounted.isError() || !mounted.value()) {
             const QDBusReply<QString> why = bus.call(message("getMountError"), QDBus::Block, 3000);
-            emit error(tr("the phone's files can't be opened: %1")
-                           .arg(mounted.isError() ? mounted.error().message() : why.isValid() && !why.value().isEmpty() ? why.value() : tr("is file browsing allowed on the phone?")));
+            emit error(tr("Could not open the files on the device: %1")
+                           .arg(mounted.isError() ? mounted.error().message() : why.isValid() && !why.value().isEmpty() ? why.value() : tr("allow file access in KDE Connect on the device")));
             return;
         }
         QVariantList dirs;
@@ -404,10 +425,55 @@ void FileOps::browsePhone(const QString &id)
 
 // --------------------------------------------------------------------------- opening
 
+static void keepRecent(QSettings &settings, const QStringList &paths)
+{
+    QStringList l = settings.value(QStringLiteral("files/recent")).toStringList();
+    const QString now = QString::number(QDateTime::currentSecsSinceEpoch()) + QLatin1Char('|');
+    for (const QString &p : paths) {
+        l.removeIf([&](const QString &e) { return e.section(QLatin1Char('|'), 1) == p; });
+        l.prepend(now + p);
+    }
+    settings.setValue(QStringLiteral("files/recent"), QStringList(l.mid(0, 100)));
+}
+
 void FileOps::open(const QStringList &paths)
 {
     for (const QString &p : paths)
         QDesktopServices::openUrl(QUrl::fromLocalFile(p));
+    keepRecent(m_settings, paths);
+}
+
+QStringList FileOps::recent() const
+{
+    // what other programs noted (freedesktop's list), and what was opened from here
+    QHash<QString, qint64> when;
+    QFile f(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/recently-used.xbel"));
+    if (f.open(QIODevice::ReadOnly)) {
+        QXmlStreamReader x(&f);
+        while (!x.atEnd()) {
+            if (x.readNext() != QXmlStreamReader::StartElement || x.name() != QLatin1String("bookmark"))
+                continue;
+            const QUrl u(x.attributes().value(QLatin1String("href")).toString());
+            if (!u.isLocalFile())
+                continue;
+            const auto at = [&](const char *a) { return QDateTime::fromString(x.attributes().value(QLatin1String(a)).toString(), Qt::ISODate).toSecsSinceEpoch(); };
+            when.insert(u.toLocalFile(), qMax(at("modified"), at("visited")));
+        }
+    }
+    for (const QString &l : m_settings.value(QStringLiteral("files/recent")).toStringList()) {
+        const QString p = l.section(QLatin1Char('|'), 1);
+        when.insert(p, qMax(when.value(p), l.section(QLatin1Char('|'), 0, 0).toLongLong()));
+    }
+    QStringList paths = when.keys();
+    std::sort(paths.begin(), paths.end(), [&](const QString &a, const QString &b) { return when[a] != when[b] ? when[a] > when[b] : a < b; });
+    QStringList out;
+    for (const QString &p : std::as_const(paths)) {
+        if (out.size() >= 100)
+            break;
+        if (QFileInfo(p).isFile())
+            out.append(p);
+    }
+    return out;
 }
 
 struct DesktopApp { QString id, name; QStringList mimes; };
@@ -490,14 +556,23 @@ QVariantList FileOps::appsFor(const QString &path)
 void FileOps::openWith(const QString &appId, const QStringList &paths)
 {
     if (!QProcess::startDetached(QStringLiteral("gtk-launch"), QStringList{appId} + paths))
-        emit error(tr("couldn't start %1").arg(appId));
+        emit error(tr("Could not start %1").arg(appId));
+    else
+        keepRecent(m_settings, paths);
+}
+
+void FileOps::setDefaultApp(const QString &appId, const QString &path)
+{
+    static const QMimeDatabase db;
+    if (QProcess::execute(QStringLiteral("xdg-mime"), {QStringLiteral("default"), appId, db.mimeTypeForFile(path).name()}) != 0)
+        emit error(tr("Could not change the default application"));
 }
 
 void FileOps::terminal(const QString &dir)
 {
     const QString term = qEnvironmentVariable("TERMINAL", QStringLiteral("kitty"));
     if (!QProcess::startDetached(term, {}, dir))
-        emit error(tr("couldn't start %1 (set $TERMINAL)").arg(term));
+        emit error(tr("Could not start the terminal %1. Set $TERMINAL to another one.").arg(term));
 }
 
 // --------------------------------------------------------------------------- simple changes
@@ -511,7 +586,7 @@ QString FileOps::rename(const QString &path, const QString &newName)
 {
     const QString name = newName.trimmed();
     if (name.isEmpty() || name.contains(QLatin1Char('/')) || name == QLatin1String(".") || name == QLatin1String(".."))
-        return tr("not a valid name");
+        return tr("This name is not valid");
     const QFileInfo fi(path);
     const QString to = fi.absolutePath() + QLatin1Char('/') + name;
     if (to == path)
@@ -519,8 +594,9 @@ QString FileOps::rename(const QString &path, const QString &newName)
     if (QFileInfo::exists(to) && name.compare(fi.fileName(), Qt::CaseInsensitive) != 0)
         return tr("%1 already exists").arg(name);
     if (!QDir().rename(path, to))
-        return tr("couldn't rename %1").arg(fi.fileName());
-    renamedInTags(path, to);
+        return tr("Could not rename %1").arg(fi.fileName());
+    followRename(path, to);
+    record(tr("Rename"), {{Step::Moved, path, to}});
     return {};
 }
 
@@ -528,9 +604,10 @@ QString FileOps::makeFolder(const QString &dir, const QString &name)
 {
     const QString p = freeNameIn(dir, name);
     if (!QDir().mkdir(p)) {
-        emit error(tr("couldn't make a folder in %1").arg(dir));
+        emit error(tr("Could not create a folder in %1").arg(dir));
         return {};
     }
+    record(tr("New Folder"), {{Step::Appeared, {}, p}});
     return p;
 }
 
@@ -539,9 +616,10 @@ QString FileOps::makeFile(const QString &dir, const QString &name)
     const QString p = freeNameIn(dir, name);
     QFile f(p);
     if (!f.open(QIODevice::NewOnly)) {
-        emit error(tr("couldn't make a file in %1").arg(dir));
+        emit error(tr("Could not create a file in %1").arg(dir));
         return {};
     }
+    record(tr("New File"), {{Step::Appeared, {}, p}});
     return p;
 }
 
@@ -552,11 +630,7 @@ QString FileOps::trashPath() const
     return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/Trash/files");
 }
 
-static QString infoFile(const QString &trashed)
-{
-    const QFileInfo fi(trashed);
-    return QFileInfo(fi.absolutePath()).absolutePath() + QStringLiteral("/info/") + fi.fileName() + QStringLiteral(".trashinfo");
-}
+static QString infoFile(const QString &trashed) { return Files::trashInfo(trashed); }
 
 void FileOps::countTrash()
 {
@@ -570,12 +644,17 @@ void FileOps::countTrash()
 bool FileOps::trash(const QStringList &paths)
 {
     bool ok = true;
+    QList<Step> steps;
     for (const QString &p : paths) {
-        if (!QFile::moveToTrash(p)) {
+        QString at;
+        if (Files::toTrash(p, &at)) {
+            steps.append({Step::Vanished, p, at});
+        } else {
             ok = false;
-            emit error(tr("couldn't move %1 to the trash").arg(QFileInfo(p).fileName()));
+            emit error(tr("Could not move %1 to the Trash. Use Delete permanently instead.").arg(QFileInfo(p).fileName()));
         }
     }
+    record(tr("Move to Trash"), steps);
     countTrash();
     return ok;
 }
@@ -596,6 +675,7 @@ QString FileOps::trashOrigin(const QString &trashed) const
 bool FileOps::restore(const QStringList &trashed)
 {
     bool ok = true;
+    QList<Step> steps;
     for (const QString &t : trashed) {
         const QString origin = trashOrigin(t);
         if (origin.isEmpty()) {
@@ -605,13 +685,16 @@ bool FileOps::restore(const QStringList &trashed)
         const QFileInfo o(origin);
         QDir().mkpath(o.absolutePath());
         const QString to = freeNameIn(o.absolutePath(), o.fileName());
-        if (QDir().rename(t, to))
+        if (Files::renameTo(t, to)) {
             QFile::remove(infoFile(t));
-        else
+            steps.append({Step::Appeared, {}, to});
+        } else {
             ok = false;
+        }
     }
+    record(tr("Restore"), steps);
     if (!ok)
-        emit error(tr("couldn't put everything back"));
+        emit error(tr("Some items could not be restored"));
     countTrash();
     return ok;
 }
@@ -630,7 +713,7 @@ bool FileOps::deleteForever(const QStringList &paths)
         }
     }
     if (!ok)
-        emit error(tr("couldn't delete everything"));
+        emit error(tr("Some items could not be deleted"));
     countTrash();
     return ok;
 }
@@ -648,22 +731,127 @@ void FileOps::emptyTrash()
 
 // --------------------------------------------------------------------------- jobs
 
-void FileOps::copy(const QStringList &paths, const QString &destDir)
+QVariantList FileOps::conflicts(const QStringList &paths, const QString &destDir) const
 {
-    if (paths.isEmpty())
-        return;
-    enqueue({QStringLiteral("copying"), {}, {}, paths, destDir});
+    QVariantList out;
+    for (const QString &p : paths) {
+        const QFileInfo from(p), at(QDir(destDir).filePath(from.fileName()));
+        if (from.absoluteFilePath() == at.absoluteFilePath() || !Files::exists(at.absoluteFilePath()))
+            continue;
+        const bool merge = from.isDir() && !from.isSymLink() && at.isDir() && !at.isSymLink();
+        out.append(QVariantMap{{QStringLiteral("path"), p}, {QStringLiteral("name"), from.fileName()},
+                               {QStringLiteral("isDir"), from.isDir()}, {QStringLiteral("canMerge"), merge},
+                               {QStringLiteral("size"), from.size()}, {QStringLiteral("modified"), from.lastModified()},
+                               {QStringLiteral("there"), QVariantMap{{QStringLiteral("isDir"), at.isDir()}, {QStringLiteral("size"), at.size()},
+                                                                     {QStringLiteral("modified"), at.lastModified()}}}});
+    }
+    return out;
 }
 
-void FileOps::move(const QStringList &paths, const QString &destDir)
+static QHash<QString, QString> policyOf(const QVariantMap &m)
+{
+    QHash<QString, QString> h;
+    for (auto it = m.begin(); it != m.end(); ++it)
+        h.insert(it.key(), it->toString());
+    return h;
+}
+
+void FileOps::copy(const QStringList &paths, const QString &destDir, const QVariantMap &policy)
+{
+    if (!paths.isEmpty())
+        enqueue({QStringLiteral("copying"), {}, {}, paths, destDir, policyOf(policy)});
+}
+
+void FileOps::move(const QStringList &paths, const QString &destDir, const QVariantMap &policy)
 {
     QStringList real;
     for (const QString &p : paths)
         if (QFileInfo(p).absolutePath() != QDir::cleanPath(destDir))   // already there
             real.append(p);
-    if (real.isEmpty())
+    if (!real.isEmpty())
+        enqueue({QStringLiteral("moving"), {}, {}, real, destDir, policyOf(policy)});
+}
+
+void FileOps::duplicate(const QStringList &paths)
+{
+    QHash<QString, QStringList> byFolder;          // a search's results lie in several
+    for (const QString &p : paths)
+        byFolder[QFileInfo(p).absolutePath()].append(p);
+    for (auto it = byFolder.begin(); it != byFolder.end(); ++it)
+        copy(it.value(), it.key());
+}
+
+void FileOps::link(const QStringList &paths, const QString &destDir)
+{
+    QList<Step> steps;
+    QStringList made;
+    for (const QString &p : paths) {
+        const QFileInfo fi(p);
+        const QString to = freeNameIn(destDir, fi.fileName());
+        if (QFile::link(fi.absoluteFilePath(), to)) {
+            steps.append({Step::Appeared, {}, to});
+            made.append(to);
+        } else {
+            emit error(tr("Could not create a link to %1").arg(fi.fileName()));
+        }
+    }
+    record(tr("Create Link"), steps);
+    if (!made.isEmpty())
+        emit finished(QStringLiteral("linking"), made);
+}
+
+QString FileOps::renameMany(const QStringList &from, const QStringList &to)
+{
+    for (const QString &t : to) {
+        const QString n = QFileInfo(t).fileName();
+        if (n.isEmpty() || n == QLatin1String(".") || n == QLatin1String(".."))
+            return tr("A name cannot be empty");
+        if (QFile::encodeName(n).size() > 255)
+            return tr("A name is too long: %1").arg(n.left(40) + QStringLiteral("…"));
+    }
+    Transfer t;
+    const TransferResult r = t.rename(from, to);
+    if (!r.problem.isEmpty())
+        return r.problem;
+    for (const Step &s : r.steps)
+        followRename(s.from, s.to);
+    record(tr("Rename"), r.steps);
+    if (!r.created.isEmpty())
+        emit finished(QStringLiteral("renaming"), r.created);
+    return {};
+}
+
+// --------------------------------------------------------------------------- undo
+
+void FileOps::record(const QString &label, const QList<Step> &steps)
+{
+    if (steps.isEmpty())
         return;
-    enqueue({QStringLiteral("moving"), {}, {}, real, destDir});
+    m_undo.append({label, steps});
+    while (m_undo.size() > 100)
+        m_undo.removeFirst();
+    m_redo.clear();
+    emit historyChanged();
+}
+
+void FileOps::undo()
+{
+    if (m_undo.isEmpty() || m_running)             // (what runs now would be the thing to undo)
+        return;
+    Job j{QStringLiteral("undoing"), {}, {}, {}, {}};
+    j.change = m_undo.takeLast();
+    emit historyChanged();
+    enqueue(j);
+}
+
+void FileOps::redo()
+{
+    if (m_redo.isEmpty() || m_running)
+        return;
+    Job j{QStringLiteral("redoing"), {}, {}, {}, {}};
+    j.change = m_redo.takeLast();
+    emit historyChanged();
+    enqueue(j);
 }
 
 static const QStringList kArchiveSuffixes = {
@@ -677,18 +865,20 @@ bool FileOps::isArchive(const QString &path) const
     return fi.isFile() && kArchiveSuffixes.contains(fi.suffix().toLower());
 }
 
-void FileOps::compress(const QStringList &paths)
+void FileOps::compress(const QStringList &paths, const QVariantMap &options)
 {
     if (paths.isEmpty())
         return;
-    const QFileInfo first(paths.first());
-    const QString base = paths.size() == 1 ? (first.isDir() ? first.fileName() : first.completeBaseName())
-                                           : QFileInfo(first.absolutePath()).fileName();
-    enqueue({QStringLiteral("compressing"), {}, {}, paths,
-             freeNameIn(first.absolutePath(), (base.isEmpty() ? QStringLiteral("archive") : base) + QStringLiteral(".zip"))});
+    const QString format = options.value(QStringLiteral("format"), QStringLiteral("zip")).toString();
+    const QString name = options.value(QStringLiteral("name")).toString().trimmed();
+    if (name.isEmpty() || name.contains(QLatin1Char('/')))
+        return;
+    Job j{QStringLiteral("compressing"), {}, {}, paths, freeNameIn(QFileInfo(paths.first()).absolutePath(), name + QLatin1Char('.') + format)};
+    j.password = options.value(QStringLiteral("password")).toString();
+    enqueue(j);
 }
 
-void FileOps::extract(const QString &archive)
+void FileOps::extract(const QString &archive, const QString &destDir, const QString &password)
 {
     const QFileInfo fi(archive);
     QString base = fi.fileName();
@@ -697,15 +887,26 @@ void FileOps::extract(const QString &archive)
             base.chop(s.size());
     if (base == fi.fileName())
         base = fi.completeBaseName();
-    enqueue({QStringLiteral("extracting"), {}, {}, {archive}, freeNameIn(fi.absolutePath(), base)});
+    if (!destDir.isEmpty() && !QFileInfo(destDir).isDir()) {
+        emit error(tr("The folder %1 does not exist").arg(destDir));
+        return;
+    }
+    Job j{QStringLiteral("extracting"), {}, {}, {archive}, freeNameIn(destDir.isEmpty() ? fi.absolutePath() : destDir, base)};
+    j.password = password;
+    j.into = destDir;
+    enqueue(j);
 }
 
 void FileOps::enqueue(Job job)
 {
-    const QFileInfo first(job.sources.first());
-    job.label = job.sources.size() == 1 ? first.fileName() + (first.isDir() ? QStringLiteral("/") : QString())
-                                        : tr("%1 items").arg(job.sources.size());
-    job.destLabel = QFileInfo(job.dest).fileName();
+    if (!job.change.steps.isEmpty()) {
+        job.label = job.change.label;
+    } else {
+        const QFileInfo first(job.sources.first());
+        job.label = job.sources.size() == 1 ? first.fileName() + (first.isDir() ? QStringLiteral("/") : QString())
+                                            : tr("%1 items").arg(job.sources.size());
+        job.destLabel = QFileInfo(job.dest).fileName();
+    }
     m_queue.append(job);
     if (!m_running)
         startNext();
@@ -729,10 +930,10 @@ void FileOps::startNext()
     m_clock.start();
     emit jobChanged();
     emit jobProgress();
-    if (m_job.kind == QLatin1String("copying") || m_job.kind == QLatin1String("moving"))
-        runTransfer();
-    else
+    if (m_job.kind == QLatin1String("compressing") || m_job.kind == QLatin1String("extracting"))
         runArchive();
+    else
+        runTransfer();
 }
 
 double FileOps::jobFraction() const
@@ -772,119 +973,42 @@ void FileOps::jobDone(bool ok, const QString &message, const QStringList &create
 void FileOps::runTransfer()
 {
     const Job job = m_job;
-    const bool moving = job.kind == QLatin1String("moving");
-    QThread *t = QThread::create([this, job, moving] {
-        struct Step { QString from, to; bool dir = false, link = false; qint64 size = 0; int top = 0; };
-        QList<Step> plan;
-        QStringList created;
-        QList<QPair<QString, QString>> renamed;      // moved by a rename: for the tags
-        QList<int> copiedTops;                       // top-level items copied (a move deletes them after)
-        qint64 bytesTotal = 0;
-        QString problem;
-
-        std::function<void(const QFileInfo &, const QString &, int)> planTree = [&](const QFileInfo &fi, const QString &to, int top) {
-            if (fi.isSymLink()) {
-                plan.append({fi.absoluteFilePath(), to, false, true, 0, top});
-            } else if (fi.isDir()) {
-                plan.append({fi.absoluteFilePath(), to, true, false, 0, top});
-                const QFileInfoList kids = QDir(fi.absoluteFilePath()).entryInfoList(
-                    QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
-                for (const QFileInfo &k : kids)
-                    planTree(k, to + QLatin1Char('/') + k.fileName(), top);
-            } else {
-                plan.append({fi.absoluteFilePath(), to, false, false, fi.size(), top});
-                bytesTotal += fi.size();
-            }
+    QThread *t = QThread::create([this, job] {
+        Transfer transfer;
+        transfer.cancel = &m_cancel;
+        transfer.onPlanned = [this](int files, qint64 bytes) {
+            QMetaObject::invokeMethod(this, [this, files, bytes] {
+                m_total = files;
+                m_bytesTotal = bytes;
+                emit jobProgress();
+            }, Qt::QueuedConnection);
         };
-
-        for (int i = 0; i < job.sources.size(); ++i) {
-            const QFileInfo fi(job.sources[i]);
-            if (!fi.exists() && !fi.isSymLink())
-                continue;
-            if (fi.isDir() && (QDir::cleanPath(job.dest) + QLatin1Char('/')).startsWith(fi.absoluteFilePath() + QLatin1Char('/'))) {
-                problem = tr("can't put %1 inside itself").arg(fi.fileName());
-                continue;
-            }
-            const QString to = freeNameIn(job.dest, fi.fileName());
-            created.append(to);
-            if (moving && QDir().rename(fi.absoluteFilePath(), to)) {     // same drive: instant
-                renamed.append({fi.absoluteFilePath(), to});
-                continue;
-            }
-            copiedTops.append(i);
-            planTree(fi, to, i);
-        }
-
-        int files = 0;
-        for (const Step &s : plan)
-            files += s.dir ? 0 : 1;
-        QMetaObject::invokeMethod(this, [this, files, bytesTotal] {
-            m_total = files;
-            m_bytesTotal = bytesTotal;
-            emit jobProgress();
-        }, Qt::QueuedConnection);
-
-        QSet<int> failedTops;
-        int done = 0;
-        qint64 bytes = 0;
         QElapsedTimer tick;
-        tick.start();
-        auto report = [&](bool force) {
-            if (!force && tick.elapsed() < 100)
+        transfer.onProgress = [this, &tick](int files, qint64 bytes) {
+            if (tick.isValid() && tick.elapsed() < 100)
                 return;
-            tick.restart();
-            QMetaObject::invokeMethod(this, [this, done, bytes] {
-                m_done = done;
+            tick.start();
+            QMetaObject::invokeMethod(this, [this, files, bytes] {
+                m_done = files;
                 m_bytes = bytes;
                 emit jobProgress();
             }, Qt::QueuedConnection);
         };
-        QByteArray buf(1 << 20, Qt::Uninitialized);
-        for (const Step &s : plan) {
-            if (m_cancel)
-                break;
-            bool ok = true;
-            if (s.dir) {
-                ok = QDir().mkpath(s.to);
-            } else if (s.link) {
-                ok = QFile::link(QFileInfo(s.from).readSymLink(), s.to);
-                ++done;
-            } else {
-                QFile in(s.from), out(s.to);
-                ok = in.open(QIODevice::ReadOnly) && out.open(QIODevice::NewOnly);
-                while (ok && !in.atEnd() && !m_cancel) {
-                    const qint64 n = in.read(buf.data(), buf.size());
-                    ok = n >= 0 && out.write(buf.constData(), n) == n;
-                    bytes += qMax<qint64>(0, n);
-                    report(false);
-                }
-                out.close();
-                if (m_cancel || !ok) {
-                    QFile::remove(s.to);                 // no half files
-                } else {
-                    QFile::setPermissions(s.to, in.permissions());
-                    QFile o(s.to);
-                    if (o.open(QIODevice::ReadWrite))
-                        o.setFileTime(QFileInfo(s.from).lastModified(), QFileDevice::FileModificationTime);
-                }
-                ++done;
-            }
-            if (!ok && !m_cancel) {
-                failedTops.insert(s.top);
-                problem = tr("couldn't copy %1").arg(QFileInfo(s.from).fileName());
-            }
-            report(false);
-        }
-        report(true);
-        if (moving && !m_cancel)
-            for (int top : std::as_const(copiedTops))
-                if (!failedTops.contains(top))
-                    removeAny(job.sources[top]);
+        const bool history = !job.change.steps.isEmpty();
+        const TransferResult r = history ? transfer.reverse(job.change.steps)
+                                         : transfer.run(job.sources, job.dest, job.kind == QLatin1String("moving"), job.policy);
         const bool cancelled = m_cancel;
-        QMetaObject::invokeMethod(this, [this, problem, created, renamed, cancelled] {
-            for (const auto &r : renamed)
-                renamedInTags(r.first, r.second);
-            jobDone(problem.isEmpty() && !cancelled, problem, created);
+        QMetaObject::invokeMethod(this, [this, job, r, cancelled, history] {
+            for (const Step &s : r.steps)
+                if (s.kind == Step::Moved)
+                    followRename(s.from, s.to);
+            if (!history) {
+                record(job.kind == QLatin1String("moving") ? tr("Move") : tr("Copy"), r.steps);
+            } else if (!r.steps.isEmpty()) {
+                (job.kind == QLatin1String("undoing") ? m_redo : m_undo).append({job.change.label, r.steps});
+                emit historyChanged();
+            }
+            jobDone(r.problem.isEmpty() && !cancelled, cancelled ? QString() : r.problem, r.created);
         }, Qt::QueuedConnection);
     });
     connect(t, &QThread::finished, t, &QObject::deleteLater);
@@ -893,59 +1017,112 @@ void FileOps::runTransfer()
     t->start();
 }
 
+// bsdtar reads and writes them all; 7z does passwords (typed into it, not on its command line, which
+// every program could read) and the 7z format
 void FileOps::runArchive()
 {
     const Job job = m_job;
+    const bool packing = job.kind == QLatin1String("compressing");
+    const bool seven = !job.password.isEmpty() || (packing && job.dest.endsWith(QLatin1String(".7z")));
+    QString typed;
     QStringList args;
-    if (job.kind == QLatin1String("compressing")) {
+    if (packing && seven) {
+        const bool zip = job.dest.endsWith(QLatin1String(".zip"));
+        args << QStringLiteral("a") << (zip ? QStringLiteral("-tzip") : QStringLiteral("-t7z")) << QStringLiteral("-bd") << QStringLiteral("-y");
+        if (!job.password.isEmpty()) {
+            args << QStringLiteral("-p") << (zip ? QStringLiteral("-mem=AES256") : QStringLiteral("-mhe=on"));
+            typed = job.password + QLatin1Char('\n') + job.password + QLatin1Char('\n');
+        }
+        args << QStringLiteral("--") << job.dest << job.sources;
+    } else if (packing) {
         args << QStringLiteral("-a") << QStringLiteral("-cf") << job.dest;
         for (const QString &p : job.sources) {
             const QFileInfo fi(p);
-            args << QStringLiteral("-C") << fi.absolutePath() << fi.fileName();
+            args << QStringLiteral("-C") << fi.absolutePath() << QStringLiteral("./") + fi.fileName();
         }
+    } else if (!QDir().mkpath(job.dest)) {
+        jobDone(false, tr("Could not create the folder %1").arg(job.dest), {});
+        return;
+    } else if (seven) {
+        args << QStringLiteral("x") << QStringLiteral("-bd") << QStringLiteral("-y") << QStringLiteral("-o") + job.dest << QStringLiteral("--") << job.sources.first();
+        typed = job.password + QLatin1Char('\n');
     } else {
-        QDir().mkpath(job.dest);
         args << QStringLiteral("-xf") << job.sources.first() << QStringLiteral("-C") << job.dest;
     }
     auto *p = new QProcess(this);
+    p->setProcessChannelMode(QProcess::MergedChannels);
+    QProcess::UnixProcessParameters own;          // no terminal to ask for a password on
+    own.flags = QProcess::UnixProcessFlag::CreateNewSession;
+    p->setUnixProcessParameters(own);
     auto *poll = new QTimer(p);                   // cancelling
     connect(poll, &QTimer::timeout, p, [this, p] { if (m_cancel) p->kill(); });
     poll->start(200);
-    connect(p, &QProcess::finished, this, [this, p, job](int code, QProcess::ExitStatus st) {
+    auto said = std::make_shared<QByteArray>();
+    auto locked = std::make_shared<bool>(false);
+    connect(p, &QProcess::readyRead, this, [p, said, locked, seven] {
+        said->append(p->readAll());
+        if (said->size() > 65536)
+            said->remove(0, said->size() - 32768);
+        if (!seven && said->contains("passphrase")) {     // bsdtar asks for ever
+            *locked = true;
+            p->kill();
+        }
+    });
+    connect(p, &QProcess::finished, this, [this, p, job, packing, seven, said, locked](int code, QProcess::ExitStatus st) {
         p->deleteLater();
+        said->append(p->readAll());
         const bool ok = st == QProcess::NormalExit && code == 0;
+        const QString text = QString::fromUtf8(*said);
+        if (!ok && !packing && !m_cancel) {
+            static const QRegularExpression wants(QStringLiteral("encrypted|passphrase|password"), QRegularExpression::CaseInsensitiveOption);
+            const bool wrong = seven && text.contains(QLatin1String("Wrong password"));
+            if (*locked || wrong || (!seven && wants.match(text).hasMatch())) {
+                removeAny(job.dest);              // (made for this, and empty or half full)
+                jobDone(false, {}, {});
+                emit passwordNeeded(job.sources.first(), job.into, wrong);
+                return;
+            }
+        }
         if (!ok) {
-            if (job.kind == QLatin1String("compressing"))
+            if (packing)
                 QFile::remove(job.dest);
-            else if (QDir(job.dest).isEmpty())
-                QDir().rmdir(job.dest);
+            else if (m_cancel || QDir(job.dest).isEmpty())
+                removeAny(job.dest);
         }
         QString made = job.dest;
-        if (ok && job.kind == QLatin1String("extracting")) {
+        if (ok && !packing) {
             // an archive of one folder: that folder, not a folder around it
             const QFileInfoList in = QDir(job.dest).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
             if (in.size() == 1 && in.first().isDir() && !in.first().isSymLink()) {
                 const QString parent = QFileInfo(job.dest).absolutePath();
-                const QString tmp = job.dest + QStringLiteral(".shade-extract");
+                const QString inner = freeNameIn(parent, QStringLiteral(".shade-extract"));
                 const QString name = in.first().fileName();
-                if (QDir().rename(in.first().absoluteFilePath(), tmp + QStringLiteral("-inner")) && QDir().rmdir(job.dest)) {
+                if (QDir().rename(in.first().absoluteFilePath(), inner) && QDir().rmdir(job.dest)) {
                     made = freeNameIn(parent, name);
-                    if (!QDir().rename(tmp + QStringLiteral("-inner"), made))
-                        made = tmp + QStringLiteral("-inner");
+                    if (!QDir().rename(inner, made))
+                        made = inner;
                 }
             }
         }
-        const QString err = m_cancel ? QString()
-                          : ok ? QString() : tr("%1 failed: %2").arg(job.kind, QString::fromUtf8(p->readAllStandardError()).trimmed().left(160));
-        jobDone(ok, err, ok ? QStringList{made} : QStringList{});
+        if (ok)
+            record(packing ? tr("Compress") : tr("Extract"), {{Step::Appeared, {}, made}});
+        const QString last = text.trimmed().section(QLatin1Char('\n'), -1).left(160);
+        jobDone(ok, ok || m_cancel ? QString() : (packing ? tr("Could not compress the items: %1") : tr("Could not extract the archive: %1")).arg(last),
+                ok ? QStringList{made} : QStringList{});
     });
-    connect(p, &QProcess::errorOccurred, this, [this, p](QProcess::ProcessError e) {
+    connect(p, &QProcess::errorOccurred, this, [this, p, job, packing, seven](QProcess::ProcessError e) {
         if (e != QProcess::FailedToStart)
             return;
         p->deleteLater();
-        jobDone(false, tr("bsdtar (libarchive) is needed to compress and extract"), {});
+        if (!packing)
+            QDir().rmdir(job.dest);
+        jobDone(false, tr("%1 is not installed").arg(seven ? QStringLiteral("7zip") : QStringLiteral("bsdtar (libarchive)")), {});
     });
-    p->start(QStringLiteral("bsdtar"), args);
+    connect(p, &QProcess::started, p, [p, typed] {
+        p->write(typed.toUtf8());
+        p->closeWriteChannel();
+    });
+    p->start(seven ? QStringLiteral("7z") : QStringLiteral("bsdtar"), args);
 }
 
 // --------------------------------------------------------------------------- clipboard
@@ -987,19 +1164,18 @@ bool FileOps::clipboardCut() const
         || d->data(QStringLiteral("application/x-kde-cutselection")) == "1";
 }
 
-void FileOps::paste(const QString &destDir)
+QStringList FileOps::clipboardPaths() const
 {
-    if (!clipboardHasFiles())
-        return;
     QStringList paths;
-    for (const QUrl &u : QGuiApplication::clipboard()->mimeData()->urls())
-        paths.append(u.toLocalFile());
-    if (clipboardCut()) {
-        move(paths, destDir);
-        QGuiApplication::clipboard()->clear();        // a cut pastes once
-    } else {
-        copy(paths, destDir);
-    }
+    if (clipboardHasFiles())
+        for (const QUrl &u : QGuiApplication::clipboard()->mimeData()->urls())
+            paths.append(QDir::cleanPath(u.toLocalFile()));
+    return paths;
+}
+
+void FileOps::clearClipboard()
+{
+    QGuiApplication::clipboard()->clear();
 }
 
 void FileOps::copyText(const QString &text)
@@ -1011,6 +1187,7 @@ void FileOps::copyText(const QString &text)
 
 void FileOps::loadTags()
 {
+    m_tags.clear();
     m_tagOrder = m_settings.value(QStringLiteral("tags/order")).toStringList();
     for (const QString &t : std::as_const(m_tagOrder))
         m_tags.insert(t, m_settings.value(QStringLiteral("tags/paths/") + QString::fromLatin1(t.toUtf8().toHex())).toStringList());
@@ -1082,8 +1259,9 @@ QStringList FileOps::tagged(const QString &tag) const
 }
 
 // a renamed or moved file keeps its tags (and so does everything inside a folder)
-void FileOps::renamedInTags(const QString &from, const QString &to)
+void FileOps::followRename(const QString &from, const QString &to)
 {
+    FolderModel::moveOrders(m_settings, from, to);
     bool changed = false;
     for (auto it = m_tags.begin(); it != m_tags.end(); ++it) {
         for (QString &p : *it) {

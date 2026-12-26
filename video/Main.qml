@@ -19,7 +19,7 @@ Window {
     // leaving full screen. The black goes on an item instead (declared first: drawn beneath all).
     color: Theme.windowTint
     Rectangle { anchors.fill: parent; color: "black"; visible: full }
-    title: (player.idle ? "" : (player.title || fileName(player.path)) + " — ") + "shade video"
+    title: (player.idle ? "" : (player.title || fileName(player.path)) + " — ") + "Video Player"
 
     readonly property bool full: visibility === Window.FullScreen
     property bool pip: false
@@ -92,6 +92,12 @@ Window {
                    if (r.paths && r.paths.length) win.open(r.paths);
                }, "", 0);
     }
+    function toastShow(m, k) { toast.show(m, k) }
+    // what is said: subtitles from the audio, translated, a moment found (local AI)
+    Speech { id: speech; player: player; app: win }
+    readonly property alias speech: speech
+    Connections { target: player; function onTracksChanged() { if (!speech.tracked) { speech.tracked = true; speech.addTracks() } } }
+
     function addSubtitle() {
         const dir = player.path && !isUrl(player.path) ? player.path.slice(0, player.path.lastIndexOf("/")) : Os.home;
         Os.run(["shade-files", "--choose", "open", "--title", "load subtitles", "--accept", "load",
@@ -128,18 +134,21 @@ Window {
         player.command(["screenshot-to-file", file, "subtitles"]);
         toast.show("frame saved to Pictures/Screenshots", "done");
     }
-    readonly property var speeds: [1, 1.25, 1.5, 2, 0.5, 0.75]
-    function cycleSpeed() {
-        const i = speeds.findIndex(s => Math.abs(s - player.speed) < 0.01);
-        player.speed = speeds[(i + 1) % speeds.length];
-    }
+    function speedText(s) { return (Math.round(s * 100) / 100) + "×" }
 
     // ── subtitle look, kept for every file
     property real subScale: Store.number("video/subScale", 1)
     property bool subBox: Store.flag("video/subBox", true)
+    // the bars beside the picture: the window's own glass in a window, black full screen and in
+    // picture in picture (mpv clears them to `background-color`; the stage's tint shows through)
+    readonly property bool glassBars: !full && !pip
+    function applyBackdrop() {
+        player.set("background", "color");
+        player.set("background-color", glassBars ? "#00000000" : "#FF000000");
+    }
+    onGlassBarsChanged: applyBackdrop()
     function applySubStyle() {
         player.set("sub-scale", subScale);
-        player.set("sub-font", Theme.font);          // the subtitles in the interface's own type
         // a box behind the text; mpv ≥ 0.38 calls it background-box, older ones opaque-box
         if (!player.set("sub-border-style", subBox ? "background-box" : "outline-and-shadow") && subBox)
             player.set("sub-border-style", "opaque-box");
@@ -149,21 +158,28 @@ Window {
 
     // ── the controls show on movement and fade after a moment of playing
     property bool awake: true
-    // a control-bar menu opens above its button, centred on it (Popup's margins keep it in the window)
+    // a control's menu opens just above the controls, one edge lined up with its button's: the
+    // right edge for a button right of the middle, else the left (Popup's margins keep it in the
+    // window). One menu at a time; its button stays lit while it's open.
     function toggleMenu(menu, at) {
-        if (menu.visible) { menu.close(); return }
-        const p = at.mapToItem(menu.parent, at.width / 2, 0)
-        menu.x = p.x - menu.width / 2
-        menu.y = Qt.binding(() => p.y - menu.height - Theme.s2)   // grows upward
+        const was = menu.visible
+        for (const m of [subMenu, audioMenu, speedMenu]) if (m !== menu) m.close()
+        if (was) { menu.close(); return }
+        const p = at.mapToItem(menu.parent, 0, 0)
+        menu.fromRight = p.x + at.width / 2 > menu.parent.width / 2
+        menu.x = menu.fromRight ? p.x + at.width - menu.width : p.x
+        menu.bottom = Qt.binding(() => controls.y - Theme.s1)
+        menu.at = at
+        controls.menuFor = at
         menu.open()
     }
-    readonly property bool menusOpen: subMenu.opened || audioMenu.opened || urlBox.opened
+    readonly property bool menusOpen: subMenu.opened || audioMenu.opened || speedMenu.opened || urlBox.opened
     readonly property bool controlsShown: awake || player.paused || player.idle || menusOpen || controls.hovered
     function wake() { awake = true; sleep.restart() }
     // subtitles step up out of the way while the controls show (mpv counts in 720-line units)
     function liftSubs() {
         if (stage.height < 100) return;
-        const px = controlsShown && !player.idle ? controls.height + Theme.s3 * 2 : Theme.s4;
+        const px = controlsShown && !player.idle ? controls.height + controls.anchors.bottomMargin + Theme.s3 : Theme.s4;
         player.set("sub-margin-y", Math.round(Math.min(400, Math.max(22, px / stage.height * 720))));
     }
     onControlsShownChanged: liftSubs()
@@ -180,7 +196,7 @@ Window {
     }
 
     // ── keys (mpv's own, where it has them)
-    Shortcut { sequences: ["Space", "K"]; onActivated: { player.paused = !player.paused; win.wake() } }
+    Shortcut { sequences: Keymap.play; onActivated: { player.paused = !player.paused; win.wake() } }
     Shortcut { sequence: "Left"; onActivated: { player.seek(-5, true); win.wake() } }
     Shortcut { sequence: "Right"; onActivated: { player.seek(5, true); win.wake() } }
     Shortcut { sequence: "J"; onActivated: { player.seek(-10, true); win.wake() } }
@@ -189,9 +205,9 @@ Window {
     Shortcut { sequence: "Shift+Right"; onActivated: { player.seek(60, true); win.wake() } }
     Shortcut { sequence: "Up"; onActivated: { player.volume = player.volume + 5; win.wake() } }
     Shortcut { sequence: "Down"; onActivated: { player.volume = player.volume - 5; win.wake() } }
-    Shortcut { sequence: "M"; onActivated: player.muted = !player.muted }
-    Shortcut { sequences: ["F", "F11"]; onActivated: win.toggleFull() }
-    Shortcut { sequence: "Escape"; onActivated: { if (win.full) win.toggleFull(); else if (win.pip) win.togglePip() } }
+    Shortcut { sequences: Keymap.mute; onActivated: player.muted = !player.muted }
+    Shortcut { sequences: Keymap.fullScreen; onActivated: win.toggleFull() }
+    Shortcut { sequences: Keymap.back; onActivated: { if (win.full) win.toggleFull(); else if (win.pip) win.togglePip() } }
     Shortcut { sequence: "C"; onActivated: { player.command(["cycle", "sub"]); win.wake() } }
     Shortcut { sequence: "V"; onActivated: player.command(["cycle", "sub-visibility"]) }
     Shortcut { sequence: "A"; onActivated: { player.command(["cycle", "audio"]); win.wake() } }
@@ -209,10 +225,9 @@ Window {
     Shortcut { sequence: "B"; onActivated: player.command(["ab-loop"]) }
     Shortcut { sequence: "S"; onActivated: win.screenshot() }
     Shortcut { sequence: "I"; onActivated: win.togglePip() }
-    Shortcut { sequences: [StandardKey.Open]; onActivated: win.choose() }
-    Shortcut { sequence: "Ctrl+U"; onActivated: urlBox.open() }
-    Shortcut { sequence: "Tab"; onActivated: win.showSide = !win.showSide }
-    Shortcut { sequences: [StandardKey.Quit, "Q"]; onActivated: win.close() }
+    Shortcut { sequences: Keymap.open; onActivated: win.choose() }
+    Shortcut { sequences: Keymap.goTo; onActivated: urlBox.open() }
+    Shortcut { sequences: Keymap.details; onActivated: win.showSide = !win.showSide }
 
     // a button on the picture: dark glass so it reads over any frame
     component Glassy: Rectangle {
@@ -226,7 +241,7 @@ Window {
         Button { id: gb; anchors.fill: parent; compact: true; onClicked: parent.clicked() }
     }
 
-    ScaleKeys { anchors.fill: parent }
+    AppKeys { anchors.fill: parent }
 
     DropArea {
         anchors.fill: parent
@@ -253,10 +268,12 @@ Window {
             anchors.right: side.visible ? side.left : parent.right
             anchors.rightMargin: side.visible ? Theme.s4 : 0
             radius: win.full || win.pip ? 0 : Theme.rounding
-            color: player.idle ? Qt.rgba(0, 0, 0, 0.22) : "black"
+            color: player.idle || win.glassBars ? Qt.rgba(0, 0, 0, 0.22) : "black"
             border.width: win.full || win.pip ? 0 : 1
             border.color: Theme.hair
             clip: true
+            // a menu sits where its button was: when the picture changes size, close it
+            onWidthChanged: { subMenu.close(); audioMenu.close(); speedMenu.close() }
 
             MpvItem {
                 id: player
@@ -264,13 +281,14 @@ Window {
                 Component.onCompleted: {
                     volume = Store.number("video/volume", 100);
                     win.applySubStyle();
+                    win.applyBackdrop();
                     if (startFiles.length) win.open(startFiles);
                 }
                 onVolumeChanged: Store.setValue("video/volume", volume)
-                onEndOfFile: (reason) => { if (reason === "error") toast.show("can't play " + win.fileName(win.queue[win.current]) + (error.length ? ": " + error : ""), "warn") }
+                onEndOfFile: (reason) => { if (reason === "error") toast.show("Could not play " + win.fileName(win.queue[win.current]) + (error.length ? ": " + error : ""), "warn") }
                 onEndedChanged: if (ended && win.autoplay && win.current + 1 < win.queue.length) win.next()
                 onFileLoaded: { win.wake(); win.liftSubs() }
-        onHeightChanged: win.liftSubs()
+                onHeightChanged: win.liftSubs()
             }
 
             // movement shows the controls; a click plays or pauses, a double click goes full screen
@@ -297,7 +315,7 @@ Window {
                 spacing: Theme.s3
                 width: Math.min(parent.width - Theme.s4 * 2, Theme.px(460))
                 Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "film-strip"; weight: "duotone"; size: Theme.px(48); color: Theme.primary }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: "drop a video here"; color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsTitle; font.weight: Theme.wHeavy }
+                Txt { anchors.horizontalCenter: parent.horizontalCenter; text: "drop a video here"; color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsTitle; font.weight: Theme.wHeavy }
                 Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: Theme.s2
@@ -305,7 +323,7 @@ Window {
                     Button { kind: "outline"; icon: "link"; text: "a link…"; onClicked: urlBox.open() }
                 }
                 Item { width: 1; height: Theme.s2; visible: recents.count > 0 }
-                Text { visible: recents.count > 0; text: "RECENT"; color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong; font.letterSpacing: 1 }
+                Txt { visible: recents.count > 0; text: "RECENT"; color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong; font.letterSpacing: 1 }
                 Repeater {
                     id: recents
                     model: Store.list("video/recent").filter(p => Os.exists(p)).slice(0, 6)
@@ -316,7 +334,7 @@ Window {
                         radius: Theme.rControl
                         color: ra.containsMouse ? Theme.hoverBg : Theme.inner
                         Icon { id: ri; x: Theme.s3; anchors.verticalCenter: parent.verticalCenter; name: "play"; weight: "fill"; size: Theme.px(12); color: Theme.primary }
-                        Text {
+                        Txt {
                             anchors.left: ri.right; anchors.leftMargin: Theme.s2; anchors.right: parent.right; anchors.rightMargin: Theme.s3
                             anchors.verticalCenter: parent.verticalCenter
                             text: win.fileName(modelData); elide: Text.ElideMiddle
@@ -355,14 +373,14 @@ Window {
                     x: Theme.s3
                     spacing: Theme.s2
                     Icon { name: "film-strip"; size: Theme.px(14); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
-                    Text {
+                    Txt {
                         width: Math.min(implicitWidth, titleChip.parent.width * 0.4)
                         text: (player.title || win.fileName(player.path)).replace(/\.[a-z0-9]{2,4}$/i, "")
                         elide: Text.ElideRight
                         color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong
                         anchors.verticalCenter: parent.verticalCenter
                     }
-                    Text {
+                    Txt {
                         visible: player.chapter >= 0 && player.chapters.length > 0
                         text: "chapter " + (player.chapter + 1) + (player.chapters[player.chapter] && player.chapters[player.chapter].title ? " · " + player.chapters[player.chapter].title : "")
                         color: Theme.textMuted; font.family: Theme.font; font.pixelSize: Theme.fsSmall
@@ -379,7 +397,7 @@ Window {
                 anchors.right: parent.right; anchors.top: parent.top; anchors.margins: Theme.s3
                 spacing: Theme.px(6)
                 Glassy { icon: "folder-open"; text: "open"; tip: "open videos (Ctrl+O)"; onClicked: win.choose() }
-                Glassy { icon: "link"; tip: "play a link (Ctrl+U)"; onClicked: urlBox.open() }
+                Glassy { icon: "link"; tip: "play a link (Ctrl+L)"; onClicked: urlBox.open() }
                 Glassy { icon: "queue"; text: "queue"; checked: win.showSide; visible: !win.full && win.width >= Theme.px(980); tip: "chapters and up next (Tab)"; onClicked: win.showSide = !win.showSide }
             }
 
@@ -390,21 +408,33 @@ Window {
                 visible: !player.idle
                 opacity: win.controlsShown ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 200 } }
-                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-                anchors.margins: win.pip ? Theme.s2 : Theme.s3
+                // full screen: a compact bar in the middle, not the screen's whole width
+                width: Math.min(parent.width - anchors.bottomMargin * 2, win.full ? Theme.px(1040) : parent.width)
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: win.pip ? Theme.s2 : win.full ? Theme.s4 * 2 : Theme.s3
                 onSubtitles: (at) => win.toggleMenu(subMenu, at)
                 onAudio: (at) => win.toggleMenu(audioMenu, at)
+                onSpeed: (at) => win.toggleMenu(speedMenu, at)
             }
 
             SubMenu {
                 id: subMenu
                 player: player
                 app: win
+                onAboutToHide: if (controls.menuFor === at) controls.menuFor = null
             }
             AudioMenu {
                 id: audioMenu
                 player: player
                 app: win
+                onAboutToHide: if (controls.menuFor === at) controls.menuFor = null
+            }
+            SpeedMenu {
+                id: speedMenu
+                player: player
+                app: win
+                onAboutToHide: if (controls.menuFor === at) controls.menuFor = null
             }
             Toast { id: toast }
         }

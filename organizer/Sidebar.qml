@@ -30,16 +30,16 @@ Item {
             Item {
                 width: parent.width
                 height: Theme.px(26)
-                Text {
+                Txt {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Qt.formatDate(sb.month, "MMMM").toUpperCase()
-                    color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wHeavy; font.letterSpacing: 1
+                    color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wStrong; font.letterSpacing: 1
                 }
                 Row {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Theme.px(2)
-                    Text { anchors.verticalCenter: parent.verticalCenter; rightPadding: Theme.s1; text: sb.month.getFullYear()
+                    Txt { anchors.verticalCenter: parent.verticalCenter; rightPadding: Theme.s1; text: sb.month.getFullYear()
                         color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wStrong }
                     IconButton { compact: true; icon: "caret-left"; implicitHeight: Theme.px(22); onClicked: sb.month = new Date(sb.month.getFullYear(), sb.month.getMonth() - 1, 1) }
                     IconButton { compact: true; icon: "caret-right"; implicitHeight: Theme.px(22); onClicked: sb.month = new Date(sb.month.getFullYear(), sb.month.getMonth() + 1, 1) }
@@ -53,7 +53,7 @@ Item {
                 readonly property date first: { const d = new Date(sb.month); d.setDate(1 - (d.getDay() + 6) % 7); return d }
                 Repeater {
                     model: ["M", "T", "W", "T", "F", "S", "S"]
-                    delegate: Text {
+                    delegate: Txt {
                         required property string modelData
                         width: grid.cell; height: Theme.px(20)
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
@@ -75,7 +75,7 @@ Item {
                         height: Theme.px(26)
                         radius: Theme.px(3)
                         color: isToday ? Theme.primary : inWeek ? Theme.selBg : dm.containsMouse ? Theme.hoverBg : "transparent"
-                        Text {
+                        Txt {
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: -Theme.px(1)
                             text: parent.day.getDate()
@@ -109,11 +109,11 @@ Item {
             Drop {
                 visible: sb.app.accounts.length > 1
                 width: parent.width
-                options: [{ text: "all inboxes", value: "*" }].concat(sb.app.accounts.map(a => ({ text: a.email || a.name, value: a.id })))
-                current: sb.app.acct === "*" ? "all inboxes" : sb.app.acctInfo ? (sb.app.acctInfo.email || sb.app.acctInfo.name) : ""
+                options: [{ text: "All inboxes", value: "*" }].concat(sb.app.accounts.map(a => ({ text: a.email || a.name, value: a.id })))
+                current: sb.app.acct === "*" ? "All inboxes" : sb.app.acctInfo ? (sb.app.acctInfo.email || sb.app.acctInfo.name) : ""
                 onPicked: (i, v) => sb.app.pick(v, "INBOX")
             }
-            Text {
+            Txt {
                 visible: sb.app.mailError.length > 0
                 width: parent.width
                 wrapMode: Text.WordWrap
@@ -133,12 +133,12 @@ Item {
                 Row {
                     x: Theme.s2; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.s2
                     Icon { name: sb.showAll ? "caret-up" : "caret-down"; size: Theme.px(12); color: Theme.textFaint; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: sb.showAll ? "fewer folders" : "all folders"; color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsSmall }
+                    Txt { text: sb.showAll ? "Fewer folders" : "All folders"; font.weight: Theme.wStrong; color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsSmall }
                 }
                 MouseArea { id: mf; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sb.showAll = !sb.showAll }
             }
             // the mail coming down to this computer, the first time
-            Text {
+            Txt {
                 readonly property var m: sb.app.mirror[sb.app.acct === "*" ? (sb.app.accounts[0] || {}).id : sb.app.acct] || null
                 visible: !!m && m.total > 0 && m.done < m.total
                 x: Theme.s2
@@ -175,11 +175,11 @@ Item {
                         border.width: Theme.px(2); border.color: modelData.color
                         Icon { anchors.centerIn: parent; visible: parent.parent.on; name: "check"; size: Theme.px(10); color: Theme.base }
                     }
-                    Text {
+                    Txt {
                         anchors.left: box.right; anchors.leftMargin: Theme.s2; anchors.right: parent.right; anchors.rightMargin: Theme.s2
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.name; elide: Text.ElideRight
-                        color: parent.on ? Theme.textPrimary : Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong
+                        color: parent.on ? Theme.textPrimary : Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: Theme.wBody
                     }
                     MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sb.cal.toggle(modelData.id) }
                 }
@@ -203,9 +203,9 @@ Item {
                     width: col.width; height: Theme.px(30); radius: Theme.rControl
                     color: on ? Theme.selBg : lm.containsMouse ? Theme.hoverBg : "transparent"
                     Icon { id: li; x: Theme.s2; anchors.verticalCenter: parent.verticalCenter; name: "list-bullets"; size: Theme.px(14); color: modelData.c.color }
-                    Text { anchors.left: li.right; anchors.leftMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.c.name; color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong }
-                    Text { anchors.right: parent.right; anchors.rightMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter
+                    Txt { anchors.left: li.right; anchors.leftMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.c.name; color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: parent.on ? Theme.wStrong : Theme.wBody }
+                    Txt { anchors.right: parent.right; anchors.rightMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter
                         text: modelData.open + " open"; color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption }
                     MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: sb.app.taskList = parent.on ? "" : modelData.c.name }
@@ -226,18 +226,18 @@ Item {
         radius: Theme.rControl
         color: on ? Theme.selBg : fm.containsMouse ? Theme.hoverBg : "transparent"
         Icon { id: fi; x: Theme.s2; anchors.verticalCenter: parent.verticalCenter; name: sb.roleIcons[fr.info.role] || "folder-simple"; size: Theme.px(15); color: fr.on ? Theme.primary : Theme.textMuted }
-        Text {
+        Txt {
             anchors.left: fi.right; anchors.leftMargin: Theme.s2; anchors.right: cnt.left; anchors.rightMargin: Theme.s2
             anchors.verticalCenter: parent.verticalCenter
-            text: fr.info.role ? fr.info.role === "all" ? "all mail" : fr.info.role : fr.info.name
+            text: fr.info.role ? fr.info.role === "all" ? "All mail" : Theme.cap(fr.info.role) : fr.info.name
             elide: Text.ElideRight
-            color: fr.on ? Theme.textPrimary : Theme.textBody; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: fr.on ? Theme.wHeavy : Theme.wStrong
+            color: fr.on ? Theme.textPrimary : Theme.textBody; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: fr.on ? Theme.wStrong : Theme.wBody
         }
-        Text {
+        Txt {
             id: cnt
             anchors.right: parent.right; anchors.rightMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter
             text: fr.count > 0 ? fr.count : ""
-            color: fr.on ? Theme.primary : Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: fr.on ? Theme.wHeavy : Theme.wBody
+            color: fr.on ? Theme.primary : Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: fr.on ? Theme.wStrong : Theme.wBody
         }
         MouseArea {
             id: fm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

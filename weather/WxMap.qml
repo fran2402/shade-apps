@@ -170,7 +170,7 @@ Rectangle {
             anchors.centerIn: parent
             spacing: Theme.px(5)
             Icon { visible: wm.hover && wm.hover.dir !== null && wm.hover.dir !== undefined; name: "navigation-arrow"; size: Theme.px(12); color: "#333"; rotation: wm.hover && wm.hover.dir !== null ? wm.hover.dir - 135 + 180 : 0; anchors.verticalCenter: parent.verticalCenter }
-            Txt { text: wm.hover ? wm.fmt(wm.hover.v) + (wm.hover.dir !== null && wm.hover.dir !== undefined ? " from " + Sky.compass(wm.hover.dir) : "") : ""; color: "#222"; font.weight: Theme.wHeavy; font.pixelSize: Theme.fsSmall; anchors.verticalCenter: parent.verticalCenter }
+            Txt { text: wm.hover ? wm.fmt(wm.hover.v) + (wm.hover.dir !== null && wm.hover.dir !== undefined ? " from " + Sky.compass(wm.hover.dir) : "") : ""; color: "#222"; font.weight: Theme.wStrong; font.pixelSize: Theme.fsSmall; anchors.verticalCenter: parent.verticalCenter }
         }
     }
 
@@ -248,7 +248,7 @@ Rectangle {
             width: Theme.px(wm.compact ? 92 : 112)
             Txt {
                 text: wm.error.length ? wm.error : wm.times[wm.index] ? (wm.cur.kind === "model" ? Qt.formatDateTime(new Date(wm.times[wm.index]), "ddd HH:mm") : Qt.formatTime(new Date(wm.times[wm.index]), "HH:mm")) : wm.loading ? "loading…" : "…"
-                color: wm.error.length ? Theme.orange : Theme.textPrimary; font.weight: Theme.wHeavy; font.pixelSize: Theme.fsSmall
+                color: wm.error.length ? Theme.orange : Theme.textPrimary; font.weight: Theme.wStrong; font.pixelSize: Theme.fsSmall
             }
             Txt {
                 text: {

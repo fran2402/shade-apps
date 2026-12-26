@@ -24,7 +24,7 @@ Item {
             IconButton { compact: true; icon: "caret-left"; tip: "back a " + cv.mode + " (←)"; onClicked: cv.app.calStep(-1) }
             IconButton { compact: true; icon: "caret-right"; tip: "on a " + cv.mode + " (→)"; onClicked: cv.app.calStep(1) }
             Button { compact: true; text: "today"; tip: "T"; onClicked: cv.app.showDay(new Date()) }
-            Text {
+            Txt {
                 anchors.verticalCenter: parent.verticalCenter
                 leftPadding: Theme.s2
                 text: cv.app.calTitle()

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Encoder
+GenericName=Media Encoder
+Comment=Convert videos to other formats, one after the other
+Exec=shade-encode %F
+Icon=shade-encode
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;
+StartupWMClass=shade-encode

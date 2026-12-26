@@ -13,7 +13,7 @@ qt_add_qml_module(shade-organizer
     VERSION 1.0
     RESOURCE_PREFIX /
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/ShadeOrganizer
-    QML_FILES Main.qml Calendar.qml Sidebar.qml MailList.qml Reader.qml Days.qml Month.qml Year.qml CalView.qml Agenda.qml Compose.qml EventEdit.qml Avatar.qml MailView.qml Attachments.qml avatars.js attach.js
+    QML_FILES Main.qml Calendar.qml Sidebar.qml MailList.qml Reader.qml Days.qml Month.qml Year.qml CalView.qml Agenda.qml Composer.qml MailAi.qml EventEdit.qml Avatar.qml MailView.qml Attachments.qml avatars.js attach.js
 )
 
 target_link_libraries(shade-organizer PRIVATE Qt6::DBus Qt6::WebEngineQuick Qt6::Quick Qt6::QuickControls2 shadeui shadeuiplugin)
@@ -21,3 +21,5 @@ target_link_libraries(shade-organizer PRIVATE Qt6::DBus Qt6::WebEngineQuick Qt6:
 install(TARGETS shade-organizer RUNTIME DESTINATION bin)
 install(PROGRAMS organizer-mail.py DESTINATION ${CMAKE_INSTALL_DATADIR}/shade-organizer)
 install(FILES shade-organizer.desktop DESTINATION share/applications)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../icons/icon.cmake)
+shade_icon(shade-organizer)

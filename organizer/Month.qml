@@ -28,7 +28,7 @@ Item {
         height: Theme.px(26)
         Repeater {
             model: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
-            delegate: Text {
+            delegate: Txt {
                 required property string modelData
                 width: mo.cellW; height: headRow.height
                 leftPadding: Theme.s2; verticalAlignment: Text.AlignVCenter
@@ -69,7 +69,7 @@ Item {
                     x: Theme.px(4); y: Theme.px(4)
                     width: Math.max(Theme.px(24), dn.implicitWidth + Theme.px(10)); height: Theme.px(22); radius: height / 2
                     color: cell.isToday ? Theme.primary : "transparent"
-                    Text {
+                    Txt {
                         id: dn
                         anchors.centerIn: parent
                         text: cell.day.getDate() === 1 ? Qt.formatDate(cell.day, "d MMM") : cell.day.getDate()
@@ -90,7 +90,7 @@ Item {
                             opacity: cell.inMonth ? 1 : 0.55
                             Rectangle { visible: !modelData.allDay; x: Theme.px(4); anchors.verticalCenter: parent.verticalCenter
                                 width: Theme.px(6); height: width; radius: width / 2; color: modelData.color }
-                            Text {
+                            Txt {
                                 x: modelData.allDay ? Theme.px(5) : Theme.px(14)
                                 width: parent.width - x - Theme.px(3)
                                 anchors.verticalCenter: parent.verticalCenter
@@ -101,7 +101,7 @@ Item {
                             MouseArea { id: em; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mo.openEvent(modelData) }
                         }
                     }
-                    Text {
+                    Txt {
                         visible: cell.evs.length > cell.shownN
                         leftPadding: Theme.px(4)
                         text: "+" + (cell.evs.length - cell.shownN) + " more"

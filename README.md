@@ -5,33 +5,45 @@ that follow the wallpaper (the same `wallcolors.py` the bar runs), Maple Mono (S
 
 | app | what it is |
 |---|---|
-| `shade-pdf` | PDF / EPUB / XPS / CBZ viewer on MuPDF: thumbnails, outline, search, highlights and notes saved into the PDF |
-| `shade-edit` | markdown editor, formatted as you type, saved as plain GitHub-flavoured markdown |
-| `shade-files` | file manager: list or thumbnail grid, big previews, git status, tags, phones and cloud mounts, search through names and contents |
+| `shade-pdf` | PDF / EPUB / XPS / CBZ viewer and PDF editor on MuPDF: tabs, search, annotations, forms, signature, page organizing, text recognition |
+| `shade-edit` | the plain text editor: one window per file, saved exactly as it was read; markdown has a preview |
+| `shade-files` | file manager: list or thumbnail grid, big previews, git status, tags, tabs and split view, undo, batch rename, drives, servers, phones, search with filters |
 | `shade-settings` | settings for the whole desktop: Hyprland, the shell, network, sound, phone, power, apps, storage, updates |
 | `shade-video` | video player on libmpv: subtitles (tracks, files, size, box, timing), chapters on the time line, a queue, A–B loop, picture in picture |
-| `shade-photos` | a folder of pictures with a strip; edit: crop and turn, seven adjustments, looks; saving keeps the original |
+| `shade-photos` | a folder of pictures with a strip, a slideshow, the camera's details; edit opens the picture in `shade-develop` |
 | `shade-organizer` | mail (Herald's IMAP accounts), the calendar and tasks (chroncal) on one page |
 | `shade-weather` | the forecast in detail (now, the next hours, 16 days, sun, moon, air, pollen, five models side by side) and a weather map: radar, satellite and twelve model layers over time |
-| `shade-maps` | vector maps of OpenStreetMap, always light: search, places with photos and hours, directions with stops, lists, layers, 3D, measuring |
+| `shade-print` | printers: adding them, what they do, how each prints; and the print dialog of every app |
+| `shade-write`, `shade-sheets`, `shade-slides` | documents, spreadsheets, presentations (.docx, .xlsx, .pptx and more) in one window layout; built apart: `office/install.sh` |
+| `shade-studio` | photos and drawings on the same layers: painting, retouching, adjustments, pen, shapes and text (.pcraft, .psd, .svg and more); built apart: `studio/install.sh` |
+| `shade-film` | films: cutting, titles, captions, color, sound, mixing and export (.fcproj, and timelines of other editors); built apart: `film/install.sh` |
+| `shade-audio` | sound: recording, waveform and spectral editing, restoration, effects, multitrack mixing, loudness and export (.scraft and audio files); built apart: `audio/install.sh` |
+| `shade-encode` | converting videos: a queue with presets, over HandBrake and ffmpeg (`handbrake-cli`); built apart: `encode/install.sh` |
 
 All are C++ with Qt Quick: no interpreter, pages render on worker threads.
+
+The design brief is `~/.config/quickshell/shade/DESIGN.md`. All text in the apps follows its "Names and wording": the standard
+professional term ("Default settings"), never a description ("How it prints").
 
 ## Build and install
 
 ```sh
 sudo pacman -S --needed cmake qt6-base qt6-declarative libmupdf
 sudo pacman -S --needed ripgrep libarchive git ffmpeg    # shade-files: content search, zip / extract, git, video frames
+sudo pacman -S --needed 7zip udisks2 gvfs           # shade-files: encrypted archives, mounting drives, servers (SMB: gvfs-smb)
+sudo pacman -S --needed tesseract tesseract-data-eng   # shade-pdf: text recognition (other languages: tesseract-data-…)
 sudo pacman -S --needed pacman-contrib brightnessctl power-profiles-daemon bluez-utils   # shade-settings (optional: hyprsunset kdeconnect fprintd wluma)
 sudo pacman -S --needed mpv ffmpeg                       # shade-video: libmpv; ffmpeg for the frames on the time line
-sudo pacman -S --needed perl-image-exiftool              # shade-photos: the camera's details, kept when saving (optional)
+sudo pacman -S --needed perl-image-exiftool              # shade-photos: the camera's details (optional)
 sudo pacman -S --needed python-yaml                      # shade-organizer: reads Herald's accounts (the calendar uses chroncal, as the shell does)
-sudo pacman -S --needed qt6-webengine qt6-positioning    # shade-weather, shade-maps: the map (MapLibre GL in Chromium), locating (optional: kdeconnect, to send a place to the phone)
+sudo pacman -S --needed qt6-webengine qt6-positioning    # shade-weather: the map (MapLibre GL in Chromium), locating
+sudo pacman -S --needed libcups                          # shade-print (the app installs CUPS itself: Set up printing)
 ./install.sh                    # → ~/.local/bin/shade-* + .desktop files
+./install.sh --all              # and Writer, Sheets, Slides, Studio, Video Editor, Audio, Encoder, Develop (Rust; the first build takes long)
 ```
 
 or by hand: `cmake -S . -B build && cmake --build build -j` and run `build/pdf/shade-pdf file.pdf`,
-`build/editor/shade-edit note.md`, `build/files/shade-files ~/folder`.
+`build/editor/shade-edit note.md`, `build/files/shade-files-window ~/folder`.
 
 ## Hyprland
 
@@ -46,23 +58,50 @@ the 5 px rounding, as for every window.
 common/        QML module "Shade": Theme (tokens), Palette (wallpaper colours), Store (settings),
                Icon (Phosphor bold / fill / duotone), Button, IconButton, Seg, Field, Section,
                Header, Divider, Popup, Tip, Scroll
-pdf/           PdfDocument (MuPDF), PageProvider (threaded page images), Main / PageView / Sidebar
-editor/        DocumentHandler (formatting, shortcuts), markdownwriter (QTextDocument → markdown),
-               Main / Files / BlockMenu
+pdf/           PdfDocument (MuPDF; pdfpages.cpp whole pages, pdfforms.cpp fields), PageProvider (threaded page images), Main / PageView / Sidebar
+editor/        TextFile (reading, saving exactly, drafts, the file on disk, find), Live (markdown drawn as it
+               is written, and the format commands), Preview (markdown → QTextDocument,
+               read-only), Main / Panel / Notice / Assist
 files/         FolderModel (listing, sorting, selection, git status, search), FileOps (copy / move
                queue, trash, archives, places, drives, KDE Connect, tags), ThumbProvider (MuPDF
                first pages, pictures), Main / Places / FileView / Preview / Crumbs / Menu
 video/         MpvItem (libmpv drawn into the scene with OpenGL), Frames (ffmpeg stills, ffprobe facts),
-               Main / Controls / Seek / SubMenu / AudioMenu / Side
-photos/        Editor (the adjustments on a worker thread, image://shadeedit), Main / Viewer /
-               CropCanvas / EditPanel / Details / Strip / ShareMenu
+               Main / Controls / Seek / SubMenu / AudioMenu / SpeedMenu / Side
+print/         Cups (printers, jobs, adding), Pages (MuPDF: preview, writing the sheets), layout (what goes where), service (the print portal, the queue),
+               Main / Dialog / Sheets / Choices / PrinterPage / AddPage / AppsPage, setup.py, queue/ (a CUPS backend)
+photos/        Pictures (copy, size), Main / Viewer / Details / Tags / Strip / ShareMenu
 organizer/     organizer-mail.py (IMAP / SMTP, JSON lines over stdin / stdout), Mail (that helper as a
                QML singleton), Calendar (chroncal's CLI), Main / Sidebar / MailList / Reader / Week /
-               Agenda / Compose / EventEdit
+               Agenda / Composer / EventEdit
 settings/      Sys (commands, files, D-Bus, drives, .desktop files), Hypr (hyprctl + its own config
                file), Cfg (the shared settings.json), Updates; one P<Page>.qml per page, built from
                SRow / Toggle / Slide / Drop / Group / Well / Kv / Keys / Chip / Meter / Note
 ```
+
+Keys: the same action has the same keys in every app. They are all in `common/qml/Keymap.qml`, and an
+app binds them by name (`Shortcut { sequences: Keymap.find; … }`), never by writing the keys out.
+`tools/check-keys.py` holds the apps to it: both `install.sh` run it first and stop when an app strays.
+The rules for a new app or a new key are in the shell's `DESIGN.md`, Shortcuts.
+
+| key | in every app that has it |
+|---|---|
+| Ctrl+Q · Ctrl+Alt+= / - / 0 | quit · interface larger / smaller / 100 % (all apps) |
+| Ctrl+O · Ctrl+S · Ctrl+Shift+S · Ctrl+N · Ctrl+E · Ctrl+P | open · save · save a copy / as · new · export · print |
+| Ctrl+Z · Ctrl+Shift+Z / Ctrl+Y | undo · redo |
+| Ctrl+X · Ctrl+C · Ctrl+V · Ctrl+A | cut · copy · paste · select all |
+| Delete · Shift+Delete · F2 | to the trash, or take out what is chosen · delete for good · rename |
+| Ctrl+F · F3 / Shift+F3 | find / search · the next / previous match |
+| Ctrl+L | type where to: a path, a place, a link |
+| F5 / Ctrl+R | reload |
+| Ctrl+I · Ctrl+B | the panel on the right (details, tools) · on the left |
+| Ctrl+D | pin a folder / save a place |
+| Ctrl+1 … · Ctrl+Tab / Ctrl+PgDn · Ctrl+Shift+Tab / Ctrl+PgUp | a view or page · the next · the previous |
+| Ctrl+= / - / 0 · Ctrl+9 | zoom the content in / out / fit · fit the page |
+| F / F11 · Esc | full screen · back out (search, panel, full screen, selection) |
+| → / PgDn / Space · ← / PgUp / Shift+Space · Home / End | pictures: next · previous · first / last |
+| Z · E · Ctrl+[ / Ctrl+] | pictures: actual pixels · edit · turn left / right |
+| Space / K · M | sound and video: play or pause · mute |
+| Ctrl+B / I / U, Ctrl+Shift+X, Ctrl+E, Ctrl+K, Ctrl+0 … 3 | only where text is written: formatting, before the panels and the zoom |
 
 Colours: `Palette` reads `~/.config/quickshell/wall/config.json`, runs
 `~/.config/quickshell/shade/scripts/wallcolors.py` (or `$SHADE_DIR/scripts/…`) and caches the
@@ -73,48 +112,71 @@ follows every wallpaper change.
 
 | key | |
 |---|---|
-| Ctrl+O · drop a file | open |
-| Ctrl+F, Enter / F3, Shift+F3 | find, next, previous |
-| V · H · N | select text · highlighter · note |
-| 1 – 5 | highlighter colour |
-| drag | select (Ctrl+C copies) or highlight, depending on the tool |
-| Ctrl+S | write highlights and notes into the file (incremental save when the PDF allows it) |
-| Ctrl+Z · Ctrl+Shift+Z / Ctrl+Y | undo · redo highlights and notes (added, edited, deleted) |
+| Ctrl+O · drop files | open, each in a tab |
+| Ctrl+T · Ctrl+W · Ctrl+Tab | new tab · close · next |
+| Ctrl+F, Enter / F3, Shift+F3 | find (match case, whole words, list of results), next, previous |
+| Ctrl+L · Alt+← / Alt+→ | go to a page (its label or number) · back / forward after a link or jump |
+| V · G · M | select · hand · copy an area as an image |
+| H U S · N T | highlight, underline, strikethrough · note, text box |
+| P R O L A · E · I | pen, rectangle, ellipse, line, arrow (Shift: square, 45°) · eraser · signature |
+| 1 – 5 | annotation color |
+| drag · double / triple click · Shift+click | select over any number of pages · word / paragraph · extend |
+| Ctrl+S · Ctrl+Shift+S · Ctrl+E | save (incrementally when the PDF allows it) · save as · export annotations as text |
+| Ctrl+Z · Ctrl+Shift+Z / Ctrl+Y | undo · redo any change: annotations, fields, pages, properties |
+| Ctrl+Shift+O | organize pages: move, rotate, delete, extract, insert |
+| Ctrl+D | bookmark this page (kept by the app, not in the file) |
 | Ctrl+wheel, Ctrl± · Ctrl+0 · Ctrl+9 | zoom · fit width · fit page |
-| J / K, Space, PgUp/PgDn, Home/End | scroll |
-| Ctrl+B · Ctrl+Shift+B | thumbnails · outline & notes |
-| click a note on the page | read it, edit it, change its colour or delete it (Ctrl+Enter saves) |
+| Ctrl+[ / Ctrl+] · F5 · F / F11 | rotate the view · presentation · full screen |
+| J / K, Space, PgUp/PgDn, Home/End, middle-button drag | scroll |
+| Ctrl+B · Ctrl+I | thumbnails · outline, annotations, bookmarks, results, document |
+| Ctrl+Shift+D | dark pages (inverted grey) |
+| click an annotation · drag it | read, edit, recolor or delete it (Ctrl+Enter saves) · move a drawing, note or text box |
+
+Form fields are filled in on the page (Tab: the next one). The signature is a drawing or an image, kept in the app's
+settings; it is not a certified digital signature. Text recognition (Document panel, Tesseract) adds invisible text to
+pages that have none. After pages were moved, deleted or inserted, saving writes the whole file again, without
+what was deleted; the file on disk changes only on save. A protected document keeps its password.
+The engine's test: `pdf/tests/document_test.cpp`.
 
 Each file reopens at the page and zoom it was left at. Links inside the document jump; web links
-open in the browser. Closing with unsaved annotations asks first. When another program rewrites
+open in the browser. Closing with unsaved changes asks first. When another program rewrites
 the file (a LaTeX run), the viewer reloads it in place, keeping the zoom and the spot on the page;
-with unsaved annotations it asks first.
+with unsaved changes it asks first.
 
 ## shade-edit
 
-Type markdown and it turns into formatting: `# ` heading, `- ` list, `1. ` numbered,
-`[ ] ` task, `> ` quote, ` ```lang ` + Enter code block. `/` on an empty line opens the block
-menu. Enter on an empty item ends a list / quote / code block; Backspace at the start of a block
-turns it back into a paragraph.
+Text Editor: a notepad. A file holds the characters you typed and nothing else; formatted documents belong
+in shade-write. One window is one file: the text, and one panel at the left with everything about it (save
+and open, format, find and replace, the line to go to, words and characters, text size, word wrap, line endings,
+encoding, rewriting with local AI, unsaved and recent files). Folded, the panel is a rail of icons; in a
+narrow window it opens over the text.
+
+Markdown (`.md`, a new text, or any file with Markdown switched on in the panel) is drawn as it is written:
+headings large, **bold** bold, and the marks hidden except on the line the cursor is on. The panel's Format
+puts marks in and takes them out: body and headings, bold, italic, strikethrough, code, link, lists, checklist,
+quote, code block. Enter goes on with a list, Tab moves an item in, a click ticks a box, Ctrl+click follows
+a link. Files over 10,000 lines are shown plain; switching Markdown on in a file of thousands of lines takes seconds.
 
 | key | |
 |---|---|
-| Ctrl+B / I / U, Ctrl+Shift+X, Ctrl+E, Ctrl+K | bold, italic, underline, strikethrough, code, link |
-| Ctrl+0 – 3 | paragraph, heading 1 – 3 |
-| Ctrl+Shift+8 / 7 / 9 | bullets, numbers, tasks |
-| Ctrl+Enter, or click the box | tick a task |
-| Ctrl+click | follow a link (`.md` links open in the editor) |
-| Ctrl+Shift+M | markdown source |
-| Ctrl+\\ | focus mode (hide the side panels) |
-| Ctrl+N / O / S / Shift+S | new, open, save, save as |
+| Ctrl+N / O / S / Shift+S | new window, open, save, save as |
+| Ctrl+F · Ctrl+H · F3 / Shift+F3 | find · replace · next / previous |
+| Ctrl+L | go to line |
+| Alt+Z | word wrap |
+| Ctrl+= / - / 0, Ctrl+wheel | text size |
+| Ctrl+Shift+M | a `.md` file as it reads (headings, tables, pictures, `$math$`), read-only |
+| F5 | reload from disk |
+| F9 | the panel, or its rail |
+| Ctrl+B · Ctrl+I · Ctrl+Shift+X · Ctrl+E · Ctrl+K | bold · italic · strikethrough · code · link (Markdown) |
+| Ctrl+1 / 2 / 3 | heading; again: body (Markdown) |
 
-Notes with a file save themselves a moment after you stop typing (only after an edit; opening a
-file never rewrites it). Saving goes through a temporary file, so a crash never leaves half a note.
+Files keep their encoding (UTF-8 with or without a byte order mark, UTF-16, Latin-1), line endings, last
+line, permissions and links. Saving is by hand and goes through a temporary file. A file that mixes line
+endings says so before it is saved. Written by another program, an unchanged file follows; with changes
+here it asks which to keep. Files with NUL bytes and files over 32 MB aren't opened; several megabytes open slowly.
 
-Known limits: math (`$…$`), footnotes and raw HTML aren't rendered, and may come back escaped
-or dropped when a note containing them is edited and saved; the first save of a file also
-normalises its markdown (list markers, table separators, escapes). Keep a copy (or git) of
-notes that use those until they're supported.
+Unsaved text is kept as you type in `~/.local/state/shade/shade-edit/drafts`: an untitled window comes back the next
+time the editor starts (others wait in the panel under Unsaved), a file's unsaved changes when it is opened after a crash.
 
 ## shade-files
 
@@ -130,11 +192,18 @@ notes that use those until they're supported.
 | Ctrl+C · Ctrl+X · Ctrl+V | copy · cut · paste files (the clipboard works with other file managers) |
 | drag onto a folder, a place, the trash, another window or another app | move (Ctrl: copy); the drag carries a card with the first item and how many |
 | F2 · Ctrl+Shift+N | rename · new folder |
-| Ctrl+P | pin the selected folder (else this one) to places; again: unpin |
+| Ctrl+D | pin the selected folder (else this one) to places; again: unpin |
 | Delete · Shift+Delete | to the trash · delete for good (asks) |
+| Ctrl+Z · Ctrl+Shift+Z | undo · redo copy, move, rename, trash, permissions … |
+| Ctrl+T · Ctrl+W · Ctrl+Tab · middle click | new tab · close · next · a folder in a new tab |
+| Ctrl+\\ · F6 | split view · the other side |
+| Space · Ctrl+Space | Quick Look · select or unselect the current item |
+| Ctrl+Shift+I · Ctrl+Shift+P · drag over empty space | invert the selection · select by pattern · select by rectangle |
+| Ctrl+Shift+D · Alt+Enter | duplicate · properties (permissions, checksum, default application) |
+| Ctrl+= / − / 0 | thumbnail size |
 | Ctrl+1 · Ctrl+2 · Ctrl+H · Ctrl+I | list · grid · dotfiles · details panel |
 | Ctrl+Alt+T | a terminal here (`$TERMINAL`, else kitty) |
-| F5 | reread the folder, drives and phones |
+| F5 / Ctrl+R | reread the folder, drives and phones |
 
 There is no right-click menu: what a file allows is in the details panel on the right, and with
 nothing selected the panel holds the folder's own actions (new folder, new file, paste, terminal,
@@ -155,17 +224,31 @@ it, and the path bar calls it by the phone's name. Drives are reread every 15 s 
 so a network mount that hangs doesn't freeze the window.
 
 Copies and moves run one after another on a worker thread, with progress, time left and a stop
-button in the corner; a name that is taken gets ` (2)`. Tags (the tag button) live in
+button in the corner. A name that is taken asks: replace (the old one goes to the trash), keep both, skip, merge for
+folders. A move to another drive deletes the original only after everything was copied (`files/tests/transfer_test.cpp`),
+and nothing starts without enough free space. Several items are renamed in one step (F2). Servers (SFTP, SMB, FTP,
+WebDAV) are connected from Devices. Tags (the tag button) live in
 `~/.config/shade/shade-files.conf`, follow files you rename or move here, and a tag with no files
 left goes away. Git status shows for each file and folder inside a repository, with the branch in
-the path bar. The folder, view, sort and window size are kept.
+the path bar. The folder, view and window size are kept.
+
+**Order.** The sort button beside list / grid (or a click on a column's head): by name, modified,
+created, size, kind or git status, either way round, folders first or among the files. It is just for this folder,
+which keeps it (also when renamed here); untick "just for this folder" and it is the order of every
+folder that has none of its own. Search results and tags can be sorted too, but don't keep it.
+
+**From a terminal.** `shade-files` opens the folder the terminal is in, `shade-files ..` or
+`shade-files some/folder` that one, and `shade-files notes.txt` its folder with the file selected.
 
 Files dragged in from other apps land in the folder under the pointer (or the open folder,
 outlined while you hover, with "move into" / "copy into" its name).
 
 **As the system's file manager.** `install.sh` also installs `shade-files --service`, started by
-D-Bus when an app asks for it:
+D-Bus when an app asks for it, and then there for the session:
 
+- `shade-files [folder]` itself: a small launcher that asks the service for a window. The service
+  keeps the next one built but not shown (`shade-files-window --spare`, about 180 MB), so it opens
+  at once; each window is still its own process. Without the service the window starts by itself.
 - `org.freedesktop.FileManager1`: apps' "show in folder" opens shade-files with the file selected.
 - the file chooser portal (`shade.portal`): apps' open / save / choose-folder dialogs become a
   shade-files window (app id `shade-files-chooser`, floated by a Hyprland window rule) with a bar
@@ -191,8 +274,8 @@ keep their own dialog.
 ## shade-settings
 
 `shade-settings [page]` (page: appearance, lock, notify, accounts, display, workspaces, keyboard,
-mouse, network, sound, phone, power, apps, storage, updates, about). Ctrl+F or `/` searches every
-setting, Ctrl+PgUp / PgDn walks the pages.
+mouse, network, sound, phone, power, apps, storage, updates, about). Ctrl+1 … 8 opens a page,
+Ctrl+Tab / Ctrl+PgDn and Ctrl+Shift+Tab / Ctrl+PgUp walk them, Ctrl+Z undoes.
 
 Where each setting goes:
 
@@ -230,21 +313,21 @@ the controls' way. Hovering the time line shows a frame from there (ffmpeg, cach
 Keys: Space / K play · ← → 5 s · J L 10 s · Shift+← → 1 min · ↑ ↓ volume · M mute · F full screen ·
 I picture in picture (a small pinned window, through hyprctl) · C / V cycle / hide subtitles ·
 A audio · [ ] speed · , . frame by frame · PgUp PgDn chapters · N P next / previous · B A–B loop ·
-S save the frame (Pictures/Screenshots) · Tab the side panel · Ctrl+O open · Ctrl+U a link.
+S save the frame (Pictures/Screenshots) · Ctrl+I the side panel · Ctrl+O open · Ctrl+L a link.
 
 ## shade-photos
 
 `shade-photos [picture or folder]`: the picture large, its folder in the strip. Scroll to zoom
-where the pointer is, double click for actual pixels, ← → (or swipe) for the next one, F5 for a
-slideshow, Del to the trash. Details shows the camera's data with exiftool: when, camera and lens,
+where the pointer is, double click for actual pixels, ← → (or swipe) for the next one, S for a
+slideshow, Del to the trash, Ctrl+I the details panel, + - / Ctrl+= - 0 zoom, Z actual pixels,
+F5 rereads the folder. Details shows the camera's data with exiftool: when, camera and lens,
 exposure, the place (opens the map).
 
-E (or the edit switch) edits: crop (free, the picture's shape, 1:1, 4:5, 3:2, 16:9; drag the
-corners or the middle), turn and flip, exposure / contrast / highlights / shadows / saturation /
-warmth / vignette (double click one: back to 0), auto, six looks. Ctrl+Z / Ctrl+Shift+Z undo and
-redo. Save writes over the photo after keeping the original in `~/.local/share/shade-photos/originals`
-(Details → "bring back the original"); save copy writes `…-edited.jpg` next to it. The camera's
-data comes along when exiftool is installed. Share: to a phone over KDE Connect, the clipboard,
+E (or the edit button) opens the picture in [shade-develop](develop/README.md) (`develop/install.sh`), where
+cropping, turning and adjusting happen. Its edits stay there and the file is never changed; "save copy" there puts
+`…-developed` next to the photo, and it shows here when you come back. GIF, BMP and SVG can't be edited.
+
+Share: to a phone over KDE Connect, the clipboard,
 the shell's wallpaper, its folder, GIMP / Krita / darktable when installed.
 
 ## shade-organizer
@@ -258,13 +341,20 @@ host on 587), so there is nothing to set up. `organizer-mail.py` (installed in
 - Folders by role (inbox, starred, drafts, sent, archive, junk, trash) and the rest folded; with
   more than one account, "all inboxes". Chips: unread, starred, has an invitation. Search goes to
   the server (Gmail's own search for Gmail).
-- Reading: formatted or plain, pictures from the web held back until allowed per sender, open in
+- Conversations, as Gmail groups them (its thread id; elsewhere the subject without Re:/Fwd:): one
+  row each, with who's in it and how many messages; open, the newest and unread messages show in
+  full, the others a line each, a long middle folded into "n earlier messages". Archive, trash,
+  junk and unread act on the whole conversation.
+- Reading: formatted or plain (HTML that's only text takes the theme; a laid-out page keeps its
+  white page), pictures from the web held back until allowed per sender, open in
   the browser, attachments open or save to Downloads, unsubscribe. An invitation (.ics) shows as a
   card: "add to calendar" imports it into chroncal. "Make it a task" adds one that remembers the mail.
-- Writing: addresses you've written to are suggested; `**bold**`, `_italic_`, `[links](…)`,
+- Writing happens in the reading pane, never a window over it: a new message takes the pane (to,
+  cc, bcc, subject); a reply is the field under the conversation (reply · all · forward, the quoted
+  text added unseen, ••• to edit it). Addresses you've written to are suggested; `**bold**`, `_italic_`, `[links](…)`,
   `- lists` and `> quotes` are sent as formatting too; attach; send later (kept in
   `~/.local/share/shade-organizer/outbox.json`, sent while the organizer runs); closed unsent: a draft.
-  Reply, reply all, forward (with the attachments), a quick reply under the message.
+  Forwarding brings the attachments.
 - Calendar and tasks through chroncal's CLI, so its CalDAV sync takes them to the server (the
   sync button runs `chroncal sync run`). Week view: click an hour for a new event, an event to
   change or delete it (a repeating one: this time or every time). Tasks: "fri", "18 dec",
@@ -272,8 +362,8 @@ host on 587), so there is nothing to set up. `organizer-mail.py` (installed in
 - `shade-organizer mailto:…` opens a message to write (the .desktop file takes mailto: links).
 
 Keys: Ctrl+N write · R / Shift+R reply / all · F forward · E archive · Del trash · S star ·
-U unread · J K next / previous · Ctrl+1 / Ctrl+2 inbox / week · ← → T weeks · Ctrl+T a task ·
-Ctrl+Shift+E an event · / search · F5 refresh.
+U unread · J K next / previous · Ctrl+1 / Ctrl+2 (Ctrl+Tab) inbox / week · ← → T weeks · Ctrl+T a task ·
+Ctrl+Shift+E an event · Ctrl+F search · F5 / Ctrl+R refresh.
 
 ## shade-weather
 
@@ -281,19 +371,61 @@ Places on the left (they slide over from ☰ in a narrow window), the place's we
 Forecast: now (with the rain in the next hours and how it compares with yesterday), the radar,
 an hour-by-hour graph, sixteen days, then cards: wind, humidity, pressure, UV, visibility,
 precipitation, clouds, sun (golden and blue hour), moon, five models compared, air quality, pollen.
-Map (Ctrl+2): RainViewer radar, Meteosat infrared (EUMETSAT, through the app's own `shade-proxy:`
+Map (Ctrl+2, Ctrl+Tab): RainViewer radar, Meteosat infrared (EUMETSAT, through the app's own `shade-proxy:`
 scheme, which only fetches from view.eumetsat.int: it sends no CORS header) and Open-Meteo's
 model fields — temperature, feels like, wind (with moving flow lines), gusts, rain, snow, clouds,
 humidity, dew point, pressure with isobars, thunderstorms, visibility — on a timeline.
 Data: Open-Meteo (no key), RainViewer, EUMETSAT, OpenFreeMap / OpenStreetMap.
 `shade-weather "45.81,15.98"` or a place name opens there.
 
-## shade-maps
+Keys: Ctrl+F / Ctrl+L find a place · Ctrl+D save / forget it · F5 / Ctrl+R reload ·
+Ctrl+1 / Ctrl+2 (Ctrl+Tab) forecast / map.
 
-MapLibre GL (vendored, BSD: `common/web`) in a WebEngineView over OpenFreeMap's vector tiles; the
-shared map is `common/qml/WebMap.qml`, cached on disk in `~/.cache/<app>/web`. Styles: default,
-bright, light, satellite (Esri imagery under the roads). Search with suggestions (Photon; Nominatim
-on Enter), categories (Overpass), place cards (Wikipedia, opening hours, phone, site, weather
-there), directions by car, bike or on foot with stops, alternatives and a climb profile (OSRM),
-saved lists, home and work, measuring, a right-click menu, 3D buildings and terrain, and
-overlays for transit, hiking, cycling, railways and sea marks. Opens `geo:` links.
+## shade-print
+
+`shade-print` lists the printers: what each is doing and lacks, its ink, what waits, and how it prints
+unless told otherwise. `shade-print FILE` is the print dialog for a document (`--title`; `--temporary`
+removes the file afterwards); in a shade app that is `Os.print(path, title, temporary)`.
+
+*Set up printing* in the app runs `setup.py`: `system` as root (installs cups, cups-filters, ipp-usb, nss-mdns;
+.local names in nsswitch.conf; the "Shade" queue), then `apps` as you. *Apps* turns the second part on and off
+(`setup.py undo`); files it changes are kept once as `*.before-shade-print`.
+
+How an app ends up in this dialog:
+
+- **the print portal** (`shade-print.portal`): Chromium and Electron, GTK 4, GTK 3 with `GTK_USE_PORTAL=1`
+  (set for the session, so their file dialogs go through the portal too), Flatpaks. The app is told paper,
+  orientation and pages; copies, both sides and pages per side are done here, so they aren't done twice.
+- **the "Shade" queue**, the default printer: whatever is printed to it opens the dialog in the desktop of
+  whoever printed it (`queue/shade`, a CUPS backend). Firefox, Zen and Zotero know no print portal, so their own
+  dialog is skipped by a preference in `user.js`. Qt apps show their own dialog first.
+  `lp file` opens this one too; `lp -d NAME` goes straight to a printer.
+
+Paper (any size a printer has, any at all for a PDF, or a custom one), orientation, pages per side, booklet, poster, margins,
+size in percent and order are laid out by `layout.cpp`: the preview draws its plan and `Pages::arrange` writes it, so both agree.
+CUPS gets finished sheets; only a plain PDF goes to it as it is. The preview shows one sheet or all: ← → turn, Ctrl+= / - / 0
+or Ctrl+wheel zoom, a click on a sheet opens it, × on a page excludes it.
+
+Keys: Enter print · Esc cancel · Ctrl+N add a printer · F5 look again · Ctrl+Tab the next printer.
+
+## Local AI
+
+Models run on this machine through Ollama (`systemctl --user start ollama`; its models can live on
+another drive with `OLLAMA_MODELS` in a drop-in). Settings → Local AI switches the whole thing and
+each feature, picks a model per job (text, search by meaning, pictures, speech), and downloads one
+when it isn't there yet. Everything a model made is orchid with the sparkle; it suggests, never acts.
+
+- **Everywhere** — Super+Space, then a question: `shade-ai ask` answers from mail, calendar, files and
+  notes, with numbered sources that open. The bar's `ai` module shows the model and what it does.
+- **Organizer** — summary on top of a long thread, events and tasks found in mail (add in one
+  click), reply drafts as chips (the ghost text, Tab takes it), "since this morning" above the inbox.
+- **Files** — Ctrl+F, then *meaning*: files by what is in them, closest first (pictures by their tags).
+- **PDF** — Ctrl+J asks the open document; [n] in the answer is a page, a click goes there.
+- **Photos** — suggested tags; taken ones go into an XMP sidecar (`photo.jpg.xmp`, dc:subject).
+- **Player** — subtitles from the audio (whisper), translated into another track, find a moment by what is said.
+- **Editor** — the panel's Rewrite: shorter, clearer, explain, on a selection; ghost text (off by default: it asks at every pause).
+
+`shade-ai` keeps the index (`~/.local/share/shade/ai/index.db`): `shade-ai index | search QUERY
+[--under DIR] | ask QUESTION | stats | clear`; `shade-ai-index.timer` updates it hourly when switched
+on in Settings. Speech is `shade-transcribe` (faster-whisper in its own venv under
+`~/.local/share/shade/ai/whisper`, set up from Settings on first use; ffmpeg decodes the sound).

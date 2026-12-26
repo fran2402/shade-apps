@@ -8,7 +8,7 @@ Rectangle {
     id: d
     property var options: []
     property string current: ""
-    property string placeholder: "choose…"
+    property string placeholder: "Select"
     property bool searchable: options.length > 12
     signal picked(int index, var value)
 
@@ -25,7 +25,7 @@ Rectangle {
     opacity: enabled ? 1 : 0.45
     Txt {
         id: cur
-        text: d.current.length ? d.current : d.placeholder
+        text: d.current.length ? d.current : Theme.cap(d.placeholder)
         color: d.current.length ? Theme.textPrimary : Theme.textFaint
         elide: Text.ElideRight
         font.pixelSize: Theme.fsBody
@@ -64,7 +64,7 @@ Rectangle {
                 visible: d.searchable
                 width: parent.width
                 icon: "magnifying-glass"
-                placeholder: "filter"
+                placeholder: "Search"
                 onAccepted: { const m = list.model; if (m.length) { d.picked(m[0].i, d.val(m[0].o)); pop.close() } }
                 onEscaped: pop.close()
             }

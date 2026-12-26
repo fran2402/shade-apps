@@ -6,7 +6,9 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QPainter>
 #include <QPointer>
+#include <QSaveFile>
 #include <QThread>
 #include <QUrl>
 #include <QUuid>
@@ -97,6 +99,7 @@ bool PdfDocument::reload()
 PdfDocument::~PdfDocument()
 {
     m_searchGen++;
+    m_stopRecognizing = true;
     {
         QMutexLocker g(&s_registryLock);
         s_registry.remove(m_key);
@@ -125,6 +128,7 @@ void PdfDocument::closeDoc()
     for (auto *s : std::as_const(m_stext))
         fz_drop_stext_page(m_ctx, s);
     m_stext.clear();
+    m_links.clear();
     if (m_doc)
         fz_drop_document(m_ctx, m_doc);
     m_doc = nullptr;
@@ -150,7 +154,31 @@ bool PdfDocument::open(const QString &pathOrUrl)
     QString path = pathOrUrl;
     if (path.startsWith(QStringLiteral("file:")))
         path = QUrl(pathOrUrl).toLocalFile();
-    return load(QFileInfo(path).absoluteFilePath(), false);
+    path = QFileInfo(path).absoluteFilePath();
+    if (path != m_path)
+        m_password.clear();
+    m_wrongPassword = false;
+    return load(path, false);
+}
+
+void PdfDocument::close()
+{
+    m_password.clear();
+    m_wrongPassword = false;
+    load({}, false);
+}
+
+bool PdfDocument::unlock(const QString &password)
+{
+    m_password = password;
+    m_wrongPassword = false;
+    const bool ok = load(m_path, false);
+    if (m_locked) {
+        m_wrongPassword = true;
+        m_password.clear();
+        emit loaded();
+    }
+    return ok;
 }
 
 // keepImages: the file is what we just wrote, so it draws as the pages on screen do: the
@@ -164,11 +192,14 @@ bool PdfDocument::load(const QString &path, bool keepImages)
     m_sizes.clear();
     m_rev.clear();
     m_annots.clear();
+    m_fields.clear();
+    m_labels.clear();
     m_outline.clear();
     m_hits.clear();
     m_error.clear();
     m_title.clear();
-    m_dirty = false;
+    m_properties.clear();
+    m_dirty = m_locked = m_encrypted = m_pagesTouched = false;
     m_savedStep = 0;
     m_canUndo = m_canRedo = false;
     m_path = path;
@@ -183,57 +214,139 @@ bool PdfDocument::load(const QString &path, bool keepImages)
         m_watch.removePaths(m_watch.files());
     if (!m_watch.directories().isEmpty())
         m_watch.removePaths(m_watch.directories());
-    m_watch.addPath(path);
-    m_watch.addPath(QFileInfo(path).absolutePath());
+    if (!path.isEmpty()) {
+        m_watch.addPath(path);
+        m_watch.addPath(QFileInfo(path).absolutePath());
+    }
     m_settle.stop();
     m_stamp = stamp();
     m_stale = false;
 
-    const QByteArray p = QFile::encodeName(path);
-    fz_try(m_ctx)
-    {
-        m_doc = fz_open_document(m_ctx, p.constData());
-        const int n = fz_count_pages(m_ctx, m_doc);
-        m_sizes.resize(n);
-        m_rev = keepImages && oldRev.size() == n ? oldRev : QVector<int>(n, 0);
-        for (int i = 0; i < n; ++i) {
-            fz_page *page = fz_load_page(m_ctx, m_doc, i);
-            fz_rect b = fz_bound_page(m_ctx, page);
-            m_sizes[i] = QSizeF(b.x1 - b.x0, b.y1 - b.y0);
-            fz_drop_page(m_ctx, page);
+    const QByteArray p = QFile::encodeName(path), pass = m_password.toUtf8();
+    if (!path.isEmpty()) {
+        fz_try(m_ctx)
+        {
+            m_doc = fz_open_document(m_ctx, p.constData());
+            m_encrypted = fz_needs_password(m_ctx, m_doc);
+            if (m_encrypted && !fz_authenticate_password(m_ctx, m_doc, pass.constData())) {
+                m_locked = true;
+            } else {
+                m_pdf = pdf_specifics(m_ctx, m_doc);
+                m_sizes.resize(fz_count_pages(m_ctx, m_doc));
+            }
         }
-        m_pdf = pdf_specifics(m_ctx, m_doc);
-        if (m_pdf)
-            pdf_enable_journal(m_ctx, m_pdf);        // undo / redo of the annotations
-        char buf[512];
-        if (fz_lookup_metadata(m_ctx, m_doc, FZ_META_INFO_TITLE, buf, sizeof buf) > 0)
-            m_title = QString::fromUtf8(buf);
+        fz_catch(m_ctx)
+        {
+            m_error = QString::fromUtf8(fz_caught_message(m_ctx));
+            m_sizes.clear();
+            closeDoc();
+        }
     }
-    fz_catch(m_ctx)
-    {
-        m_error = QString::fromUtf8(fz_caught_message(m_ctx));
+    if (m_locked)
         closeDoc();
-        m_sizes.clear();
-    }
-
     if (m_doc) {
-        fz_outline *o = nullptr;
-        fz_try(m_ctx) o = fz_load_outline(m_ctx, m_doc);
-        fz_catch(m_ctx) o = nullptr;
-        flattenOutline(m_ctx, m_doc, o, 0, m_outline);
-        fz_drop_outline(m_ctx, o);
-        m_annots.resize(m_sizes.size());
-        if (m_pdf)
-            for (int i = 0; i < m_sizes.size(); ++i)
-                readAnnotations(i);
+        m_rev = keepImages && oldRev.size() == m_sizes.size() ? oldRev : QVector<int>(m_sizes.size(), 0);
+        readPages();
+        // after a damaged file was repaired by reading it: undo starts from what is there now
+        if (m_pdf) {
+            fz_try(m_ctx) pdf_enable_journal(m_ctx, m_pdf);
+            fz_catch(m_ctx) {}
+        }
+        readProperties();
     }
     l.unlock();
 
     emit loaded();
+    emit pagesChanged();
+    emit propertiesChanged();
     emit annotationsChanged();
     emit hitsChanged();
     emit dirtyChanged();
     return m_doc != nullptr;
+}
+
+// everything that is known per page (caller holds m_lock); m_rev is the caller's
+void PdfDocument::readPages()
+{
+    int n = 0;
+    fz_try(m_ctx) n = fz_count_pages(m_ctx, m_doc);
+    fz_catch(m_ctx) n = 0;
+    m_sizes.resize(n);
+    m_annots.resize(n);
+    m_fields.resize(n);
+    m_labels.resize(n);
+    m_links.clear();
+    for (int i = 0; i < n; ++i) {
+        char label[64] = "";
+        fz_page *page = nullptr;
+        fz_var(page);
+        fz_try(m_ctx)
+        {
+            page = fz_load_page(m_ctx, m_doc, i);
+            const fz_rect b = fz_bound_page(m_ctx, page);
+            m_sizes[i] = QSizeF(b.x1 - b.x0, b.y1 - b.y0);
+            if (m_pdf)
+                pdf_page_label(m_ctx, m_pdf, i, label, sizeof label);
+        }
+        fz_always(m_ctx) fz_drop_page(m_ctx, page);
+        fz_catch(m_ctx) {
+            if (m_sizes[i].isEmpty())
+                m_sizes[i] = QSizeF(612, 792);      // a broken page: blank, the others still show
+        }
+        m_labels[i] = label[0] ? QString::fromUtf8(label) : QString::number(i + 1);
+        if (m_pdf) {
+            readAnnotations(i);
+            readFields(i);
+        }
+    }
+    m_outline.clear();
+    fz_outline *o = nullptr;
+    fz_try(m_ctx) o = fz_load_outline(m_ctx, m_doc);
+    fz_catch(m_ctx) o = nullptr;
+    flattenOutline(m_ctx, m_doc, o, 0, m_outline);
+    fz_drop_outline(m_ctx, o);
+}
+
+void PdfDocument::readProperties()
+{
+    // caller holds m_lock
+    auto meta = [this](const char *key) {
+        char buf[1024] = "";
+        fz_try(m_ctx) {
+            if (fz_lookup_metadata(m_ctx, m_doc, key, buf, sizeof buf) <= 0)
+                buf[0] = 0;
+        }
+        fz_catch(m_ctx) buf[0] = 0;
+        return QString::fromUtf8(buf);
+    };
+    // "D:20251224093000+01'00'"
+    auto date = [&](const char *key) {
+        const QString t = meta(key).remove(QStringLiteral("D:"));
+        const QDateTime d = QDateTime::fromString(t.left(14), QStringLiteral("yyyyMMddHHmmss"));
+        return d.isValid() ? QVariant(d) : QVariant();
+    };
+    m_title = meta(FZ_META_INFO_TITLE);
+    m_properties = {{QStringLiteral("title"), m_title},
+                    {QStringLiteral("author"), meta(FZ_META_INFO_AUTHOR)},
+                    {QStringLiteral("subject"), meta(FZ_META_INFO_SUBJECT)},
+                    {QStringLiteral("keywords"), meta(FZ_META_INFO_KEYWORDS)},
+                    {QStringLiteral("creator"), meta(FZ_META_INFO_CREATOR)},
+                    {QStringLiteral("producer"), meta(FZ_META_INFO_PRODUCER)},
+                    {QStringLiteral("created"), date(FZ_META_INFO_CREATIONDATE)},
+                    {QStringLiteral("modified"), date(FZ_META_INFO_MODIFICATIONDATE)},
+                    {QStringLiteral("format"), meta(FZ_META_FORMAT)},
+                    {QStringLiteral("encryption"), m_encrypted ? meta(FZ_META_ENCRYPTION) : QString()},
+                    {QStringLiteral("size"), QFileInfo(m_path).size()}};
+}
+
+QString PdfDocument::pageLabel(int page) const
+{
+    return page >= 0 && page < m_labels.size() ? m_labels[page] : QString::number(page + 1);
+}
+
+int PdfDocument::pageOfLabel(const QString &label) const
+{
+    return int(m_labels.indexOf(label.trimmed()));
 }
 
 double PdfDocument::pageWidth(int page) const
@@ -301,6 +414,7 @@ void PdfDocument::touch(int page)
         fz_drop_display_list(m_ctx, l);
     if (auto *s = m_stext.take(page))
         fz_drop_stext_page(m_ctx, s);
+    m_links.remove(page);
     if (page < m_rev.size())
         m_rev[page]++;
 }
@@ -320,40 +434,144 @@ fz_stext_page *PdfDocument::stext(int page)
     return s;
 }
 
-QVariantList PdfDocument::selection(int page, double ax, double ay, double bx, double by)
+// the first and last character of a page, or of the paragraph a point is in or nearest to
+static bool ends(fz_stext_page *s, const fz_point *at, fz_point *first, fz_point *last)
 {
-    QVariantList out;
-    QMutexLocker l(&m_lock);
-    if (!m_doc || page < 0 || page >= m_sizes.size())
-        return out;
-    fz_stext_page *s = stext(page);
-    if (!s)
-        return out;
-    fz_quad quads[1000];
-    const int n = fz_highlight_selection(m_ctx, s, fz_make_point(ax, ay), fz_make_point(bx, by), quads, 1000);
-    for (int i = 0; i < n; ++i)
-        out.append(rectMap(fz_rect_from_quad(quads[i])));
-    return out;
+    auto middle = [](const fz_quad &q) { return fz_make_point((q.ul.x + q.lr.x) / 2, (q.ul.y + q.lr.y) / 2); };
+    const fz_stext_block *best = nullptr;
+    float near = 1e9f;
+    bool any = false;
+    for (fz_stext_block *b = s->first_block; b; b = b->next) {
+        if (b->type != FZ_STEXT_BLOCK_TEXT || !b->u.t.first_line || !b->u.t.first_line->first_char)
+            continue;
+        if (at) {
+            const float dx = qMax(0.f, qMax(b->bbox.x0 - at->x, at->x - b->bbox.x1)), dy = qMax(0.f, qMax(b->bbox.y0 - at->y, at->y - b->bbox.y1));
+            if (dx + dy < near) {
+                near = dx + dy;
+                best = b;
+            }
+            continue;
+        }
+        if (!any)
+            *first = middle(b->u.t.first_line->first_char->quad);
+        any = true;
+        for (fz_stext_line *l = b->u.t.first_line; l; l = l->next)
+            if (l->last_char)
+                *last = middle(l->last_char->quad);
+    }
+    if (at && best && near < 12) {
+        any = true;
+        *first = middle(best->u.t.first_line->first_char->quad);
+        for (fz_stext_line *l = best->u.t.first_line; l; l = l->next)
+            if (l->last_char)
+                *last = middle(l->last_char->quad);
+    }
+    // the outer edge of the last character: half a character past its middle is still nearest to its end
+    if (any)
+        last->x += 1e-3f;
+    return any;
 }
 
-QString PdfDocument::selectionText(int page, double ax, double ay, double bx, double by)
+QVariantMap PdfDocument::span(int pa, double ax, double ay, int pb, double bx, double by, int mode)
 {
     QMutexLocker l(&m_lock);
-    if (!m_doc || page < 0 || page >= m_sizes.size())
+    if (!m_doc || pa < 0 || pb < 0 || pa >= m_sizes.size() || pb >= m_sizes.size())
         return {};
-    fz_stext_page *s = stext(page);
-    if (!s)
-        return {};
-    QString text;
-    char *c = nullptr;
-    fz_try(m_ctx)
-    {
-        c = fz_copy_selection(m_ctx, s, fz_make_point(ax, ay), fz_make_point(bx, by), 0);
-        text = QString::fromUtf8(c);
+    if (pb < pa) {
+        std::swap(pa, pb);
+        std::swap(ax, bx);
+        std::swap(ay, by);
     }
-    fz_always(m_ctx) fz_free(m_ctx, c);
-    fz_catch(m_ctx) text.clear();
-    return text.trimmed();
+    fz_point a = fz_make_point(ax, ay), b = fz_make_point(bx, by);
+    fz_stext_page *sa = stext(pa), *sb = stext(pb);
+    if (!sa || !sb)
+        return {};
+    if (mode == 1) {
+        if (pa == pb) {
+            fz_snap_selection(m_ctx, sa, &a, &b, FZ_SELECT_WORDS);
+        } else {
+            fz_point a2 = a, b2 = b;
+            fz_snap_selection(m_ctx, sa, &a, &a2, FZ_SELECT_WORDS);
+            fz_snap_selection(m_ctx, sb, &b2, &b, FZ_SELECT_WORDS);
+        }
+    } else if (mode == 2) {
+        fz_point end;
+        const fz_point at = a;
+        if (!ends(sa, &at, &a, &end))
+            return {};
+        pb = pa;
+        b = end;
+    }
+    auto place = [](int page, fz_point p) { return QVariantMap{{QStringLiteral("page"), page}, {QStringLiteral("x"), p.x}, {QStringLiteral("y"), p.y}}; };
+    QVariantList pages;
+    QVector<fz_quad> quads(4000);
+    for (int i = pa; i <= pb; ++i) {
+        fz_stext_page *s = stext(i);
+        fz_point first, last;
+        if (!s || !ends(s, nullptr, &first, &last))
+            continue;
+        const int n = fz_highlight_selection(m_ctx, s, i == pa ? a : first, i == pb ? b : last, quads.data(), int(quads.size()));
+        QVariantList rects;
+        for (int k = 0; k < n; ++k)
+            rects.append(rectMap(fz_rect_from_quad(quads[k])));
+        if (n)
+            pages.append(QVariantMap{{QStringLiteral("page"), i}, {QStringLiteral("rects"), rects}});
+    }
+    if (pages.isEmpty())
+        return {};
+    return {{QStringLiteral("from"), place(pa, a)}, {QStringLiteral("to"), place(pb, b)}, {QStringLiteral("pages"), pages}};
+}
+
+struct End { int page; fz_point at; };
+static End endOf(const QVariantMap &span, const char *which)
+{
+    const QVariantMap m = span.value(QLatin1String(which)).toMap();
+    return {m.value(QStringLiteral("page"), -1).toInt(), fz_make_point(m.value(QStringLiteral("x")).toFloat(), m.value(QStringLiteral("y")).toFloat())};
+}
+
+QString PdfDocument::spanText(const QVariantMap &span)
+{
+    const End a = endOf(span, "from"), b = endOf(span, "to");
+    QMutexLocker l(&m_lock);
+    QStringList out;
+    for (int i = a.page; m_doc && i >= 0 && i <= b.page && i < m_sizes.size(); ++i) {
+        fz_stext_page *s = stext(i);
+        fz_point first, last;
+        if (!s || !ends(s, nullptr, &first, &last))
+            continue;
+        char *c = nullptr;
+        fz_var(c);
+        fz_try(m_ctx) c = fz_copy_selection(m_ctx, s, i == a.page ? a.at : first, i == b.page ? b.at : last, 0);
+        fz_catch(m_ctx) c = nullptr;
+        out.append(QString::fromUtf8(c ? c : "").trimmed());
+        fz_free(m_ctx, c);
+    }
+    return out.join(QLatin1Char('\n')).trimmed();
+}
+
+QString PdfDocument::pageText(int page)
+{
+    {
+        QMutexLocker l(&m_lock);
+        fz_stext_page *s = m_doc && page >= 0 && page < m_sizes.size() ? stext(page) : nullptr;
+        fz_point first, last;
+        if (!s || !ends(s, nullptr, &first, &last))
+            return {};
+        l.unlock();
+        return spanText({{QStringLiteral("from"), QVariantMap{{QStringLiteral("page"), page}, {QStringLiteral("x"), first.x}, {QStringLiteral("y"), first.y}}},
+                         {QStringLiteral("to"), QVariantMap{{QStringLiteral("page"), page}, {QStringLiteral("x"), last.x}, {QStringLiteral("y"), last.y}}}});
+    }
+}
+
+bool PdfDocument::copyArea(int page, double x, double y, double w, double h)
+{
+    const double scale = 300 / 72.0;
+    const QImage all = render(page, scale);
+    const QImage part = all.copy(QRectF(x * scale, y * scale, w * scale, h * scale).toAlignedRect().intersected(all.rect()));
+    if (all.isNull() || part.isNull())
+        return false;
+    QGuiApplication::clipboard()->setImage(part);
+    return true;
 }
 
 void PdfDocument::copyText(const QString &text)
@@ -364,42 +582,78 @@ void PdfDocument::copyText(const QString &text)
 
 QVariantMap PdfDocument::linkAt(int page, double x, double y)
 {
-    QVariantMap out;
-    QMutexLocker l(&m_lock);
-    if (!m_doc || page < 0 || page >= m_sizes.size())
-        return out;
-    fz_page *p = nullptr;
-    fz_link *links = nullptr;
-    fz_try(m_ctx)
-    {
-        p = fz_load_page(m_ctx, m_doc, page);
-        links = fz_load_links(m_ctx, p);
-        for (fz_link *k = links; k; k = k->next) {
-            if (!fz_is_point_inside_rect(fz_make_point(x, y), k->rect))
-                continue;
-            if (fz_is_external_link(m_ctx, k->uri)) {
-                out.insert(QStringLiteral("uri"), QString::fromUtf8(k->uri));
-            } else {
-                float lx = 0, ly = 0;
-                fz_location loc = fz_resolve_link(m_ctx, m_doc, k->uri, &lx, &ly);
-                out.insert(QStringLiteral("page"), fz_page_number_from_location(m_ctx, m_doc, loc));
-                out.insert(QStringLiteral("y"), ly);
+    if (page < 0 || page >= m_sizes.size())
+        return {};
+    if (!m_links.contains(page)) {                 // (the mouse moves: read once per page)
+        QVariantList list;
+        QMutexLocker l(&m_lock);
+        fz_page *p = nullptr;
+        fz_link *links = nullptr;
+        fz_var(p);
+        fz_var(links);
+        fz_try(m_ctx)
+        {
+            p = fz_load_page(m_ctx, m_doc, page);
+            links = fz_load_links(m_ctx, p);
+            for (fz_link *k = links; k; k = k->next) {
+                QVariantMap m = rectMap(k->rect);
+                if (fz_is_external_link(m_ctx, k->uri)) {
+                    m.insert(QStringLiteral("uri"), QString::fromUtf8(k->uri));
+                } else {
+                    float lx = 0, ly = 0;
+                    const fz_location loc = fz_resolve_link(m_ctx, m_doc, k->uri, &lx, &ly);
+                    m.insert(QStringLiteral("page"), fz_page_number_from_location(m_ctx, m_doc, loc));
+                    m.insert(QStringLiteral("to"), ly);
+                }
+                list.append(m);
             }
-            break;
         }
+        fz_always(m_ctx)
+        {
+            fz_drop_link(m_ctx, links);
+            fz_drop_page(m_ctx, p);
+        }
+        fz_catch(m_ctx) {}
+        m_links.insert(page, list);
     }
-    fz_always(m_ctx)
-    {
-        fz_drop_link(m_ctx, links);
-        fz_drop_page(m_ctx, p);
+    for (const QVariant &v : std::as_const(m_links[page])) {
+        const QVariantMap m = v.toMap();
+        if (QRectF(m[QStringLiteral("x")].toDouble(), m[QStringLiteral("y")].toDouble(), m[QStringLiteral("w")].toDouble(), m[QStringLiteral("h")].toDouble()).contains(x, y))
+            return m;
     }
-    fz_catch(m_ctx) out.clear();
-    return out;
+    return {};
 }
 
 // --- search ------------------------------------------------------------------------------
 
-void PdfDocument::search(const QString &needle)
+// the line a rectangle is in, for the list of results; and whether the characters beside a hit are
+// part of a word
+static QString lineAt(fz_stext_page *s, fz_rect r, int *before, int *after)
+{
+    const float cy = (r.y0 + r.y1) / 2, cx = (r.x0 + r.x1) / 2;
+    *before = *after = 0;
+    for (fz_stext_block *b = s->first_block; b; b = b->next) {
+        if (b->type != FZ_STEXT_BLOCK_TEXT)
+            continue;
+        for (fz_stext_line *l = b->u.t.first_line; l; l = l->next) {
+            if (cy < l->bbox.y0 || cy > l->bbox.y1 || cx < l->bbox.x0 || cx > l->bbox.x1)
+                continue;
+            QString t;
+            for (fz_stext_char *c = l->first_char; c; c = c->next) {
+                const float x = (c->quad.ul.x + c->quad.lr.x) / 2;
+                if (x < r.x0)
+                    *before = c->c;
+                else if (x > r.x1 && !*after)
+                    *after = c->c;
+                t += QString::fromUcs4(reinterpret_cast<const char32_t *>(&c->c), 1);
+            }
+            return t.simplified();
+        }
+    }
+    return {};
+}
+
+void PdfDocument::search(const QString &needle, bool matchCase, bool wholeWords)
 {
     const int gen = ++m_searchGen;
     m_hits.clear();
@@ -411,7 +665,11 @@ void PdfDocument::search(const QString &needle)
     const QByteArray n = needle.toUtf8();
     const int pages = m_sizes.size();
     QPointer<PdfDocument> self(this);
-    QThread *t = QThread::create([this, self, gen, n, pages] {
+    QThread *t = QThread::create([this, self, gen, n, pages, matchCase, wholeWords] {
+        fz_search_options how = FZ_SEARCH_EXACT;
+        if (!matchCase)
+            how = fz_search_options(FZ_SEARCH_IGNORE_CASE | FZ_SEARCH_IGNORE_DIACRITICS);
+        auto letter = [](int c) { return c && (QChar::isLetterOrNumber(char32_t(c)) || c == '_'); };
         QVariantList found;
         fz_quad quads[512];
         int marks[512];
@@ -423,13 +681,30 @@ void PdfDocument::search(const QString &needle)
                 QMutexLocker l(&m_lock);
                 if (!m_doc)
                     return;
-                fz_try(m_ctx) count = fz_search_page_number(m_ctx, m_doc, i, n.constData(), marks, quads, 512);
+                fz_stext_page *text = stext(i);
+                fz_try(m_ctx) count = text ? fz_match_stext_page(m_ctx, text, n.constData(), marks, quads, 512, how) : 0;
                 fz_catch(m_ctx) count = 0;
-            }
-            for (int k = 0; k < count; ++k) {
-                QVariantMap h = rectMap(fz_rect_from_quad(quads[k]));
-                h.insert(QStringLiteral("page"), i);
-                found.append(h);
+                // a hit broken over two lines is several quads, of which the first is marked
+                for (int k = 0; k < count;) {
+                    int end = k + 1;
+                    while (end < count && !marks[end])
+                        ++end;
+                    const fz_rect first = fz_rect_from_quad(quads[k]), last = fz_rect_from_quad(quads[end - 1]);
+                    int before, after, skip;
+                    QVariantMap h = rectMap(first);
+                    h.insert(QStringLiteral("text"), lineAt(text, first, &before, &after));
+                    if (end - k > 1)
+                        lineAt(text, last, &skip, &after);
+                    if (!wholeWords || (!letter(before) && !letter(after))) {
+                        QVariantList rects;
+                        for (int q = k; q < end; ++q)
+                            rects.append(rectMap(fz_rect_from_quad(quads[q])));
+                        h.insert(QStringLiteral("page"), i);
+                        h.insert(QStringLiteral("rects"), rects);
+                        found.append(h);
+                    }
+                    k = end;
+                }
             }
             // report progressively: the first hits show while later pages are still searched
             if ((i % 16 == 15 || i == pages - 1) && self) {
@@ -459,6 +734,10 @@ static QString annotType(enum pdf_annot_type t)
     case PDF_ANNOT_TEXT: return QStringLiteral("note");
     case PDF_ANNOT_FREE_TEXT: return QStringLiteral("text");
     case PDF_ANNOT_INK: return QStringLiteral("ink");
+    case PDF_ANNOT_SQUARE: return QStringLiteral("rectangle");
+    case PDF_ANNOT_CIRCLE: return QStringLiteral("ellipse");
+    case PDF_ANNOT_LINE: return QStringLiteral("line");
+    case PDF_ANNOT_STAMP: return QStringLiteral("stamp");
     default: return QStringLiteral("other");
     }
 }
@@ -483,8 +762,31 @@ void PdfDocument::readAnnotations(int page)
             QColor col = n == 3 ? QColor::fromRgbF(c[0], c[1], c[2])
                          : n == 1 ? QColor::fromRgbF(c[0], c[0], c[0])
                                   : QColor(QStringLiteral("#e5c07b"));
+            if (t == PDF_ANNOT_FREE_TEXT) {          // its color is the text's (the annotation's own is the paper)
+                const char *font = nullptr;
+                float size = 0, tc[4] = {0, 0, 0, 0};
+                int tn = 0;
+                pdf_annot_default_appearance(m_ctx, a, &font, &size, &tn, tc);
+                col = tn == 3 ? QColor::fromRgbF(tc[0], tc[1], tc[2]) : QColor(Qt::black);
+            }
             const fz_rect r = pdf_bound_annot(m_ctx, a);
-            list.append(QVariantMap{{QStringLiteral("page"), page},
+            QVariantList path;                       // ink and lines: where they run
+            if (t == PDF_ANNOT_INK) {
+                for (int k = 0; k < pdf_annot_ink_list_count(m_ctx, a); ++k) {
+                    QVariantList stroke;
+                    for (int v = 0; v < pdf_annot_ink_list_stroke_count(m_ctx, a, k); ++v) {
+                        const fz_point q = pdf_annot_ink_list_stroke_vertex(m_ctx, a, k, v);
+                        stroke.append(QPointF(q.x, q.y));
+                    }
+                    path.append(QVariant(stroke));
+                }
+            } else if (t == PDF_ANNOT_LINE) {
+                fz_point p1, p2;
+                pdf_annot_line(m_ctx, a, &p1, &p2);
+                path.append(QVariant(QVariantList{QPointF(p1.x, p1.y), QPointF(p2.x, p2.y)}));
+            }
+            list.append(QVariantMap{{QStringLiteral("path"), path},
+                                    {QStringLiteral("page"), page},
                                     {QStringLiteral("index"), index},
                                     {QStringLiteral("type"), annotType(t)},
                                     {QStringLiteral("text"), QString::fromUtf8(pdf_annot_contents(m_ctx, a))},
@@ -509,52 +811,82 @@ QVariantList PdfDocument::annotations() const
     return all;
 }
 
-// One change to page's annotations, as one step of MuPDF's undo journal (caller holds l, the
-// lock): change() edits the loaded page and returns whether it did. Then a new display list and
-// annotation list, and, unlocked, the views are told.
-bool PdfDocument::changeAnnots(QMutexLocker<QMutex> &l, int page, const char *name,
-                               const std::function<bool(pdf_page *)> &change)
+// One step of MuPDF's undo journal (caller holds m_lock): what change() does, or nothing.
+bool PdfDocument::operation(const char *name, const std::function<bool()> &change)
 {
-    if (!m_pdf || page < 0 || page >= m_sizes.size())
+    if (!m_pdf)
         return false;
     const int before = historyStep();
     bool ok = false;
     int begun = 0;
-    fz_page *p = nullptr;
     fz_var(begun);
-    fz_var(p);
+    fz_var(ok);
     fz_try(m_ctx)
     {
-        p = fz_load_page(m_ctx, m_doc, page);
         pdf_begin_operation(m_ctx, m_pdf, name);
         begun = 1;
-        ok = change(pdf_page_from_fz_page(m_ctx, p));
+        ok = change();
         begun = 0;
         if (ok)
             pdf_end_operation(m_ctx, m_pdf);
         else
             pdf_abandon_operation(m_ctx, m_pdf);
     }
-    fz_always(m_ctx) fz_drop_page(m_ctx, p);
     fz_catch(m_ctx)
     {
+        qWarning("shade-pdf: %s: %s", name, fz_caught_message(m_ctx));
         ok = false;
         if (begun) {
             fz_try(m_ctx) pdf_abandon_operation(m_ctx, m_pdf);
             fz_catch(m_ctx) {}
         }
     }
+    if (ok && m_savedStep > before)
+        m_savedStep = -1;                    // the saved state was in the redo steps just dropped
+    return ok;
+}
+
+// One step that changes the annotations or fields of some pages (caller holds l, the lock):
+// change() is called with each page, loaded. Then they are read and drawn again, and, unlocked, the
+// views are told.
+bool PdfDocument::change(QMutexLocker<QMutex> &l, const char *name, const QList<int> &pages,
+                         const std::function<bool(pdf_page *, int)> &change)
+{
+    for (int p : pages)
+        if (p < 0 || p >= m_sizes.size())
+            return false;
+    const bool ok = operation(name, [&] {
+        bool any = false;
+        for (int i : pages) {
+            fz_page *p = fz_load_page(m_ctx, m_doc, i);
+            fz_try(m_ctx)
+            {
+                any |= change(pdf_page_from_fz_page(m_ctx, p), i);
+                pdf_update_page(m_ctx, pdf_page_from_fz_page(m_ctx, p));
+            }
+            fz_always(m_ctx) fz_drop_page(m_ctx, p);
+            fz_catch(m_ctx) fz_rethrow(m_ctx);
+        }
+        return any;
+    });
     if (!ok)
         return false;
-    if (m_savedStep > before)
-        m_savedStep = -1;                    // the saved state was in the redo steps just dropped
-    touch(page);
-    readAnnotations(page);
+    for (int i : pages) {
+        touch(i);
+        readAnnotations(i);
+    }
     l.unlock();
     historyMoved();
     emit annotationsChanged();
-    emit pageChanged(page);
+    for (int i : pages)
+        emit pageChanged(i);
     return true;
+}
+
+bool PdfDocument::changeAnnots(QMutexLocker<QMutex> &l, int page, const char *name,
+                               const std::function<bool(pdf_page *)> &one)
+{
+    return change(l, name, {page}, [&](pdf_page *p, int) { return one(p); });
 }
 
 // where the document is in its undo history (0 = as opened)
@@ -589,6 +921,7 @@ bool PdfDocument::step(bool back)
     if (!m_pdf)
         return false;
     QMutexLocker l(&m_lock);
+    const QVector<int> ids = pageIds();
     bool ok = false;
     fz_try(m_ctx)
     {
@@ -600,11 +933,35 @@ bool PdfDocument::step(bool back)
     fz_catch(m_ctx) ok = false;
     if (!ok)
         return false;
-    QList<int> changed;
+    if (pageIds() != ids) {                  // whole pages came, went or turned
+        for (auto *d : std::as_const(m_lists))
+            fz_drop_display_list(m_ctx, d);
+        m_lists.clear();
+        for (auto *t : std::as_const(m_stext))
+            fz_drop_stext_page(m_ctx, t);
+        m_stext.clear();
+        readPages();
+        m_rev = QVector<int>(m_sizes.size(), (++m_epoch) * 1000);
+        m_pagesTouched = true;
+        readProperties();
+        l.unlock();
+        historyMoved();
+        emit pagesChanged();
+        emit propertiesChanged();
+        emit annotationsChanged();
+        return true;
+    }
+    const QVariantMap wasProperties = m_properties;
+    readProperties();
+    QList<int> changed, filled;
     for (int i = 0; i < m_annots.size(); ++i) {
-        const QVariantList was = m_annots[i];
+        const QVariantList was = m_annots[i], had = m_fields[i];
         readAnnotations(i);
-        if (m_annots[i] != was) {
+        if (!had.isEmpty())
+            readFields(i);
+        if (m_fields[i] != had)
+            filled.append(i);
+        if (m_annots[i] != was || m_fields[i] != had) {
             touch(i);
             changed.append(i);
         }
@@ -612,8 +969,12 @@ bool PdfDocument::step(bool back)
     l.unlock();
     historyMoved();
     emit annotationsChanged();
+    if (m_properties != wasProperties)
+        emit propertiesChanged();
     for (int i : std::as_const(changed))
         emit pageChanged(i);
+    for (int i : std::as_const(filled))
+        emit fieldsChanged(i);
     return true;
 }
 
@@ -663,35 +1024,225 @@ static void squareHighlight(fz_context *ctx, pdf_annot *a)
     fz_catch(ctx) fz_rethrow(ctx);
 }
 
-bool PdfDocument::addHighlight(int page, double ax, double ay, double bx, double by, const QColor &color)
+bool PdfDocument::addMarkup(const QString &type, const QVariantMap &span, const QColor &color)
 {
     if (!m_pdf)
         return false;
-    const QByteArray quote = selectionText(page, ax, ay, bx, by).left(500).toUtf8();
+    const enum pdf_annot_type t = type == QLatin1String("underline") ? PDF_ANNOT_UNDERLINE
+                                : type == QLatin1String("strike") ? PDF_ANNOT_STRIKE_OUT : PDF_ANNOT_HIGHLIGHT;
+    const End a = endOf(span, "from"), b = endOf(span, "to");
+    const float rgb[3] = {float(color.redF()), float(color.greenF()), float(color.blueF())};
+    struct Part { QVector<fz_quad> quads; QByteArray quote; };
+    QHash<int, Part> parts;
+    QList<int> pages;
+    for (const QVariant &v : span.value(QStringLiteral("pages")).toList()) {
+        const int page = v.toMap().value(QStringLiteral("page")).toInt();
+        QVariantMap here = span;                   // this page's share of the text
+        QMutexLocker l(&m_lock);
+        fz_stext_page *s = stext(page);
+        fz_point first, last;
+        if (!s || !ends(s, nullptr, &first, &last))
+            continue;
+        const fz_point from = page == a.page ? a.at : first, to = page == b.page ? b.at : last;
+        Part p;
+        p.quads.resize(4000);
+        p.quads.resize(fz_highlight_selection(m_ctx, s, from, to, p.quads.data(), 4000));
+        l.unlock();
+        if (p.quads.isEmpty())
+            continue;
+        here[QStringLiteral("from")] = QVariantMap{{QStringLiteral("page"), page}, {QStringLiteral("x"), from.x}, {QStringLiteral("y"), from.y}};
+        here[QStringLiteral("to")] = QVariantMap{{QStringLiteral("page"), page}, {QStringLiteral("x"), to.x}, {QStringLiteral("y"), to.y}};
+        p.quote = spanText(here).left(500).toUtf8();
+        parts.insert(page, p);
+        pages.append(page);
+    }
+    if (pages.isEmpty())
+        return false;
     QMutexLocker l(&m_lock);
-    fz_stext_page *s = stext(page);
-    if (!s)
+    return change(l, type.toLatin1().constData(), pages, [&](pdf_page *pp, int page) {
+        const Part &p = parts[page];
+        pdf_annot *an = pdf_create_annot(m_ctx, pp, t);
+        fz_try(m_ctx)
+        {
+            pdf_set_annot_color(m_ctx, an, 3, rgb);
+            for (const fz_quad &q : p.quads)
+                pdf_add_annot_quad_point(m_ctx, an, q);
+            pdf_set_annot_contents(m_ctx, an, p.quote.constData());
+            pdf_update_annot(m_ctx, an);
+            if (t == PDF_ANNOT_HIGHLIGHT)
+                squareHighlight(m_ctx, an);
+        }
+        fz_always(m_ctx) pdf_drop_annot(m_ctx, an);
+        fz_catch(m_ctx) fz_rethrow(m_ctx);
+        return true;
+    });
+}
+
+static QVector<fz_point> pointsOf(const QVariantList &l)
+{
+    QVector<fz_point> out;
+    for (const QVariant &v : l) {
+        const QPointF p = v.canConvert<QPointF>() && !v.toMap().contains(QStringLiteral("x")) ? v.toPointF()
+                        : QPointF(v.toMap().value(QStringLiteral("x")).toDouble(), v.toMap().value(QStringLiteral("y")).toDouble());
+        out.append(fz_make_point(p.x(), p.y()));
+    }
+    return out;
+}
+
+bool PdfDocument::addShape(int page, const QString &type, const QVariantList &points, const QColor &color, double width)
+{
+    const QVector<fz_point> p = pointsOf(points);
+    const bool ink = type == QLatin1String("ink"), line = type == QLatin1String("line") || type == QLatin1String("arrow");
+    if (p.isEmpty() || (!ink && p.size() < 2))
         return false;
-    fz_quad quads[1000];
-    const int n = fz_highlight_selection(m_ctx, s, fz_make_point(ax, ay), fz_make_point(bx, by), quads, 1000);
-    if (n <= 0)
-        return false;
-    return changeAnnots(l, page, "highlight", [&](pdf_page *pp) {
-        pdf_annot *a = pdf_create_annot(m_ctx, pp, PDF_ANNOT_HIGHLIGHT);
-        const float rgb[3] = {float(color.redF()), float(color.greenF()), float(color.blueF())};
+    const float rgb[3] = {float(color.redF()), float(color.greenF()), float(color.blueF())};
+    QMutexLocker l(&m_lock);
+    return changeAnnots(l, page, type.toLatin1().constData(), [&](pdf_page *pp) {
+        pdf_annot *a = pdf_create_annot(m_ctx, pp, ink ? PDF_ANNOT_INK : line ? PDF_ANNOT_LINE
+                                                   : type == QLatin1String("ellipse") ? PDF_ANNOT_CIRCLE : PDF_ANNOT_SQUARE);
         fz_try(m_ctx)
         {
             pdf_set_annot_color(m_ctx, a, 3, rgb);
-            for (int i = 0; i < n; ++i)
-                pdf_add_annot_quad_point(m_ctx, a, quads[i]);
-            pdf_set_annot_contents(m_ctx, a, quote.constData());
+            pdf_set_annot_border_width(m_ctx, a, width);
+            if (ink) {
+                pdf_add_annot_ink_list_stroke(m_ctx, a);
+                for (const fz_point &q : p)
+                    pdf_add_annot_ink_list_stroke_vertex(m_ctx, a, q);
+                if (p.size() == 1)                 // a dot
+                    pdf_add_annot_ink_list_stroke_vertex(m_ctx, a, fz_make_point(p[0].x + 0.1f, p[0].y));
+            } else if (line) {
+                pdf_set_annot_line(m_ctx, a, p.first(), p.last());
+                if (type == QLatin1String("arrow"))
+                    pdf_set_annot_line_ending_styles(m_ctx, a, PDF_ANNOT_LE_NONE, PDF_ANNOT_LE_CLOSED_ARROW);
+            } else {
+                pdf_set_annot_rect(m_ctx, a, fz_make_rect(qMin(p.first().x, p.last().x), qMin(p.first().y, p.last().y),
+                                                          qMax(p.first().x, p.last().x), qMax(p.first().y, p.last().y)));
+            }
             pdf_update_annot(m_ctx, a);
-            squareHighlight(m_ctx, a);
         }
         fz_always(m_ctx) pdf_drop_annot(m_ctx, a);
         fz_catch(m_ctx) fz_rethrow(m_ctx);
         return true;
     });
+}
+
+bool PdfDocument::addText(int page, double x, double y, double w, double h, const QString &text, const QColor &color, double size)
+{
+    const QByteArray t = text.toUtf8();
+    const float rgb[3] = {float(color.redF()), float(color.greenF()), float(color.blueF())};
+    QMutexLocker l(&m_lock);
+    return changeAnnots(l, page, "text", [&](pdf_page *pp) {
+        pdf_annot *a = pdf_create_annot(m_ctx, pp, PDF_ANNOT_FREE_TEXT);
+        fz_try(m_ctx)
+        {
+            pdf_set_annot_rect(m_ctx, a, fz_make_rect(x, y, x + w, y + h));
+            pdf_set_annot_border_width(m_ctx, a, 0);
+            pdf_set_annot_default_appearance(m_ctx, a, "Helv", size, 3, rgb);
+            pdf_set_annot_contents(m_ctx, a, t.constData());
+            pdf_update_annot(m_ctx, a);
+        }
+        fz_always(m_ctx) pdf_drop_annot(m_ctx, a);
+        fz_catch(m_ctx) fz_rethrow(m_ctx);
+        return true;
+    });
+}
+
+bool PdfDocument::addSignature(int page, double x, double y, double w, double h, const QVariantList &strokes, const QColor &color)
+{
+    const float rgb[3] = {float(color.redF()), float(color.greenF()), float(color.blueF())};
+    QVector<QVector<fz_point>> all;
+    for (const QVariant &s : strokes) {
+        QVector<fz_point> p = pointsOf(s.toList());
+        for (fz_point &q : p)
+            q = fz_make_point(x + q.x * w, y + q.y * h);
+        if (p.size() == 1)
+            p.append(fz_make_point(p[0].x + 0.1f, p[0].y));
+        if (!p.isEmpty())
+            all.append(p);
+    }
+    if (all.isEmpty())
+        return false;
+    QMutexLocker l(&m_lock);
+    return changeAnnots(l, page, "signature", [&](pdf_page *pp) {
+        pdf_annot *a = pdf_create_annot(m_ctx, pp, PDF_ANNOT_INK);
+        fz_try(m_ctx)
+        {
+            pdf_set_annot_color(m_ctx, a, 3, rgb);
+            pdf_set_annot_border_width(m_ctx, a, qBound(0.6, w / 110, 3.0));
+            for (const auto &p : std::as_const(all)) {
+                pdf_add_annot_ink_list_stroke(m_ctx, a);
+                for (const fz_point &q : p)
+                    pdf_add_annot_ink_list_stroke_vertex(m_ctx, a, q);
+            }
+            pdf_update_annot(m_ctx, a);
+        }
+        fz_always(m_ctx) pdf_drop_annot(m_ctx, a);
+        fz_catch(m_ctx) fz_rethrow(m_ctx);
+        return true;
+    });
+}
+
+bool PdfDocument::addPicture(int page, double x, double y, double w, double h, const QString &file)
+{
+    const QByteArray f = QFile::encodeName(file.startsWith(QLatin1String("file:")) ? QUrl(file).toLocalFile() : file);
+    QMutexLocker l(&m_lock);
+    return changeAnnots(l, page, "picture", [&](pdf_page *pp) {
+        fz_image *im = fz_new_image_from_file(m_ctx, f.constData());
+        pdf_annot *a = nullptr;
+        fz_var(a);
+        fz_try(m_ctx)
+        {
+            // as large as fits the rectangle, in its own proportions
+            const double k = qMin(w / qMax(1, im->w), h / qMax(1, im->h));
+            const double pw = im->w * k, ph = im->h * k;
+            a = pdf_create_annot(m_ctx, pp, PDF_ANNOT_STAMP);
+            pdf_set_annot_rect(m_ctx, a, fz_make_rect(x, y, x + pw, y + ph));
+            pdf_set_annot_stamp_image(m_ctx, a, im);
+            pdf_update_annot(m_ctx, a);
+        }
+        fz_always(m_ctx)
+        {
+            pdf_drop_annot(m_ctx, a);
+            fz_drop_image(m_ctx, im);
+        }
+        fz_catch(m_ctx) fz_rethrow(m_ctx);
+        return true;
+    });
+}
+
+// the topmost annotation at a point; ink and lines only where they are drawn
+QVariantMap PdfDocument::annotationAt(int page, double x, double y, double reach) const
+{
+    if (!m_pdf || page < 0 || page >= m_annots.size())
+        return {};
+    const QVariantList &all = m_annots[page];
+    for (int i = int(all.size()) - 1; i >= 0; --i) {
+        const QVariantMap m = all[i].toMap();
+        const QRectF r(m[QStringLiteral("x")].toDouble(), m[QStringLiteral("y")].toDouble(), m[QStringLiteral("w")].toDouble(), m[QStringLiteral("h")].toDouble());
+        if (!r.adjusted(-reach, -reach, reach, reach).contains(x, y))
+            continue;
+        const QString type = m[QStringLiteral("type")].toString();
+        if (type == QLatin1String("rectangle") || type == QLatin1String("ellipse")) {
+            if (r.adjusted(reach * 2, reach * 2, -reach * 2, -reach * 2).contains(x, y))
+                continue;                          // (inside: what is under it)
+            return m;
+        }
+        const QVariantList path = m[QStringLiteral("path")].toList();
+        if (path.isEmpty())
+            return m;
+        for (const QVariant &s : path) {
+            const QVariantList pts = s.toList();
+            for (int k = 1; k < pts.size(); ++k) {
+                const QPointF a = pts[k - 1].toPointF(), b = pts[k].toPointF(), p(x, y), d = b - a;
+                const double len = d.x() * d.x() + d.y() * d.y();
+                const double t = len > 0 ? qBound(0.0, QPointF::dotProduct(p - a, d) / len, 1.0) : 0;
+                const QPointF o = p - (a + d * t);
+                if (o.x() * o.x() + o.y() * o.y() <= reach * reach)
+                    return m;
+            }
+        }
+    }
+    return {};
 }
 
 bool PdfDocument::addNote(int page, double x, double y, const QString &text, const QColor &color)
@@ -733,7 +1284,16 @@ bool PdfDocument::editAnnotation(int page, int index, const QString &text, const
         if (!a)
             return false;
         const float rgb[3] = {float(color.redF()), float(color.greenF()), float(color.blueF())};
-        pdf_set_annot_color(m_ctx, a, 3, rgb);
+        const enum pdf_annot_type kind = pdf_annot_type(m_ctx, a);
+        if (kind == PDF_ANNOT_FREE_TEXT) {
+            const char *font = nullptr;
+            float size = 12, was[4];
+            int n = 0;
+            pdf_annot_default_appearance(m_ctx, a, &font, &size, &n, was);
+            pdf_set_annot_default_appearance(m_ctx, a, "Helv", size > 0 ? size : 12, 3, rgb);
+        } else if (kind != PDF_ANNOT_STAMP) {
+            pdf_set_annot_color(m_ctx, a, 3, rgb);
+        }
         pdf_set_annot_contents(m_ctx, a, t.constData());
         pdf_update_annot(m_ctx, a);
         if (pdf_annot_type(m_ctx, a) == PDF_ANNOT_HIGHLIGHT)
@@ -754,43 +1314,164 @@ bool PdfDocument::removeAnnotation(int page, int index)
     });
 }
 
+bool PdfDocument::moveAnnotation(int page, int index, double dx, double dy)
+{
+    QMutexLocker l(&m_lock);
+    return changeAnnots(l, page, "move", [&](pdf_page *pp) {
+        pdf_annot *a = nthAnnot(m_ctx, pp, index);
+        if (!a)
+            return false;
+        switch (pdf_annot_type(m_ctx, a)) {
+        case PDF_ANNOT_INK: {
+            QVector<QVector<fz_point>> all;
+            for (int k = 0; k < pdf_annot_ink_list_count(m_ctx, a); ++k) {
+                QVector<fz_point> s;
+                for (int v = 0; v < pdf_annot_ink_list_stroke_count(m_ctx, a, k); ++v)
+                    s.append(pdf_annot_ink_list_stroke_vertex(m_ctx, a, k, v));
+                all.append(s);
+            }
+            pdf_clear_annot_ink_list(m_ctx, a);
+            for (const auto &s : std::as_const(all)) {
+                pdf_add_annot_ink_list_stroke(m_ctx, a);
+                for (const fz_point &q : s)
+                    pdf_add_annot_ink_list_stroke_vertex(m_ctx, a, fz_make_point(q.x + dx, q.y + dy));
+            }
+            break;
+        }
+        case PDF_ANNOT_LINE: {
+            fz_point p, q;
+            pdf_annot_line(m_ctx, a, &p, &q);
+            pdf_set_annot_line(m_ctx, a, fz_make_point(p.x + dx, p.y + dy), fz_make_point(q.x + dx, q.y + dy));
+            break;
+        }
+        case PDF_ANNOT_TEXT: case PDF_ANNOT_FREE_TEXT: case PDF_ANNOT_SQUARE: case PDF_ANNOT_CIRCLE: case PDF_ANNOT_STAMP: {
+            const fz_rect r = pdf_annot_rect(m_ctx, a);
+            pdf_set_annot_rect(m_ctx, a, fz_make_rect(r.x0 + dx, r.y0 + dy, r.x1 + dx, r.y1 + dy));
+            break;
+        }
+        default:
+            return false;                          // markup belongs to its text
+        }
+        pdf_update_annot(m_ctx, a);
+        return true;
+    });
+}
+
+QString PdfDocument::annotationsText() const
+{
+    static const QHash<QString, QString> names = {
+        {QStringLiteral("highlight"), QStringLiteral("Highlight")}, {QStringLiteral("underline"), QStringLiteral("Underline")},
+        {QStringLiteral("strike"), QStringLiteral("Strikethrough")}, {QStringLiteral("note"), QStringLiteral("Note")}, {QStringLiteral("text"), QStringLiteral("Text")}};
+    QString out = QStringLiteral("# ") + (m_title.isEmpty() ? fileName() : m_title) + QStringLiteral("\n");
+    for (int i = 0; i < m_annots.size(); ++i) {
+        bool head = false;
+        for (const QVariant &v : m_annots[i]) {
+            const QVariantMap m = v.toMap();
+            const QString type = m.value(QStringLiteral("type")).toString(), text = m.value(QStringLiteral("text")).toString().trimmed();
+            if (text.isEmpty())
+                continue;                          // (a drawing has no words)
+            if (!head)
+                out += QStringLiteral("\n## Page ") + pageLabel(i) + QStringLiteral("\n\n");
+            head = true;
+            const bool quote = type == QLatin1String("highlight") || type == QLatin1String("underline") || type == QLatin1String("strike");
+            out += QStringLiteral("- **") + names.value(type, QStringLiteral("Annotation")) + QStringLiteral(":** ")
+                 + (quote ? QStringLiteral("“") + text.simplified() + QStringLiteral("”") : QString(text).replace(QLatin1Char('\n'), QLatin1String("\n  "))) + QLatin1Char('\n');
+        }
+    }
+    return out;
+}
+
+// the document as it is now, as one whole file. swap: over a file that exists, only once it is
+// written completely
+bool PdfDocument::writeFile(const QString &path, bool swap)
+{
+    // caller holds m_lock
+    const QString target = swap ? path + QStringLiteral(".shade-tmp") : path;
+    const QByteArray t = QFile::encodeName(target);
+    bool ok = false;
+    fz_var(ok);
+    fz_try(m_ctx)
+    {
+        pdf_write_options o = pdf_default_write_options;
+        o.do_garbage = 3;                          // what nothing refers to any more: deleted pages
+        o.do_compress = 1;
+        pdf_save_document(m_ctx, m_pdf, t.constData(), &o);
+        ok = true;
+    }
+    fz_catch(m_ctx) m_error = QString::fromUtf8(fz_caught_message(m_ctx));
+    if (!ok) {
+        QFile::remove(target);
+        return false;
+    }
+    if (!swap)
+        return true;
+    if (const QFileInfo was(path); was.exists())
+        QFile::setPermissions(target, was.permissions());
+    if (::rename(t.constData(), QFile::encodeName(path).constData()) == 0)      // replaces it at once, or not at all
+        return true;
+    m_error = QStringLiteral("The file could not be replaced");
+    QFile::remove(target);
+    return false;
+}
+
+bool PdfDocument::saveCopy(const QString &path)
+{
+    if (!m_pdf)
+        return false;
+    QMutexLocker l(&m_lock);
+    bool ok = false;
+    fz_var(ok);
+    fz_try(m_ctx)
+    {
+        pdf_save_snapshot(m_ctx, m_pdf, QFile::encodeName(path).constData());    // leaves the open one as it is
+        ok = true;
+    }
+    fz_catch(m_ctx) ok = false;
+    return ok;
+}
+
+bool PdfDocument::saveAs(const QString &pathOrUrl)
+{
+    const QString path = pathOrUrl.startsWith(QLatin1String("file:")) ? QUrl(pathOrUrl).toLocalFile() : pathOrUrl;
+    if (path == m_path)
+        return save();
+    if (!m_pdf) {                                  // EPUB, XPS …: as it is
+        QFile::remove(path);
+        return QFile::copy(m_path, path) && open(path);
+    }
+    const QString password = m_password;
+    QMutexLocker l(&m_lock);
+    if (!writeFile(path, true)) {
+        l.unlock();
+        emit failed(QStringLiteral("Could not save the document: ") + m_error);
+        m_error.clear();
+        return false;
+    }
+    l.unlock();
+    m_password = password;                         // the copy has the same one
+    return load(path, true);
+}
+
 bool PdfDocument::save()
 {
     if (!m_pdf || !m_dirty)
         return !m_dirty;
     QMutexLocker l(&m_lock);
-    const QByteArray target = QFile::encodeName(m_path);
     bool ok = false;
     // append the changes when the file allows it (and is still the one we read: appending to a
     // file another program rewrote would break it); otherwise write a new file and swap it in
-    if (!m_stale && pdf_can_be_saved_incrementally(m_ctx, m_pdf)) {
+    if (!m_stale && !m_pagesTouched && pdf_can_be_saved_incrementally(m_ctx, m_pdf)) {
         pdf_write_options o = pdf_default_write_options;
         o.do_incremental = 1;
         fz_try(m_ctx)
         {
-            pdf_save_document(m_ctx, m_pdf, target.constData(), &o);
+            pdf_save_document(m_ctx, m_pdf, QFile::encodeName(m_path).constData(), &o);
             ok = true;
         }
         fz_catch(m_ctx) ok = false;
     }
-    if (!ok) {
-        const QString tmp = m_path + QStringLiteral(".shade-tmp");
-        const QByteArray t = QFile::encodeName(tmp);
-        pdf_write_options o = pdf_default_write_options;
-        o.do_garbage = 1;
-        fz_try(m_ctx)
-        {
-            pdf_save_document(m_ctx, m_pdf, t.constData(), &o);
-            ok = true;
-        }
-        fz_catch(m_ctx) ok = false;
-        if (ok) {
-            QFile::remove(m_path + QStringLiteral(".shade-old"));
-            ok = QFile::rename(m_path, m_path + QStringLiteral(".shade-old")) && QFile::rename(tmp, m_path);
-            if (ok)
-                QFile::remove(m_path + QStringLiteral(".shade-old"));
-        }
-    }
+    if (!ok)
+        ok = writeFile(m_path, true);
     l.unlock();
     if (ok) {
         // read the file back: MuPDF's in-memory document no longer matches the file after a
@@ -798,8 +1479,8 @@ bool PdfDocument::save()
         // next save must append to what is really on disk. The history restarts here.
         load(m_path, true);
     } else {
-        m_error = QStringLiteral("could not save annotations");
-        emit loaded();
+        emit failed(QStringLiteral("Could not save the document: ") + m_error);
+        m_error.clear();
     }
     return ok;
 }

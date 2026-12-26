@@ -11,7 +11,7 @@ QtObject {
         while (v >= 1024 && i < u.length - 1) { v /= 1024; ++i; }
         return (i === 0 || v >= 10 ? Math.round(v) : v.toFixed(1)) + " " + u[i];
     }
-    // today 20:58 · yesterday 09:10 · 24 Nov 16:40 · 12 Oct 2025
+    // Today 20:58 · Yesterday 09:10 · 24 Nov 16:40 · 12 Oct 2025
     function when(d) {
         if (!d || isNaN(d.getTime())) return "";
         const now = new Date();
@@ -19,8 +19,8 @@ QtObject {
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const days = Math.round((today - day) / 86400000);
         const hm = Qt.formatTime(d, "HH:mm");
-        if (days === 0) return "today " + hm;
-        if (days === 1) return "yesterday " + hm;
+        if (days === 0) return "Today " + hm;
+        if (days === 1) return "Yesterday " + hm;
         if (d.getFullYear() === now.getFullYear()) return Qt.formatDate(d, "d MMM") + " " + hm;
         return Qt.formatDate(d, "d MMM yyyy");
     }
@@ -54,6 +54,10 @@ QtObject {
     function thumb(m, width) {
         return hasPicture(m) ? "image://thumb/" + Math.round(width) + "/" + m.modified.getTime() + "/" + encodeURIComponent(m.path) : "";
     }
+    // a document's page (thumbs.cpp reads the number after the date)
+    function page(m, width, n) { return "image://thumb/" + Math.round(width) + "/" + m.modified.getTime() + "." + n + "/" + encodeURIComponent(m.path); }
+    // whether a path is a folder: from the last listing it was seen in (Main sets it)
+    property var isDir: (p) => false
     // the deepest place a path is under: a phone, Nextcloud, a drive, home (null: only /)
     function rootOf(p) {
         let best = null;
@@ -69,5 +73,12 @@ QtObject {
     // on another machine (a phone, rclone, sshfs …): nothing that reads every file, like measuring
     function isRemote(p) { const r = rootOf(p); return !!r && !!r.remote }
     // ~/thesis for paths under home
+    // sizes and dates start with the biggest / newest
+    function bigFirst(sortKey) { return sortKey === "size" || sortKey === "modified" || sortKey === "created"; }
+    // what the two directions are called: [ascending, descending]
+    function directions(sortKey) {
+        return sortKey === "size" ? ["Smallest first", "Largest first"]
+             : sortKey === "modified" || sortKey === "created" ? ["Oldest first", "Newest first"] : ["A to Z", "Z to A"];
+    }
     function tilde(p) { return p && p.startsWith(homePath) ? "~" + p.slice(homePath.length) : p; }
 }

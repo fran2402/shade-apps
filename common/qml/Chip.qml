@@ -20,7 +20,7 @@ Rectangle {
         anchors.centerIn: parent
         spacing: Theme.px(6)
         Icon { visible: c.icon.length > 0; name: c.icon; size: Theme.px(14); color: c.on ? Theme.textPrimary : Theme.textFaint; anchors.verticalCenter: parent.verticalCenter }
-        Txt { text: c.text; color: c.on ? Theme.textPrimary : Theme.textFaint; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong; anchors.verticalCenter: parent.verticalCenter }
+        Txt { text: Theme.cap(c.text); color: c.on ? Theme.textPrimary : Theme.textFaint; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong; anchors.verticalCenter: parent.verticalCenter }
     }
     MouseArea { id: area; anchors.fill: parent; enabled: c.interactive; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { c.on = !c.on; c.toggled(c.on) } }
 }

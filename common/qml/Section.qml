@@ -6,6 +6,7 @@ Item {
     property string icon
     property string text
     property string context
+    property color iconColor: Theme.primary
     default property alias trailing: extra.data
     implicitHeight: Theme.px(22)
     implicitWidth: Theme.px(200)
@@ -24,7 +25,7 @@ Item {
             name: root.icon
             weight: "duotone"
             size: Theme.px(15)
-            color: Theme.primary
+            color: root.iconColor
             anchors.verticalCenter: parent.verticalCenter
         }
         Txt {

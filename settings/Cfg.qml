@@ -15,9 +15,11 @@ QtObject {
         const v = data[key];
         return v === undefined || v === null ? fallback : v;
     }
-    function set(key, value) {
+    // noHistory: undo itself writes through here without recording a new step
+    function set(key, value, noHistory) {
+        if (!noHistory) Ui.remember({ kind: "cfg", key: key, old: data[key] });
         const d = Object.assign({}, data);
-        d[key] = value;
+        if (value === undefined) delete d[key]; else d[key] = value;
         data = d;
         saver.restart();
     }
@@ -29,9 +31,11 @@ QtObject {
     // rebuild the boot splash, as root, so settings stay out of it: glass.* and colors.* live here,
     // in settings.json, where the shell, the frame and the bars read them.)
     readonly property string wallConf: Sys.home + "/.config/quickshell/wall/config.json"
-    function setWall(changes) {
-        const w = Object.assign({}, Sys.readJson(wallConf) || {}, changes);
-        if (!Sys.writeJson(wallConf, w)) Ui.toast("couldn't write " + wallConf, true);
+    function setWall(changes, noHistory) {
+        const before = Sys.readJson(wallConf) || {};
+        if (!noHistory) Ui.remember({ kind: "wall", key: "wallpaper", old: before });
+        const w = noHistory ? Object.assign({}, changes) : Object.assign({}, before, changes);
+        if (!Sys.writeJson(wallConf, w)) Ui.toast("Could not write " + wallConf, true);
         return w;
     }
 

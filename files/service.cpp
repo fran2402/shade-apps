@@ -1,9 +1,12 @@
 // `shade-files --service`: the D-Bus side, started by the bus when something asks for it.
+//  · org.shade.Files: `shade-files [folder]` itself (launcher.cpp)
 //  · org.freedesktop.FileManager1: apps' "show in folder" / "open containing folder"
 //  · org.freedesktop.impl.portal.FileChooser (as org.freedesktop.impl.portal.desktop.shade):
 //    the open / save dialogs of apps that go through xdg-desktop-portal, answered by a
-//    `shade-files --choose …` window (chooser.h).
-// It quits after a while with nothing to do; the bus starts it again when needed.
+//    `--choose …` window (chooser.h).
+// Building a window takes most of a second, so the next one always stands ready: a
+// `shade-files-window --spare`, built but not shown, told on stdin what to open. It stays for the
+// session: the windows are its children, each still a process of its own.
 #include "service.h"
 
 #include <QCoreApplication>
@@ -15,32 +18,89 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMimeDatabase>
 #include <QProcess>
+#include <QSettings>
 #include <QTimer>
 #include <QUrl>
+#include <utility>
 
-static QTimer *idle;
-static int busy = 0;                  // choosers open: no quitting under them
+static QProcess *spare = nullptr;      // the window standing ready
 
-static void touch()
+QString Service::windowProgram()
 {
-    idle->start();
+    return QCoreApplication::applicationDirPath() + QStringLiteral("/shade-files-window");
 }
 
-static void launch(const QStringList &args, const QString &startupId)
+static QProcess *startWindow()
 {
-    QProcess p;
-    p.setProgram(QCoreApplication::applicationFilePath());
-    p.setArguments(args);
+    auto *p = new QProcess;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    if (!startupId.isEmpty())
-        env.insert(QStringLiteral("XDG_ACTIVATION_TOKEN"), startupId);   // so the window gets the focus
-    p.setProcessEnvironment(env);
-    p.startDetached();
+    // these belong to whatever started the service: a window would open on that workspace
+    for (const char *v : {"HL_INITIAL_WORKSPACE_TOKEN", "XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"})
+        env.remove(QString::fromLatin1(v));
+    p->setProcessEnvironment(env);
+    p->setProgram(Service::windowProgram());
+    p->setArguments({QStringLiteral("--spare")});
+    p->setProcessChannelMode(QProcess::ForwardedErrorChannel);
+    auto gone = [p] {
+        if (spare == p)
+            spare = nullptr;           // the next request starts another
+        p->deleteLater();
+    };
+    QObject::connect(p, &QProcess::finished, p, gone);
+    QObject::connect(p, &QProcess::errorOccurred, p, [gone](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)
+            gone();
+    });
+    p->start();
+    return p;
+}
+
+static void stock()
+{
+    if (!spare)
+        spare = startWindow();
+}
+
+// a window for these arguments (main.cpp reads them like a command line's)
+static QProcess *launch(const QStringList &args, const QString &startupId)
+{
+    QProcess *p = spare ? std::exchange(spare, nullptr) : startWindow();
+    const QJsonObject request{{QStringLiteral("args"), QJsonArray::fromStringList(args)}, {QStringLiteral("token"), startupId}};
+    p->write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
+    p->closeWriteChannel();
+    QTimer::singleShot(700, qApp, stock);      // once this one has come up
+    return p;
+}
+
+// the spare was built with the old program, or the old font and scale (Settings → Appearance)
+static void watchForStale(QObject *parent)
+{
+    auto *watch = new QFileSystemWatcher(parent);
+    auto *settle = new QTimer(parent);
+    settle->setSingleShot(true);
+    settle->setInterval(1000);
+    auto files = [] {
+        return QStringList{Service::windowProgram(), QSettings(QStringLiteral("shade"), QStringLiteral("shade-apps")).fileName()};
+    };
+    auto look = [watch, files] {               // replaced files have to be watched again
+        for (const QString &f : files())
+            if (QFileInfo::exists(f) && !watch->files().contains(f))
+                watch->addPath(f);
+    };
+    look();
+    QObject::connect(watch, &QFileSystemWatcher::fileChanged, settle, qOverload<>(&QTimer::start));
+    QObject::connect(settle, &QTimer::timeout, parent, [look] {
+        look();
+        if (QProcess *old = std::exchange(spare, nullptr))
+            old->closeWriteChannel();          // end of its stdin: it quits
+        stock();
+    });
 }
 
 static QString localPath(const QString &uri)
@@ -49,6 +109,18 @@ static QString localPath(const QString &uri)
     return u.isLocalFile() ? u.toLocalFile() : u.scheme().isEmpty() ? uri : QString();
 }
 
+class Files : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.shade.Files")
+public slots:
+    // a folder, a file (its folder, with it selected) or "" (the last folder)
+    void Open(const QString &path, const QString &startupId)
+    {
+        launch(path.isEmpty() ? QStringList() : QStringList{path}, startupId);
+    }
+};
+
 class FileManager1 : public QObject
 {
     Q_OBJECT
@@ -56,7 +128,6 @@ class FileManager1 : public QObject
 public slots:
     void ShowFolders(const QStringList &uris, const QString &startupId)
     {
-        touch();
         for (const QString &u : uris)
             if (const QString p = localPath(u); !p.isEmpty())
                 launch({p}, startupId);
@@ -64,7 +135,6 @@ public slots:
     // a file: its folder, with it selected (shade-files does that for a file it's given)
     void ShowItems(const QStringList &uris, const QString &startupId)
     {
-        touch();
         QStringList seen;
         for (const QString &u : uris) {
             const QString p = localPath(u);
@@ -213,21 +283,12 @@ private:
     {
         setDelayedReply(true);
         const QDBusMessage call = message();
-        auto *p = new QProcess(this);
-        p->setProgram(QCoreApplication::applicationFilePath());
-        p->setArguments(args);
-        p->setStandardInputFile(QProcess::nullDevice());
-        p->setProcessChannelMode(QProcess::SeparateChannels);
-        ++busy;
-        idle->stop();
-        auto reply = [call, p](uint code, const QStringList &uris) {
+        QProcess *p = launch(args, {});
+        auto reply = [call](uint code, const QStringList &uris) {
             QVariantMap results;
             if (code == 0)
                 results.insert(QStringLiteral("uris"), uris);
             QDBusConnection::sessionBus().send(call.createReply(QVariantList{QVariant::fromValue(code), results}));
-            p->deleteLater();
-            if (--busy == 0)
-                touch();
         };
         connect(p, &QProcess::finished, this, [p, reply, namesInFolder](int code, QProcess::ExitStatus status) {
             if (status != QProcess::NormalExit || code != 0) {
@@ -249,7 +310,6 @@ private:
             if (e == QProcess::FailedToStart)
                 reply(2, {});
         });
-        p->start();
     }
 };
 
@@ -258,17 +318,14 @@ int Service::run(int argc, char **argv)
     QCoreApplication app(argc, argv);
     app.setOrganizationName(QStringLiteral("shade"));
     app.setApplicationName(QStringLiteral("shade-files"));
-    idle = new QTimer(&app);
-    idle->setSingleShot(true);
-    idle->setInterval(10 * 60 * 1000);
-    QObject::connect(idle, &QTimer::timeout, &app, [] { if (busy == 0) QCoreApplication::quit(); });
-    touch();
 
     QDBusConnection bus = QDBusConnection::sessionBus();
+    Files files;
     FileManager1 fm;
     FileChooser chooser;
     bool any = false;
     if (bus.registerObject(QStringLiteral("/org/freedesktop/FileManager1"), &fm, QDBusConnection::ExportAllSlots)
+        && bus.registerObject(QStringLiteral("/org/shade/Files"), &files, QDBusConnection::ExportAllSlots)
         && bus.registerService(QStringLiteral("org.freedesktop.FileManager1")))
         any = true;
     if (bus.registerObject(QStringLiteral("/org/freedesktop/portal/desktop"), &chooser, QDBusConnection::ExportAllSlots)
@@ -278,6 +335,8 @@ int Service::run(int argc, char **argv)
         qWarning("shade-files --service: the bus names are taken (%s)", qPrintable(bus.lastError().message()));
         return 1;
     }
+    watchForStale(&app);
+    stock();
     return app.exec();
 }
 

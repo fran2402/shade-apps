@@ -1,0 +1,10 @@
+[Unit]
+Description=shade: keep the local AI index up to date (Settings → Local AI)
+After=ollama.service
+Wants=ollama.service
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+ExecStart=%h/.local/bin/shade-ai index

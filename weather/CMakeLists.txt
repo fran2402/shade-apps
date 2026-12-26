@@ -16,3 +16,5 @@ target_link_libraries(shade-weather PRIVATE Qt6::Positioning Qt6::WebEngineCore 
 
 install(TARGETS shade-weather RUNTIME DESTINATION bin)
 install(FILES shade-weather.desktop DESTINATION share/applications)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../icons/icon.cmake)
+shade_icon(shade-weather)

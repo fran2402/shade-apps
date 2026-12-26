@@ -3,14 +3,24 @@ import QtQuick.Controls.Basic as C
 import Shade
 
 // Left column: places (and pinned folders, each with its own icon), drives with their free space,
-// linked folders (Nextcloud over rclone, sshfs, shares), phones (KDE Connect: a click opens their
-// files), tags, and the trash at the bottom.
+// linked folders (Nextcloud over rclone, sshfs, servers), phones (KDE Connect: a click opens their
+// files), saved searches, tags, and the trash at the bottom. A drive that isn't mounted is mounted by
+// a click (an encrypted one asks for its passphrase); its button unmounts or ejects it.
 Item {
     id: side
     property string current: ""            // the folder shown, to mark its place
     property string currentTag: ""
     signal go(string path)
     signal showTag(string tag)
+    property bool recent: false
+    signal showRecent()
+    property var searches: []               // saved: [{ name, path, query, filter }]
+    property var search: null
+    signal showSearch(var search)
+    signal removeSearch(var search)
+    signal serverAsked()
+    signal unlockAsked(string object, string name)
+    signal newTab(string path)              // a middle click
     signal iconAsked(string path, real x, real y)     // a pin's icon was clicked: pick another
     signal dropped(var urls, string path, bool copy)
     property string opening: ""             // the phone being mounted
@@ -28,6 +38,10 @@ Item {
         property color trailingColor: Theme.textFaint
         property bool here: false
         property string dropPath: ""
+        property string side_: ""            // the button at the end while the mouse is over: its icon
+        property string sideTip: ""
+        signal sideClicked()
+        readonly property alias over: hov.containsMouse
         property bool pinned: false
         signal clicked()
         width: parent ? parent.width : 0
@@ -59,8 +73,8 @@ Item {
         }
         Txt {
             id: tr
-            visible: !unpin.visible
-            text: r.trailing
+            visible: !unpin.visible && !sideButton.visible
+            text: Theme.cap(r.trailing)
             color: r.trailingColor
             font.weight: Theme.wBody
             font.pixelSize: Theme.fsCaption
@@ -73,7 +87,21 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: r.clicked()
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+            onClicked: (m) => { if (m.button === Qt.MiddleButton) { if (r.dropPath.length) side.newTab(r.dropPath) } else r.clicked() }
+        }
+        IconButton {
+            id: sideButton
+            visible: r.side_.length > 0 && (hov.containsMouse || hovered)
+            compact: true
+            height: Theme.px(22)
+            iconSize: Theme.px(12)
+            icon: r.side_
+            tip: r.sideTip
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.px(4)
+            anchors.verticalCenter: parent.verticalCenter
+            onClicked: r.sideClicked()
         }
         // a pin: its icon picks another icon, the × unpins
         MouseArea {
@@ -90,7 +118,7 @@ Item {
             height: Theme.px(22)
             iconSize: Theme.px(10)
             icon: "x"
-            tip: "unpin (Ctrl+P in it)"
+            tip: "Unpin"
             anchors.right: parent.right
             anchors.rightMargin: Theme.px(4)
             anchors.verticalCenter: parent.verticalCenter
@@ -124,13 +152,14 @@ Item {
             spacing: Theme.px(2)
 
             Section { width: parent.width; text: "places" }
+            Row_ { icon: "clock-counter-clockwise"; text: "Recent"; here: side.recent; onClicked: side.showRecent() }
             Repeater {
                 model: Ops.places
                 delegate: Row_ {
                     required property var modelData
                     icon: modelData.icon
                     text: modelData.name
-                    here: side.currentTag === "" && side.current === modelData.path
+                    here: side.current === modelData.path
                     dropPath: modelData.path
                     pinned: modelData.pinned
                     onClicked: side.go(modelData.path)
@@ -140,25 +169,36 @@ Item {
             Item { width: 1; height: Theme.s3 }
             Rectangle { width: parent.width; height: 1; color: Theme.divider }
             Item { width: 1; height: Theme.s2 }
-            Section { width: parent.width; text: "devices" }
+            Section {
+                width: parent.width
+                text: "devices"
+                IconButton { compact: true; height: Theme.px(22); iconSize: Theme.px(13); icon: "network"; tip: "Connect to server"; onClicked: side.serverAsked() }
+            }
             Repeater {
                 model: Ops.drives
                 delegate: Item {
                     required property var modelData
-                    readonly property real used: modelData.total > 0 ? 1 - modelData.free / modelData.total : 0
+                    readonly property bool mounted: modelData.path.length > 0
+                    readonly property real used: mounted && modelData.total > 0 ? 1 - modelData.free / modelData.total : 0
                     width: col.width
-                    height: Theme.px(42)
+                    height: mounted ? Theme.px(42) : driveRow.height
                     Row_ {
                         id: driveRow
                         width: parent.width
-                        icon: "hard-drives"
+                        icon: modelData.encrypted ? "lock-simple" : modelData.removable ? "usb" : "hard-drives"
                         text: modelData.name
-                        trailing: Fmt.size(modelData.free) + " free"
-                        here: side.currentTag === "" && side.current === modelData.path
+                        trailing: mounted ? Fmt.size(modelData.free) + " free" : modelData.encrypted ? "locked" : Fmt.size(modelData.total)
+                        here: mounted && side.current === modelData.path
                         dropPath: modelData.path
-                        onClicked: side.go(modelData.path)
+                        opacity: mounted || over ? 1 : 0.65
+                        onClicked: mounted ? side.go(modelData.path) : modelData.encrypted ? side.unlockAsked(modelData.object, modelData.name) : Ops.mountDrive(modelData.object)
+                        // the system's own drive has none
+                        side_: !mounted || !modelData.object.length || modelData.path === "/" || modelData.path === "/home" ? "" : "eject"
+                        sideTip: modelData.removable ? "Eject" : "Unmount"
+                        onSideClicked: Ops.releaseDrive(modelData.object, modelData.removable)
                     }
                     Rectangle {                    // how full it is
+                        visible: mounted
                         anchors.left: parent.left
                         anchors.leftMargin: Theme.px(10)
                         anchors.right: parent.right
@@ -183,7 +223,10 @@ Item {
                     icon: modelData.icon
                     text: modelData.name
                     trailing: modelData.total > 0 ? Fmt.size(modelData.free) + " free" : modelData.detail
-                    here: side.currentTag === "" && (side.current === modelData.path || side.current.startsWith(modelData.path + "/"))
+                    side_: "eject"
+                    sideTip: "Disconnect"
+                    onSideClicked: Ops.disconnectMount(modelData.path)
+                    here: side.current.length > 0 && (side.current === modelData.path || side.current.startsWith(modelData.path + "/"))
                     dropPath: modelData.path
                     onClicked: side.go(modelData.path)
                 }
@@ -195,10 +238,10 @@ Item {
                     readonly property bool opening: side.opening === modelData.id
                     icon: "device-mobile"
                     text: modelData.name
-                    trailing: opening ? "opening…" : modelData.reachable ? "connected" : "offline"
+                    trailing: opening ? "connecting…" : modelData.reachable ? "connected" : "offline"
                     trailingColor: modelData.reachable ? Theme.green : Theme.textFaint
                     readonly property string mount: modelData.path || ""
-                    here: side.currentTag === "" && mount.length > 0
+                    here: mount.length > 0
                           && (side.current === mount || side.current.startsWith(mount + "/"))
                     dropPath: mount
                     // a connected phone: mount its storage and open it; otherwise look again
@@ -214,6 +257,21 @@ Item {
             Item { width: 1; height: Theme.s3 }
             Rectangle { width: parent.width; height: 1; color: Theme.divider }
             Item { width: 1; height: Theme.s2 }
+            Section { visible: side.searches.length > 0; width: parent.width; text: "saved searches" }
+            Repeater {
+                model: side.searches
+                delegate: Row_ {
+                    required property var modelData
+                    icon: "magnifying-glass"
+                    text: modelData.name
+                    here: !!side.search && side.search.name === modelData.name
+                    side_: "x"
+                    sideTip: "Remove saved search"
+                    onSideClicked: side.removeSearch(modelData)
+                    onClicked: side.showSearch(modelData)
+                }
+            }
+            Item { visible: side.searches.length > 0; width: 1; height: Theme.s3 }
             Section { width: parent.width; text: "tags" }
             Flow {
                 width: parent.width
@@ -257,7 +315,7 @@ Item {
                 visible: Ops.tags.length === 0
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: "tag a file from its details on the right"
+                text: "No tags. Add tags in the details panel."
                 color: Theme.textFaint
                 font.weight: Theme.wBody
                 font.pixelSize: Theme.fsCaption
@@ -276,9 +334,9 @@ Item {
         id: trashRow
         anchors.bottom: parent.bottom
         icon: "trash"
-        text: "trash"
+        text: "Trash"
         trailing: Ops.trashCount ? Ops.trashCount + (Ops.trashCount === 1 ? " item" : " items") : "empty"
-        here: side.currentTag === "" && side.current === Ops.trashPath
+        here: side.current === Ops.trashPath
         onClicked: side.go(Ops.trashPath)
         DropArea {                          // drop files on the trash: trashed
             anchors.fill: parent

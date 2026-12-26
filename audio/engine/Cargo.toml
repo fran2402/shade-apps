@@ -1,0 +1,30 @@
+[package]
+name = "shade-audio-engine"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "SoundCraft's engine behind the office apps' bridge, for shade-audio"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+# the thread, the C interface and the care for unsaved work, as the office apps have it
+shade-office-bridge = { path = "../../office/engine/bridge" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+rustfft = "6"
+log = "0.4"
+# SoundCraft (MIT or Apache-2.0), pinned: raise the commit on purpose, then run the tests here
+soundcraft-time = { git = "https://github.com/storytold/soundcraft", rev = "efe23fd18d85bdf77d7e94838c5863b7cd07a3ec" }
+soundcraft-dsp = { git = "https://github.com/storytold/soundcraft", rev = "efe23fd18d85bdf77d7e94838c5863b7cd07a3ec" }
+soundcraft-model = { git = "https://github.com/storytold/soundcraft", rev = "efe23fd18d85bdf77d7e94838c5863b7cd07a3ec" }
+soundcraft-mix = { git = "https://github.com/storytold/soundcraft", rev = "efe23fd18d85bdf77d7e94838c5863b7cd07a3ec" }
+soundcraft-engine = { git = "https://github.com/storytold/soundcraft", rev = "efe23fd18d85bdf77d7e94838c5863b7cd07a3ec" }
+soundcraft-playback = { git = "https://github.com/storytold/soundcraft", rev = "efe23fd18d85bdf77d7e94838c5863b7cd07a3ec" }
+soundcraft-clap-host = { git = "https://github.com/storytold/soundcraft", rev = "efe23fd18d85bdf77d7e94838c5863b7cd07a3ec" }
+soundcraft-vst3-host = { git = "https://github.com/storytold/soundcraft", rev = "efe23fd18d85bdf77d7e94838c5863b7cd07a3ec" }
+craft-audio = { version = "0.1.0", features = ["aac-encode", "alac-encode", "mp3-encode"], git = "https://github.com/storytold/craft-libs", rev = "abe14c9628064da59e386335f6ae2a4ecc97b016" }
+
+[profile.release]
+debug = false
+codegen-units = 16

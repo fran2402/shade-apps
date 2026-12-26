@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Printers
+GenericName=Printers and printing
+Comment=Manage printers, print jobs and print settings
+Exec=shade-print %f
+Icon=shade-print
+Terminal=false
+Categories=Settings;HardwareSettings;Printing;
+Keywords=printer;print;cups;ink;toner;
+StartupWMClass=shade-print

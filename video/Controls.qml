@@ -2,17 +2,19 @@ import QtQuick
 import Shade
 import ShadeVideo
 
-// The floating bar over the picture: the time line, then back / play / forward / next, the
-// volume, and the subtitle, audio, speed, A–B loop, frame, picture-in-picture and full-screen
-// buttons.
+// The floating bar over the picture: the time line (the shared slider, Seek), then back / play /
+// forward / next, the volume (the shared slider too: its speaker mutes), and the subtitle, audio,
+// speed, A–B loop and full-screen buttons. Frosted: the picture under it blurred. Subtitles, audio and speed
+// open a menu lined up with their button, which stays lit while it's open.
 Rectangle {
     id: bar
     required property var player
     required property var app
-    readonly property bool hovered: hover.hovered
+    property Item menuFor: null     // the button whose menu is open
+    readonly property bool hovered: hover.hovered || vol.typing || seek.typing
     // as the window narrows, optional controls drop out one at a time, least needed first, so the
     // two rows never meet. The rest (back, play, forward, mute, subtitles, full screen) always stay.
-    readonly property var optional: [volPct, abBtn, frameBtn, volSlider, audBtn, speedBtn, nextBtn, pipBtn]
+    readonly property var optional: [abBtn, audBtn, speedBtn, nextBtn]
     readonly property int drop: {
         const gap = Theme.px(4)
         let need = Theme.s3                       // the least room between the two rows
@@ -24,30 +26,27 @@ Rectangle {
         return k
     }
     function keeps(item) { return optional.indexOf(item) >= drop }
-    signal subtitles(Item at)   // at: the button, for the menu to open over
+    signal subtitles(Item at)   // at: the button, for its menu to line up with
     signal audio(Item at)
+    signal speed(Item at)
 
     height: col.implicitHeight + Theme.s3 * 2
     radius: Theme.rounding
-    color: Qt.rgba(0.04, 0.05, 0.04, 0.66)
+    color: Qt.rgba(0.04, 0.05, 0.04, 0.42)
     border.width: 1
     border.color: Theme.hair
+    Backdrop { z: -1; source: bar.player; radius: bar.radius }
     HoverHandler { id: hover }
 
     // a press on the bar shouldn't reach the picture (which would pause)
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: (w) => w.accepted = true }
 
-    // every control a small outlined box; on (checked): the accent outline
+    // every control a small outlined box; on (checked): the accent outline; its menu open: lit
     component Ctl: Button {
+        id: ctl
         compact: true
         kind: "outline"
-        color: checked ? Theme.selBg : hovered ? Theme.hoverBg : Qt.rgba(0, 0, 0, 0.25)
-    }
-    component Time: Text {
-        color: Theme.textPrimary
-        font.family: Theme.font
-        font.pixelSize: Theme.fsSmall
-        font.weight: Theme.wStrong
+        color: checked || bar.menuFor === ctl ? Theme.selBg : hovered ? Theme.hoverBg : Qt.rgba(0, 0, 0, 0.25)
     }
 
     Column {
@@ -59,26 +58,7 @@ Rectangle {
         anchors.rightMargin: Theme.s3
         spacing: Theme.s2
 
-        Row {
-            width: parent.width
-            spacing: Theme.s3
-            Time { id: cur; text: bar.app.fmt(bar.player.position); anchors.verticalCenter: parent.verticalCenter; width: Theme.px(52) }
-            Seek {
-                width: parent.width - cur.width - total.width - Theme.s3 * 2
-                player: bar.player
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            Time {
-                id: total
-                width: Theme.px(52)
-                horizontalAlignment: Text.AlignRight
-                anchors.verticalCenter: parent.verticalCenter
-                // click: the time left instead
-                property bool remaining: false
-                text: remaining ? "-" + bar.app.fmt(bar.player.duration - bar.player.position) : bar.app.fmt(bar.player.duration)
-                MouseArea { anchors.fill: parent; onClicked: parent.remaining = !parent.remaining }
-            }
-        }
+        Seek { id: seek; width: parent.width; player: bar.player; app: bar.app }
 
         Item {
             width: parent.width
@@ -98,37 +78,26 @@ Rectangle {
                 Ctl { icon: "arrow-clockwise"; text: "10"; tip: "forward 10 s (L)"; onClicked: bar.player.seek(10, true) }
                 Ctl { id: nextBtn; visible: bar.keeps(nextBtn); icon: "skip-forward"; enabled: bar.app.current + 1 < bar.app.queue.length; tip: "next in the queue (N)"; onClicked: bar.app.next() }
                 Item { width: Theme.s2; height: 1 }
-                Ctl {
-                    icon: bar.player.muted || bar.player.volume === 0 ? "speaker-x" : bar.player.volume < 50 ? "speaker-low" : "speaker-high"
-                    tip: "mute (M)"
-                    onClicked: bar.player.muted = !bar.player.muted
-                }
-                // the volume, drag or scroll
-                Item {
-                    id: volSlider
-                    visible: bar.keeps(volSlider)
-                    width: Theme.px(120); height: Theme.px(28)
+                // the volume: the speaker mutes; scrolling goes past 100 % (orange) as the keys do
+                Slide {
+                    id: vol
+                    text: "volume"          // (not shown: for a screen reader)
+                    bare: true
+                    implicitWidth: bar.width < Theme.px(560) ? Theme.px(150) : Theme.px(210)
+                    trackH: Theme.controlSm
                     anchors.verticalCenter: parent.verticalCenter
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width; height: Theme.px(5); radius: height / 2
-                        color: Qt.rgba(1, 1, 1, 0.18)
-                        Rectangle {
-                            width: parent.width * Math.min(1, bar.player.volume / 100)
-                            height: parent.height; radius: parent.radius
-                            color: bar.player.muted ? Theme.textFaint : bar.player.volume > 100 ? Theme.orange : Theme.tertiary
-                        }
-                    }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        function set(x) { bar.player.muted = false; bar.player.volume = Math.round(Math.max(0, Math.min(1, x / width)) * 100) }
-                        onPressed: (m) => set(m.x)
-                        onPositionChanged: (m) => { if (pressed) set(m.x) }
-                        onWheel: (w) => bar.player.volume = bar.player.volume + (w.angleDelta.y > 0 ? 5 : -5)
-                    }
+                    icon: bar.player.muted || bar.player.volume === 0 ? "speaker-x" : bar.player.volume < 50 ? "speaker-low" : "speaker-high"
+                    iconClickable: true
+                    iconAlert: bar.player.muted
+                    onIconClicked: bar.player.muted = !bar.player.muted
+                    from: 0; to: 100; step: 1; discrete: false; wheel: false
+                    activeFocusOnTab: false
+                    Binding on value { value: Math.min(100, bar.player.volume); when: !vol.pressed }
+                    fill: bar.player.muted ? Theme.textFaint : bar.player.volume > 100 ? Theme.orange : Theme.tertiary
+                    format: (v) => Math.round(bar.player.volume) + " %"
+                    onMoved: (v) => { bar.player.muted = false; bar.player.volume = v }
+                    WheelHandler { onWheel: (w) => bar.player.volume = bar.player.volume + (w.angleDelta.y > 0 ? 5 : -5) }
                 }
-                Time { id: volPct; visible: bar.keeps(volPct); text: Math.round(bar.player.volume) + " %"; color: Theme.textMuted; anchors.verticalCenter: parent.verticalCenter; width: Theme.px(40) }
             }
 
             Row {
@@ -158,10 +127,10 @@ Rectangle {
                     id: speedBtn
                     visible: bar.keeps(speedBtn)
                     icon: "gauge"
-                    text: (Math.round(bar.player.speed * 100) / 100) + "×"
+                    text: bar.app.speedText(bar.player.speed)
                     checked: Math.abs(bar.player.speed - 1) > 0.01
-                    tip: "speed: click to cycle, [ and ] to nudge"
-                    onClicked: bar.app.cycleSpeed()
+                    tip: "speed ([ and ] to nudge)"
+                    onClicked: bar.speed(speedBtn)
                 }
                 Ctl {
                     id: abBtn
@@ -172,8 +141,6 @@ Rectangle {
                     tip: bar.player.abA < 0 ? "loop from here… (B)" : bar.player.abB < 0 ? "…to here (B)" : "stop looping (B)"
                     onClicked: bar.player.command(["ab-loop"])
                 }
-                Ctl { id: frameBtn; visible: bar.keeps(frameBtn); icon: "camera"; tip: "save this frame (S)"; onClicked: bar.app.screenshot() }
-                Ctl { id: pipBtn; visible: bar.keeps(pipBtn); icon: "picture-in-picture"; checked: bar.app.pip; tip: "picture in picture (I)"; onClicked: bar.app.togglePip() }
                 Ctl { icon: bar.app.full ? "corners-in" : "corners-out"; tip: "full screen (F)"; onClicked: bar.app.toggleFull() }
             }
         }

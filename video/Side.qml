@@ -32,7 +32,7 @@ Item {
                 text: "chapters"
                 context: side.player.chapters.length ? String(side.player.chapters.length) : "none"
             }
-            Text {
+            Txt {
                 visible: !side.player.chapters.length
                 width: parent.width
                 text: side.player.idle ? "nothing playing" : "this file has no chapters"
@@ -48,7 +48,7 @@ Item {
                     height: Theme.px(32)
                     radius: Theme.rControl
                     color: on ? Theme.selBg : cm.containsMouse ? Theme.hoverBg : "transparent"
-                    Text {
+                    Txt {
                         id: at
                         x: Theme.s2
                         width: Theme.px(52)
@@ -57,13 +57,13 @@ Item {
                         color: parent.on ? Theme.primary : Theme.textFaint
                         font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wStrong
                     }
-                    Text {
+                    Txt {
                         anchors.left: at.right; anchors.right: parent.right; anchors.rightMargin: Theme.s2
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.title || ("chapter " + (index + 1))
                         elide: Text.ElideRight
                         color: parent.on ? Theme.textPrimary : Theme.textBody
-                        font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: parent.on ? Theme.wHeavy : Theme.wStrong
+                        font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: parent.on ? Theme.wStrong : Theme.wBody
                     }
                     MouseArea { id: cm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: side.player.seek(modelData.time) }
                 }
@@ -88,7 +88,7 @@ Item {
                 model: side.upNext.slice(0, 30)
                 delegate: QueueRow { required property var modelData; path: modelData.path; index: modelData.index }
             }
-            Text {
+            Txt {
                 visible: !side.upNext.length && !side.player.idle
                 width: parent.width
                 wrapMode: Text.WordWrap
@@ -109,13 +109,13 @@ Item {
         Row {
             spacing: Theme.s2
             Icon { name: "clock-counter-clockwise"; size: Theme.px(13); color: Theme.textFaint; anchors.verticalCenter: parent.verticalCenter }
-            Text { width: foot.width - Theme.px(24); wrapMode: Text.WordWrap; text: "resumes where you left off · remembers the subtitle and audio for each file"
+            Txt { width: foot.width - Theme.px(24); wrapMode: Text.WordWrap; text: "resumes where you left off · remembers the subtitle and audio for each file"
                 color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption }
         }
         Row {
             spacing: Theme.s2
             Icon { name: "cpu"; size: Theme.px(13); color: Theme.textFaint; anchors.verticalCenter: parent.verticalCenter }
-            Text {
+            Txt {
                 readonly property string hw: side.player.hwdec
                 text: side.player.idle ? "hardware decoding when it can"
                     : hw.length && hw !== "no" ? "hardware decoding · " + ({ vaapi: "VA-API", "vaapi-copy": "VA-API", nvdec: "NVDEC", "nvdec-copy": "NVDEC", vulkan: "Vulkan", "cuda": "CUDA" }[hw] || hw)
@@ -161,7 +161,7 @@ Item {
                 anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: Theme.px(3)
                 width: dl.implicitWidth + Theme.px(8); height: dl.implicitHeight + Theme.px(2); radius: Theme.px(2)
                 color: Qt.rgba(0, 0, 0, 0.7)
-                Text { id: dl; anchors.centerIn: parent; text: qr.info ? side.app.fmt(qr.info.duration) : ""; color: "white"; font.family: Theme.font; font.pixelSize: Theme.fsMicro; font.weight: Theme.wStrong }
+                Txt { id: dl; anchors.centerIn: parent; text: qr.info ? side.app.fmt(qr.info.duration) : ""; color: "white"; font.family: Theme.font; font.pixelSize: Theme.fsMicro; font.weight: Theme.wStrong }
             }
         }
         Column {
@@ -169,13 +169,13 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: Theme.s2
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.px(3)
-            Text {
+            Txt {
                 width: parent.width
                 text: side.app.fileName(qr.path).replace(/\.[a-z0-9]{2,4}$/i, "")
                 elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.WrapAnywhere
                 color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong
             }
-            Text {
+            Txt {
                 width: parent.width
                 elide: Text.ElideRight
                 text: !qr.info || !qr.info.width ? (qr.remote ? "link" : "") :

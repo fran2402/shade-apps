@@ -1,0 +1,10 @@
+[Unit]
+Description=shade: update the local AI index every hour
+
+[Timer]
+OnStartupSec=10min
+OnUnitActiveSec=1h
+Persistent=false
+
+[Install]
+WantedBy=timers.target

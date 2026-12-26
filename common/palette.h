@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QFileSystemWatcher>
+#include <QJsonObject>
 #include <QObject>
 #include <QProcess>
 #include <QVariantMap>
@@ -32,6 +33,7 @@ private:
     QString wallConfig() const;
     QString settingsPath() const;
     QString signature() const;
+    static QString tuning(const QJsonObject &s);
     QString cachePath() const;
 
     QVariantMap m_colors;

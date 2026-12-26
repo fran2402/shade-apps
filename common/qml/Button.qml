@@ -1,6 +1,6 @@
 import QtQuick
 
-// UiButton: a row-colored chip with an optional icon. kind: "plain" | "outline" | "primary" | "danger".
+// UiButton: a row-colored chip with an optional icon. kind: "plain" | "outline" | "primary" | "danger" | "ai".
 // checked draws the 2 px accent outline of a selected / on control; hover only lightens.
 Rectangle {
     id: root
@@ -12,14 +12,21 @@ Rectangle {
     property string tip
     property real iconSize: compact ? Theme.px(14) : Theme.px(15)
     readonly property bool hovered: area.containsMouse
-    property color fg: kind === "primary" ? Theme.primaryInk : kind === "danger" ? Theme.red : Theme.textPrimary
+    property color fg: kind === "ai" ? Theme.aiInk : kind === "primary" ? Theme.primaryInk : kind === "danger" ? Theme.red : Theme.textPrimary
     signal clicked()
 
     implicitHeight: compact ? Theme.controlSm : Theme.control
     implicitWidth: row.implicitWidth + (text.length ? Theme.px(24) : 0) + (text.length ? 0 : implicitHeight)
     radius: Theme.rControl
     opacity: enabled ? 1 : 0.45
-    color: kind === "primary" ? (area.containsMouse ? Qt.lighter(Theme.primary, 1.08) : Theme.primary)
+    // without a mouse: Tab stops here, Space or Enter does it (a click never takes the keys)
+    activeFocusOnTab: enabled
+    Keys.onPressed: (e) => { if (!e.isAutoRepeat && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier)) && (e.key === Qt.Key_Space || e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) { e.accepted = true; root.clicked() } }
+    Accessible.role: Accessible.Button
+    Accessible.name: Theme.cap(text.length ? text : tip)
+    Accessible.onPressAction: root.clicked()
+    color: kind === "ai" ? (area.containsMouse ? Qt.lighter(Theme.ai, 1.06) : Theme.ai)
+         : kind === "primary" ? (area.containsMouse ? Qt.lighter(Theme.primary, 1.08) : Theme.primary)
          : area.pressed ? Theme.hoverBg
          : checked ? Theme.selBg
          : area.containsMouse ? Theme.hoverBg : Theme.inner
@@ -40,7 +47,7 @@ Rectangle {
         }
         Txt {
             visible: root.text.length > 0
-            text: root.text
+            text: Theme.cap(root.text)
             color: root.fg
             font.pixelSize: Theme.fsBody
             font.weight: Theme.wStrong
@@ -55,5 +62,6 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }
+    Rectangle { visible: root.activeFocus; anchors.fill: parent; anchors.margins: -Theme.px(2); radius: root.radius + Theme.px(2); color: "transparent"; border.width: 1; border.color: Theme.textPrimary }
     Tip { target: area; text: root.tip }
 }

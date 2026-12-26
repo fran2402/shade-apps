@@ -26,7 +26,7 @@ Item {
             if (at < 0) return `<span style="color:${Theme.textFaint}">${esc(l)}</span>`;
             const name = l.slice(at + 3), dir = name.endsWith("/");
             return `<span style="color:${Theme.textFaint}">${esc(l.slice(0, at + 3))}</span>`
-                 + (dir ? `<span style="color:${Theme.primary};font-weight:800">${esc(name)}</span>`
+                 + (dir ? `<span style="color:${Theme.primary};font-weight:700">${esc(name)}</span>`
                         : `<span style="color:${Theme.textBody}">${esc(name)}</span>`);
         });
         return `<div style="white-space:pre">${lines.join("<br>")}</div>`;
@@ -38,6 +38,16 @@ Item {
     signal renameAsked()
     signal tagAsked(real x, real y)
     signal newAsked(string what)            // "folder" · "file"
+    signal pasteAsked(bool asLink)
+    signal patternAsked()
+    property string other: ""               // the folder beside this one
+    signal sendAsked(bool move)             // the selection, there
+    signal compressAsked()
+    signal extractAsked()                   // to a folder that is chosen
+    signal propertiesAsked()
+    signal lookAsked()
+    signal deleteAsked()                    // for good
+    signal emptyAsked()
 
     // a folder's size is measured in the background
     property var measuredBytes: -1
@@ -45,7 +55,6 @@ Item {
     onItemChanged: {
         measuredBytes = -1;
         measuredFiles = -1;
-        if (has && item.isDir && !inTrash && !Fmt.isRemote(item.path)) Ops.measure(item.path);
         // (from the item itself: the kindOf binding may not have caught up yet)
         const kind = kindFor(item, count);
         look.rich = false;
@@ -54,14 +63,19 @@ Item {
         if (look.text.length) Ops.highlight(item.path);     // then in nvim's colours
         if (kind === "archive") Ops.peekArchive(item.path);
         git = ({});
-        gitAsk.restart();
+        lookInto.restart();
     }
-    // the repository it's in (asked for after a pause: arrowing through a folder asks once)
+    // the repository it's in, and a folder's size (asked for after a pause: arrowing through a
+    // folder asks once; a window not shown yet doesn't ask)
     property var git: ({})
     Timer {
-        id: gitAsk
+        id: lookInto
         interval: 150
-        onTriggered: if (root.has && root.count <= 1 && !root.inTrash && !Fmt.isRemote(root.item.path)) Ops.gitInfo(root.item.path)
+        onTriggered: {
+            if (!root.Window.window.visible || !root.has || root.inTrash || Fmt.isRemote(root.item.path)) return;
+            if (root.item.isDir) Ops.measure(root.item.path);
+            if (root.count <= 1) Ops.gitInfo(root.item.path);
+        }
     }
     Connections {
         target: Ops
@@ -78,6 +92,7 @@ Item {
             if (html.length && root.kindOf === "text" && path === root.item.path) { look.rich = true; look.text = html; }
         }
     }
+
     readonly property var tags: Ops.tags.length >= 0 && has ? Ops.tagsOf(item.path) : []   // re-read when any tag changes
 
     Flickable {
@@ -180,7 +195,7 @@ Item {
                 }
                 Txt {
                     width: parent.width
-                    text: !root.has ? "" : root.inTrash ? "from " + Fmt.tilde(Ops.trashOrigin(root.item.path))
+                    text: !root.has ? "" : root.inTrash ? "Original location: " + Fmt.tilde(Ops.trashOrigin(root.item.path))
                         : Fmt.tilde(root.count === 0 ? root.item.path : root.item.path.slice(0, root.item.path.lastIndexOf("/")) || "/")
                     color: Theme.textFaint
                     font.weight: Theme.wBody
@@ -233,7 +248,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             readonly property int ahead: root.git.ahead === undefined ? -1 : root.git.ahead
                             readonly property int behind: root.git.behind === undefined ? -1 : root.git.behind
-                            text: ahead < 0 ? "" : ahead === 0 && behind === 0 ? "up to date"
+                            text: ahead < 0 ? "" : ahead === 0 && behind === 0 ? "Up to date"
                                 : (ahead ? "↑" + ahead : "") + (ahead && behind ? " " : "") + (behind ? "↓" + behind : "")
                             color: ahead > 0 || behind > 0 ? Theme.yellow : Theme.textFaint
                             font.pixelSize: Theme.fsCaption
@@ -272,7 +287,7 @@ Item {
                             spacing: Theme.px(3)
                             Txt {
                                 width: parent.width
-                                text: root.git.hash ? root.git.subject : root.item.isDir ? "no commits yet" : "not committed yet"
+                                text: root.git.hash ? root.git.subject : root.item.isDir ? "No commits" : "Not committed"
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
@@ -295,7 +310,7 @@ Item {
                         visible: (root.git.url || "").length > 0
                         width: parent.width
                         icon: hostIcon.name
-                        text: "on " + repoCard.site
+                        text: "open in " + repoCard.site
                         tip: root.git.url || ""
                         onClicked: Qt.openUrlExternally(root.git.url)
                     }
@@ -334,13 +349,13 @@ Item {
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.divider }
                 }
-                Fact { label: "kind"; value: root.count > 1 || !root.has ? "" : root.item.kind }
+                Fact { label: "kind"; value: root.count > 1 || !root.has ? "" : Theme.cap(root.item.kind) }
                 Fact {
                     label: "size"
                     value: !root.has ? "" : root.count > 1 ? Fmt.size(root.folder.selectedSize)
                         : !root.item.isDir ? Fmt.size(root.item.size)
                         : Fmt.isRemote(root.item.path) ? "—"
-                        : root.measuredBytes < 0 ? "measuring…"
+                        : root.measuredBytes < 0 ? "Calculating…"
                         : Fmt.size(root.measuredBytes) + " · " + root.measuredFiles + (root.measuredFiles === 1 ? " file" : " files")
                 }
                 Fact { label: "modified"; value: root.count > 1 || !root.has ? "" : Fmt.whenLong(root.item.modified) }
@@ -386,8 +401,7 @@ Item {
                     id: tagButton
                     compact: true
                     icon: "tag"
-                    text: "tag"
-                    tip: "tag " + (root.count > 1 ? "these" : "this")
+                    text: "add tag"
                     onClicked: { const g = mapToItem(null, 0, height + Theme.px(4)); root.tagAsked(g.x, g.y) }
                 }
             }
@@ -406,16 +420,18 @@ Item {
                     onClicked: root.folder.selectedPaths().length ? Ops.open(root.folder.selectedPaths()) : null
                 }
                 Button {
-                    width: actions.cell; visible: !root.inTrash && actions.one && !root.item.isDir; icon: "app-window"; text: "open with"
+                    width: actions.cell; visible: !root.inTrash && actions.one && root.has && !root.item.isDir; icon: "app-window"; text: "open with"
                     onClicked: { const g = mapToItem(null, 0, height + Theme.px(4)); root.openWith(g.x, g.y) }
                 }
                 Button {
-                    width: actions.cell; visible: !root.inTrash && actions.one && root.item.isDir; icon: "terminal-window"; text: "terminal"
+                    width: actions.cell; visible: !root.inTrash && actions.one && root.has && !!root.item.isDir; icon: "terminal-window"; text: "open terminal"
                     onClicked: Ops.terminal(root.item.path)
                 }
-                Button { width: actions.cell; visible: !root.inTrash && actions.one; icon: "pencil-simple"; text: "rename"; tip: "F2"; onClicked: root.renameAsked() }
+                Button { width: actions.cell; visible: !root.inTrash && actions.one; icon: "eye"; text: "quick look"; tip: "Quick Look (Space)"; onClicked: root.lookAsked() }
+                Button { width: actions.cell; visible: !root.inTrash; icon: "pencil-simple"; text: "rename"; tip: "Rename (F2)"; onClicked: root.renameAsked() }
+                Button { width: actions.cell; visible: !root.inTrash; icon: "copy-simple"; text: "duplicate"; tip: "Duplicate (Ctrl+Shift+D)"; onClicked: Ops.duplicate(root.folder.selectedPaths()) }
                 Button {
-                    width: actions.cell; visible: !root.inTrash && Ops.phones.length > 0; icon: "device-mobile"; text: "to phone"
+                    width: actions.cell; visible: !root.inTrash && Ops.phones.length > 0; icon: "device-mobile"; text: "send to device"
                     onClicked: { const g = mapToItem(null, 0, height + Theme.px(4)); root.toPhone(g.x, g.y) }
                 }
                 Button {
@@ -423,23 +439,29 @@ Item {
                     onClicked: Ops.extract(root.item.path)
                 }
                 Button {
-                    width: actions.cell; visible: !root.inTrash && !(actions.one && Ops.isArchive(root.item.path)); icon: "file-zip"; text: "compress"
-                    onClicked: Ops.compress(root.folder.selectedPaths())
+                    width: actions.cell; visible: !root.inTrash && actions.one && Ops.isArchive(root.item.path); icon: "folder-open"; text: "extract to…"
+                    onClicked: root.extractAsked()
                 }
                 Button {
-                    width: actions.cell; visible: !root.inTrash; kind: "danger"; icon: "trash"; text: "trash"; tip: "Delete"
+                    width: actions.cell; visible: !root.inTrash && !(actions.one && Ops.isArchive(root.item.path)); icon: "file-zip"; text: "compress"
+                    onClicked: root.compressAsked()
+                }
+                Button { width: actions.cell; visible: !root.inTrash && root.other.length > 0; icon: "copy"; text: "copy across"; tip: "Copy to " + Fmt.label(root.other); onClicked: root.sendAsked(false) }
+                Button { width: actions.cell; visible: !root.inTrash && root.other.length > 0; icon: "arrow-right"; text: "move across"; tip: "Move to " + Fmt.label(root.other); onClicked: root.sendAsked(true) }
+                Button {
+                    width: actions.cell; visible: !root.inTrash; kind: "danger"; icon: "trash"; text: "move to trash"; tip: "Move to Trash (Delete)"
                     onClicked: Ops.trash(root.folder.selectedPaths())
                 }
-                Button { width: actions.cell; visible: root.inTrash; kind: "primary"; icon: "arrow-counter-clockwise"; text: "put back"; onClicked: Ops.restore(root.folder.selectedPaths()) }
-                Button { width: actions.cell; visible: root.inTrash; kind: "danger"; icon: "x-circle"; text: "delete"; tip: "for good"; onClicked: Ops.deleteForever(root.folder.selectedPaths()) }
+                Button { width: actions.cell; visible: root.inTrash; kind: "primary"; icon: "arrow-counter-clockwise"; text: "restore"; onClicked: Ops.restore(root.folder.selectedPaths()) }
+                Button { width: actions.cell; visible: root.inTrash; kind: "danger"; icon: "x-circle"; text: "delete"; tip: "Delete permanently"; onClicked: root.deleteAsked() }
             }
 
             // the folder itself: nothing selected
             Txt {
-                visible: root.count === 0
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: root.inTrash ? "select something to put it back or delete it for good" : "select a file to see what it is and act on it"
+                visible: root.count === 0 && root.inTrash
+                text: "Items stay in the Trash until it is emptied."
                 color: Theme.textFaint
                 font.weight: Theme.wBody
                 font.pixelSize: Theme.fsCaption
@@ -453,24 +475,35 @@ Item {
                 spacing: Theme.px(6)
                 readonly property real cell: (width - spacing) / 2
                 readonly property bool pinned: Ops.places.length >= 0 && root.has && Ops.isPinned(root.item.path)
-                Button { width: here.cell; icon: "folder-simple-plus"; text: "new folder"; tip: "Ctrl+Shift+N"; onClicked: root.newAsked("folder") }
+                Button { width: here.cell; icon: "folder-simple-plus"; text: "new folder"; tip: "New folder (Ctrl+Shift+N)"; onClicked: root.newAsked("folder") }
                 Button { width: here.cell; icon: "file-plus"; text: "new file"; onClicked: root.newAsked("file") }
-                Button { width: here.cell; icon: "clipboard"; text: "paste"; tip: "Ctrl+V"; enabled: Ops.clipboardHasFiles; onClicked: Ops.paste(root.folder.path) }
-                Button { width: here.cell; icon: "terminal-window"; text: "terminal"; tip: "Ctrl+Alt+T"; onClicked: Ops.terminal(root.folder.path) }
+                Button { width: here.cell; icon: "clipboard"; text: "paste"; tip: "Paste (Ctrl+V)"; enabled: Ops.clipboardHasFiles; onClicked: root.pasteAsked(false) }
+                Button { width: here.cell; icon: "link-simple"; text: "paste as link"; enabled: Ops.clipboardHasFiles; onClicked: root.pasteAsked(true) }
+                Button { width: here.cell; icon: "terminal-window"; text: "open terminal"; tip: "Open terminal (Ctrl+Alt+T)"; onClicked: Ops.terminal(root.folder.path) }
                 Button {
                     width: here.cell
                     icon: here.pinned ? "push-pin-slash" : "push-pin"
                     text: here.pinned ? "unpin" : "pin"
-                    tip: "Ctrl+P"
+                    tip: (here.pinned ? "Unpin" : "Pin") + " (Ctrl+D)"
                     onClicked: here.pinned ? Ops.unpin(root.item.path) : Ops.pin(root.item.path)
                 }
+                Button { width: here.cell; icon: "selection-inverse"; text: "invert selection"; tip: "Invert selection (Ctrl+Shift+I)"; onClicked: root.folder.invertSelection() }
+                Button { width: here.cell; icon: "selection-plus"; text: "select by pattern"; tip: "Select by pattern (Ctrl+Shift+P)"; onClicked: root.patternAsked() }
+            }
+            Button {
+                visible: root.has && root.count <= 1 && !root.inTrash
+                width: parent.width
+                icon: "info"
+                text: "properties"
+                tip: "Properties (Alt+Enter)"
+                onClicked: root.propertiesAsked()
             }
             Button {
                 visible: root.inTrash && Ops.trashCount > 0 && root.count === 0
                 kind: "danger"
                 icon: "trash"
-                text: "empty the trash"
-                onClicked: Ops.emptyTrash()
+                text: "empty Trash"
+                onClicked: root.emptyAsked()
             }
         }
     }
@@ -497,7 +530,7 @@ Item {
                     text: Ops.jobKind.toUpperCase()
                     color: Theme.primary
                     font.pixelSize: Theme.fsCaption
-                    font.weight: Theme.wHeavy
+                    font.weight: Theme.wStrong
                     font.letterSpacing: Theme.fsCaption * 0.14
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -505,7 +538,7 @@ Item {
                     anchors.right: cancel.left
                     anchors.rightMargin: Theme.px(6)
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Ops.jobEta >= 0 ? (Ops.jobEta < 60 ? Ops.jobEta + " s left" : Math.round(Ops.jobEta / 60) + " min left")
+                    text: Ops.jobEta >= 0 ? (Ops.jobEta < 60 ? Ops.jobEta + " s remaining" : Math.round(Ops.jobEta / 60) + " min remaining")
                         : Ops.jobFraction >= 0 ? Math.round(Ops.jobFraction * 100) + " %" : ""
                     color: Theme.textMuted
                     font.weight: Theme.wBody
@@ -519,7 +552,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     icon: "x"
                     iconSize: Theme.px(11)
-                    tip: "stop" + (Ops.queued ? " (and the " + Ops.queued + " waiting)" : "")
+                    tip: Ops.queued ? "Cancel all" : "Cancel"
                     onClicked: Ops.cancelJob()
                 }
             }
@@ -533,7 +566,7 @@ Item {
             }
             Txt {
                 visible: Ops.jobTotal > 0 || Ops.queued > 0
-                text: (Ops.jobTotal > 0 ? Ops.jobDone + " of " + Ops.jobTotal + " files" : "") + (Ops.queued ? (Ops.jobTotal > 0 ? " · " : "") + Ops.queued + " more waiting" : "")
+                text: (Ops.jobTotal > 0 ? Ops.jobDone + " of " + Ops.jobTotal + " files" : "") + (Ops.queued ? (Ops.jobTotal > 0 ? " · " : "") + Ops.queued + " queued" : "")
                 color: Theme.textFaint
                 font.weight: Theme.wBody
                 font.pixelSize: Theme.fsCaption

@@ -1,11 +1,17 @@
 [Desktop Entry]
 Type=Application
-Name=Shade Edit
-GenericName=Markdown Editor
-Comment=Write markdown notes, formatted as you type
-Exec=shade-edit %f
-Icon=accessories-text-editor
+Name=Text Editor
+GenericName=Text Editor
+Comment=Edit plain text files
+Exec=shade-edit %F
+Icon=shade-edit
 Terminal=false
-Categories=Office;TextEditor;Utility;
-MimeType=text/markdown;text/x-markdown;text/plain;
+Categories=Utility;TextEditor;
+MimeType=text/plain;text/markdown;text/x-markdown;
+Keywords=notepad;notes;text;edit;markdown;
 StartupWMClass=shade-edit
+Actions=new;
+
+[Desktop Action new]
+Name=New Window
+Exec=shade-edit --new

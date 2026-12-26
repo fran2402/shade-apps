@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Shade PDF
+Name=PDF Viewer
 GenericName=Document Viewer
 Comment=Read and annotate PDF, EPUB, XPS and CBZ files
 Exec=shade-pdf %f
-Icon=document-viewer
+Icon=shade-pdf
 Terminal=false
 Categories=Office;Viewer;Graphics;
 MimeType=application/pdf;application/epub+zip;application/oxps;application/vnd.ms-xpsdocument;application/x-cbz;application/x-fictionbook+xml;

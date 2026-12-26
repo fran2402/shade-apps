@@ -2,199 +2,91 @@ import QtQuick
 import Shade
 import ShadeSettings
 
-// Battery (the shell's battery.py: state, 12 h history, conservation), the power profile
-// (powerprofilesctl), what happens when idle, on the lid and on the power button (logind
-// drop-in, through pkexec), and what's using the processor right now.
+// Lock & idle: what happens when you step away (one timeline: dim, the idle screen, lock, sleep,
+// each with its own switch), what the idle screen and the lock screen show, and when it locks.
+// The shell reads all of it live from settings.json (Automation.qml, Idle.qml, Lock.qml).
 Page {
     id: page
-    icon: "battery-high"
-    title: "Power & battery"
-    sub: !d.present ? "no battery: on mains" : d.capacity + " %" + (d.charging ? ", charging" : d.ac ? ", plugged in" : "") + (d.eta_min ? " · " + Cfg.duration(d.eta_min * 60) + (d.charging ? " to full" : " left") : "")
+    icon: "lock"
+    title: "Lock & idle"
+    resetKeys: ["lock.", "idle."]
+    readonly property string image: Sys.expand((Sys.readJson(Cfg.wallConf) || {}).image || "")
+    readonly property string clockStyle: Cfg.get("lock.clock", "large")
+    readonly property var layouts: String(Hypr.saved("input:kb_layout", "us")).split(",")
+    function c(k, d) { return Cfg.get(k, d) }
+    // what the idle screen can show (Idle.qml), all on unless switched off
+    readonly property var idleParts: [["clock", "clock", "clock"], ["weather", "cloud-sun", "weather"], ["event", "calendar-blank", "next event"], ["mail", "envelope-simple", "unread mail"],
+                                     ["media", "music-notes", "now playing"], ["notifs", "bell", "notifications"], ["word", "book-open", "word of the day"], ["status", "battery-high", "battery and Wi-Fi"]]
 
-    property var d: ({ present: false })
-    property var busiest: []
-    readonly property var cons: d.conservation || ({ available: false, on: false })
-    readonly property string logindConf: "/etc/systemd/logind.conf.d/50-shade.conf"
-    property var logind: ({})
-    readonly property var acts: [["suspend", "suspend"], ["lock", "lock"], ["hibernate", "hibernate"], ["ignore", "nothing"], ["poweroff", "power off"]]
-
-    function load() {
-        Sys.run(["python3", Sys.shadeDir + "/scripts/battery.py"], function (code, out) {
-            try { page.d = JSON.parse(out); } catch (e) {}
-        });
-        Sys.run(["ps", "-eo", "comm,%cpu,rss", "--sort=-%cpu", "--no-headers"], function (code, out) {
-            page.busiest = Cfg.lines(out).map(l => { const f = l.trim().split(/\s+/); return { name: f[0], cpu: parseFloat(f[1]), rss: parseInt(f[2]) * 1024 } }).filter(p => p.rss > 0 && p.name !== "shade-settings" && p.name !== "ps").slice(0, 5);
-        });
-        const conf = {};
-        for (const f of ["/etc/systemd/logind.conf"].concat(Sys.list("/etc/systemd/logind.conf.d", ["*.conf"]).map(x => "/etc/systemd/logind.conf.d/" + x))) {
-            for (const l of Cfg.lines(Sys.read(f))) { const m = l.match(/^\s*(Handle\w+|IdleAction\w*)\s*=\s*(\S+)/); if (m) conf[m[1]] = m[2]; }
-        }
-        logind = conf;
-    }
-    function setLogind(key, value) {
-        const c = Object.assign({}, logind);
-        c[key] = value;
-        let text = "# written by shade-settings\n[Login]\n";
-        for (const k of ["HandleLidSwitch", "HandleLidSwitchExternalPower", "HandleLidSwitchDocked", "HandlePowerKey"]) if (c[k]) text += k + "=" + c[k] + "\n";
-        Ui.toast("asking for permission…");
-        Sys.run(["pkexec", "sh", "-c", 'mkdir -p /etc/systemd/logind.conf.d && cat > "$1" && systemctl kill -s HUP systemd-logind', "_", logindConf], function (code, out, err) {
-            if (code === 0) { page.logind = c; Ui.toast("saved"); }
-            else Ui.toast(code === 126 ? "not allowed" : (err || "failed").trim(), true);
-        }, text, 120000);
-    }
-    function setCons(on) {
-        if (!cons.available) return;
-        const v = cons.kind === "ideapad" ? (on ? "1" : "0") : (on ? String(cons.cap) : "100");
-        Ui.toast("asking for permission…");
-        Sys.run(["pkexec", "sh", "-c", 'printf %s "$1" > "$2"', "_", v, cons.path], function (code) {
-            if (code === 0) Ui.toast(on ? "charging stops at " + cons.cap + " %" : "charging to 100 %");
-            page.load();
-        }, "", 120000);
-    }
-    Component.onCompleted: load()
-    Timer { interval: 10000; running: true; repeat: true; onTriggered: page.load() }
-
-    Flow {
-        width: parent.width
-        spacing: page.gap
-        Column {
-            width: page.half
-            spacing: Theme.px(18)
-        Well {
-            visible: page.d.present
-            width: parent.width
-            Row {
-                spacing: Theme.s3
-                Txt { text: page.d.capacity + "%"; color: Theme.textPrimary; font.pixelSize: Theme.fsDisplay; font.weight: Theme.wHeavy }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theme.px(3)
-                    Txt { text: page.d.charging ? "charging" + (page.d.watts ? " at " + page.d.watts + " W" : "") : page.d.ac ? "plugged in" : "on battery" + (page.d.watts ? ", using " + page.d.watts + " W" : "")
-                        color: Theme.textPrimary; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong }
-                    Txt { text: page.d.eta_min ? Cfg.duration(page.d.eta_min * 60) + (page.d.charging ? " to " + page.d.target + " %" : " left") : ""
-                        color: Theme.textFaint; font.weight: Theme.wBody; font.pixelSize: Theme.fsCaption }
+    // the two screens, drawn as they show; every part on them switches on and off where it is
+    Two {
+        min: Theme.px(300)
+        Hero {
+            width: parent.cell; height: Math.round(Math.min(width * 0.62, Theme.px(300)))
+            title: "Lock screen"; sub: "click a part to hide or show it"
+            note: page.c("lock.fingerprint", true) ? "fingerprint or password" : "password"
+            ScreenPreview {
+                anchors.fill: parent; lock: true
+                image: page.image
+                blur: page.c("lock.blur", 100) / 100; dim: page.c("lock.dim", 40) / 100
+                clock: ({ stacked: "big", large: "line", minimal: "minimal", none: "none" })[page.clockStyle] || "line"; align: page.c("lock.align", "left"); seconds: page.c("lock.seconds", false)
+                layout: page.layouts[0]
+                parts: ({ date: page.c("lock.date", true), glance: page.c("lock.glance", true), media: page.c("lock.media", true),
+                          notifs: page.c("lock.notifications", "count") !== "none", avatar: page.c("lock.avatar", true), layout: page.c("lock.layoutHint", true) })
+                onFlip: (k, on) => {
+                    if (k === "notifs") Cfg.set("lock.notifications", on ? "count" : "none");
+                    else Cfg.set(({ date: "lock.date", glance: "lock.glance", media: "lock.media", avatar: "lock.avatar", layout: "lock.layoutHint" })[k], on);
                 }
-            }
-            // 12 h of charge, a bar per half hour
-            Item {
-                width: parent.width
-                height: Theme.px(92)
-                Row {
-                    id: bars
-                    anchors.fill: parent
-                    anchors.bottomMargin: Theme.px(16)
-                    spacing: Theme.px(3)
-                    Repeater {
-                        model: page.d.history || []
-                        delegate: Item {
-                            required property var modelData
-                            width: (bars.width - bars.spacing * 23) / 24
-                            height: bars.height
-                            Rectangle {
-                                anchors.bottom: parent.bottom
-                                width: parent.width
-                                height: modelData ? Math.max(2, parent.height * modelData.cap / 100) : 2
-                                radius: Theme.px(1)
-                                color: !modelData ? Theme.hair : modelData.chg ? Theme.primary : modelData.cap < 20 ? Theme.red : Theme.tertiary
-                                opacity: modelData ? 1 : 0.5
-                            }
-                        }
-                    }
-                }
-                Txt { anchors.left: parent.left; anchors.bottom: parent.bottom; text: page.d.history_start || ""; color: Theme.textFaint; font.weight: Theme.wBody; font.pixelSize: Theme.fsMicro }
-                Txt { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; text: page.d.history_mid || ""; color: Theme.textFaint; font.weight: Theme.wBody; font.pixelSize: Theme.fsMicro }
-                Txt { anchors.right: parent.right; anchors.bottom: parent.bottom; text: "now"; color: Theme.textFaint; font.weight: Theme.wBody; font.pixelSize: Theme.fsMicro }
-            }
-            Grid {
-                width: parent.width
-                columns: 4
-                spacing: Theme.s2
-                Kv { width: (parent.width - Theme.s2 * 3) / 4; key: "health"; value: page.d.health ? page.d.health + " %" : "–"; valueColor: page.d.health && page.d.health < 70 ? Theme.yellow : Theme.textPrimary }
-                Kv { width: (parent.width - Theme.s2 * 3) / 4; key: "cycles"; value: page.d.cycles !== null && page.d.cycles !== undefined ? String(page.d.cycles) : "–" }
-                Kv { width: (parent.width - Theme.s2 * 3) / 4; key: "capacity"; value: page.d.full_wh ? page.d.full_wh.toFixed(1) + " Wh" : "–" }
-                Kv { width: (parent.width - Theme.s2 * 3) / 4; key: "design"; value: page.d.design_wh ? page.d.design_wh.toFixed(1) + " Wh" : "–" }
             }
         }
-            Group {
-                width: parent.width
-                icon: "timer"; text: "when idle"
-                Slide { icon: "sun-dim"; text: "Dim the screen after"; from: 1; to: 30; value: Cfg.get("idle.dim", 120) / 60
-                    format: (v) => Math.round(v) + " min"; onDone: (v) => Cfg.set("idle.dim", Math.round(v) * 60) }
-                Slide { icon: "lock-simple"; text: "Idle screen after"; from: 1; to: 60; value: Cfg.get("idle.timeout", 600) / 60
-                    format: (v) => Math.round(v) + " min"; onDone: (v) => Cfg.set("idle.timeout", Math.round(v) * 60) }
-                SRow {
-                    icon: "moon"; text: "Suspend after"; sub: "on battery"
-                    Seg {
-                        model: [{ text: "15 min" }, { text: "30 min" }, { text: "1 h" }, { text: "never" }]
-                        currentIndex: [900, 1800, 3600, 0].indexOf(Cfg.get("idle.suspend", 1800))
-                        onActivated: (i) => Cfg.set("idle.suspend", [900, 1800, 3600, 0][i])
-                    }
-                }
-                SRow { icon: "play"; text: "Stay awake while media plays"
-                    Toggle { on: Cfg.get("idle.awakeMedia", true); onToggled: (v) => Cfg.set("idle.awakeMedia", v) } }
-            }
-            Group {
-                width: parent.width
-                icon: "laptop"; text: "lid & power button"; context: "logind"
-                SRow {
-                    icon: "laptop"; text: "Closing the lid"
-                    Drop { width: Theme.px(150); options: page.acts.slice(0, 4).map(a => ({ text: a[1], value: a[0] }))
-                        current: ((page.acts.find(a => a[0] === (page.logind.HandleLidSwitch || "suspend"))) || ["", "suspend"])[1]
-                        onPicked: (i, v) => page.setLogind("HandleLidSwitch", v) }
-                }
-                SRow {
-                    icon: "plug"; text: "Closing it while plugged in"
-                    Drop { width: Theme.px(150); options: page.acts.slice(0, 4).map(a => ({ text: a[1], value: a[0] }))
-                        current: ((page.acts.find(a => a[0] === (page.logind.HandleLidSwitchExternalPower || page.logind.HandleLidSwitch || "suspend"))) || ["", "suspend"])[1]
-                        onPicked: (i, v) => page.setLogind("HandleLidSwitchExternalPower", v) }
-                }
-                SRow {
-                    icon: "monitor"; text: "Closing it with a display attached"
-                    Drop { width: Theme.px(150); options: page.acts.slice(0, 4).map(a => ({ text: a[1], value: a[0] }))
-                        current: ((page.acts.find(a => a[0] === (page.logind.HandleLidSwitchDocked || "ignore"))) || ["", "nothing"])[1]
-                        onPicked: (i, v) => page.setLogind("HandleLidSwitchDocked", v) }
-                }
-                SRow {
-                    icon: "power"; text: "Power button"
-                    Drop { width: Theme.px(150); options: page.acts.map(a => ({ text: a[1], value: a[0] }))
-                        current: ((page.acts.find(a => a[0] === (page.logind.HandlePowerKey || "poweroff"))) || ["", "power off"])[1]
-                        onPicked: (i, v) => page.setLogind("HandlePowerKey", v) }
-                }
-                Note { text: "These are system settings: saving asks for your password once." }
+        Hero {
+            width: parent.cell; height: Math.round(Math.min(width * 0.62, Theme.px(300)))
+            title: "Idle screen"; sub: "click a part to hide or show it"
+            ScreenPreview {
+                anchors.fill: parent; lock: false; image: page.image; blur: 0.2; dim: 0.6
+                parts: { const o = {}; for (const x of page.idleParts) o[x[0]] = page.c("idle.shows." + x[0], true); return o }
+                onFlip: (k, on) => Cfg.set("idle.shows." + k, on)
             }
         }
-        Column {
-            width: page.half
-            spacing: Theme.px(18)
-            Group {
-                width: parent.width
-                icon: "lightning"; text: "power mode"; context: Sys.has("powerprofilesctl") ? "power-profiles-daemon" : "needs power-profiles-daemon"
-                Seg {
-                    enabled: Sys.has("powerprofilesctl")
-                    model: [{ text: "saver", icon: "leaf" }, { text: "balanced", icon: "scales" }, { text: "performance", icon: "rocket-launch" }]
-                    currentIndex: Math.max(0, ["power-saver", "balanced", "performance"].indexOf(page.d.profile || "balanced"))
-                    onActivated: (i) => Ui.run(["powerprofilesctl", "set", ["power-saver", "balanced", "performance"][i]], page.load, "power mode")
-                }
-                SRow {
-                    icon: "battery-charging"; text: "Battery care"
-                    sub: !page.cons.available ? "this laptop doesn't offer it" : "stop charging at " + page.cons.cap + " %; keeps the battery healthy when it's mostly plugged in"
-                    Toggle { enabled: page.cons.available; on: page.cons.on; onToggled: (v) => page.setCons(v) }
-                }
-                SRow { icon: "leaf"; text: "Saver on low battery"; sub: "switch to saver below 20 %"
-                    Toggle { on: Cfg.get("power.autoSaver", true); onToggled: (v) => Cfg.set("power.autoSaver", v) } }
+    }
+
+    Masonry {
+        Sec {
+            wide: true
+            icon: "timer"; title: "When you step away"; note: "switch a step off, or drag its marker"
+            IdleTimeline { width: parent.width }
+            Two {
+                min: Theme.px(260)
+                WallTrack { enabled: Cfg.get("idle.dimOn", true); text: "Dim to"; image: page.image; look: (v) => ({ shade: 1 - v / 100 }); from: 5; to: 80; value: page.c("idle.dimLevel", 30); format: (v) => Math.round(v) + " %"; onDone: (v) => Cfg.set("idle.dimLevel", Math.round(v)) }
+                Tog { icon: "music-notes"; title: "Stay awake while media plays"; sub: "and while an app asks to (video, calls)"; checked: page.c("idle.awakeMedia", true); onToggled: (v) => Cfg.set("idle.awakeMedia", v) }
             }
-            Group {
-                width: parent.width
-                icon: "cpu"; text: "using power now"
-                Repeater {
-                    model: page.busiest
-                    delegate: SRow {
-                        required property var modelData
-                        icon: "cpu"; text: modelData.name; sub: Cfg.bytes(modelData.rss) + " memory"
-                        Txt { anchors.verticalCenter: parent.verticalCenter; text: modelData.cpu.toFixed(1) + " %"; color: modelData.cpu > 50 ? Theme.yellow : Theme.textMuted; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong }
-                    }
-                }
+        }
+        Sec {
+            icon: "clock"; title: "Lock screen"
+            Cards {
+                cols: width < Theme.px(360) ? 2 : 4
+                model: [["large", "One line", "HH:MM"], ["stacked", "Stacked", "hours over minutes"], ["minimal", "Small", "out of the way"], ["none", "None", "just the picture"]]
+                    .map(x => ({ n: x[1], sub: x[2], on: page.clockStyle === x[0] }))
+                onPicked: (i) => Cfg.set("lock.clock", ["large", "stacked", "minimal", "none"][i])
             }
+            Choice { icon: "arrows-left-right"; title: "Position"; current: page.c("lock.align", "left"); options: ["left", "center", "right"]; onPicked: (v) => Cfg.set("lock.align", v) }
+            Tog { icon: "timer"; title: "Show seconds"; checked: page.c("lock.seconds", false); onToggled: (v) => Cfg.set("lock.seconds", v) }
+            Choice { icon: "bell"; title: "Notifications"; current: page.c("lock.notifications", "count"); options: [{ n: "hide", v: "none" }, { n: "count", v: "count" }, { n: "latest", v: "all" }]; onPicked: (v) => Cfg.set("lock.notifications", v) }
+        }
+        Sec {
+            icon: "image"; title: "Lock screen background"
+            WallTrack { text: "Blur"; look: (v) => ({ blur: v / 100 }); image: page.image; value: page.c("lock.blur", 100); resetTo: 100
+                format: (v) => v >= 100 ? "frosted" : Math.round(v) + " %"; onDone: (v) => Cfg.set("lock.blur", Math.round(v)) }
+            WallTrack { text: "Darken"; image: page.image; to: 80; value: page.c("lock.dim", 40); resetTo: 40
+                onDone: (v) => Cfg.set("lock.dim", Math.round(v)) }
+        }
+        Sec {
+            icon: "lock-simple"; title: "Locking and unlocking"
+            Tog { icon: "laptop"; title: "Lock when the lid closes"; checked: page.c("lock.lid", true); onToggled: (v) => Cfg.set("lock.lid", v) }
+            Tog { icon: "device-mobile"; title: "Lock when your phone leaves"; sub: "KDE Connect stops reaching it"; checked: page.c("lock.phone", false); onToggled: (v) => Cfg.set("lock.phone", v) }
+            Tog { icon: "fingerprint"; title: "Fingerprint"; sub: Sys.exists("/usr/lib/security/pam_fprintd.so") ? "beside the password" : "needs fprintd"; checked: page.c("lock.fingerprint", true); onToggled: (v) => Cfg.set("lock.fingerprint", v) }
+            Sld { icon: "hourglass"; title: "No password within"; from: 0; to: 30; value: page.c("lock.grace", 5); format: (v) => Math.round(v) ? Math.round(v) + " s" : "off"; onDone: (v) => Cfg.set("lock.grace", Math.round(v)) }
+            Txt { width: parent.width; wrapMode: Text.WordWrap; text: "Moving the mouse or typing this soon after it locked by itself unlocks it again."; color: Theme.textFaint; font.pixelSize: Theme.fsCaption }
         }
     }
 }

@@ -14,7 +14,7 @@ Item {
     function step(d) {
         const items = app.items;
         if (!items.length) return;
-        const i = app.openItem ? items.findIndex(x => x.uid === app.openItem.uid && x.acct === app.openItem.acct) : -1;
+        const i = app.openItem ? items.findIndex(x => app.isOpen(x)) : -1;
         const j = Math.max(0, Math.min(items.length - 1, i + d));
         app.read(items[j]);
         list.positionViewAtIndex(j, ListView.Contain);
@@ -47,20 +47,96 @@ Item {
                 color: on ? Theme.selBg : chm.containsMouse ? Theme.hoverBg : Theme.inner
                 border.width: on ? Theme.px(2) : 0
                 border.color: Theme.primary
-                Text { id: cl; anchors.centerIn: parent; text: modelData[1]; color: parent.on ? Theme.textPrimary : Theme.textMuted
+                Txt { id: cl; anchors.centerIn: parent; text: Theme.cap(modelData[1]); color: parent.on ? Theme.textPrimary : Theme.textMuted
                     font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wStrong }
                 MouseArea { id: chm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: { ml.app.chip = modelData[0]; ml.app.message = null; ml.app.openItem = null; ml.app.loadList() } }
+                    onClicked: { ml.app.chip = modelData[0]; ml.app.closeThread(); ml.app.loadList() } }
             }
         }
     }
-    Text {
+    Txt {
         visible: ml.app.query.length > 0
         anchors.top: chips.bottom; anchors.topMargin: Theme.s2
         width: parent.width
         elide: Text.ElideRight
         text: "searching “" + ml.app.query + "” in " + ml.app.folderName + " · " + ml.app.total + " found"
         color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsSmall
+    }
+
+    // ── since this morning (local AI): today's inbox as up to three lines, each opening its message
+    readonly property var dg: ml.app.mailAi.digest
+    readonly property bool showDigest: Ai.can["mail.digest"] && !!dg && (dg.offer || dg.busy || (dg.items || []).length > 0) && ml.app.chip === "all" && !ml.app.query.length
+                                       && (ml.app.acct === "*" || ml.app.folderInfo.role === "inbox")
+    Rectangle {
+        id: digest
+        visible: ml.showDigest
+        anchors.top: chips.bottom
+        anchors.topMargin: Theme.s2
+        width: parent.width - Theme.px(6)
+        height: visible ? dcol.implicitHeight + Theme.px(18) : 0
+        radius: Theme.rounding
+        color: Theme.aiFill
+        border.width: 1
+        border.color: Theme.aiCardEdge
+        Column {
+            id: dcol
+            x: Theme.px(10); y: Theme.px(9)
+            width: parent.width - Theme.px(20)
+            spacing: Theme.px(6)
+            Item {
+                width: parent.width; height: Theme.px(16)
+                Row { spacing: Theme.px(6); anchors.verticalCenter: parent.verticalCenter
+                    AiMark { size: Theme.px(12); anchors.verticalCenter: parent.verticalCenter }
+                    Txt { text: "SINCE THIS MORNING"; color: Theme.ai; font.pixelSize: Theme.fs(10); font.weight: Theme.wStrong; font.letterSpacing: Theme.fs(10) * 0.14; anchors.verticalCenter: parent.verticalCenter } }
+                Row { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; spacing: Theme.px(4)
+                    Icon { name: "lock-simple"; size: Theme.px(10); color: Theme.textFaint; anchors.verticalCenter: parent.verticalCenter }
+                    Txt { text: ml.dg ? ml.dg.count + (ml.dg.count === 1 ? " message" : " messages") + (ml.dg.seconds ? " · " + ml.dg.seconds.toFixed(1) + " s" : "") : ""
+                          color: Theme.textFaint; font.pixelSize: Theme.fsCaption; anchors.verticalCenter: parent.verticalCenter }
+                    // read it again: the model's pick of today's mail, made anew
+                    Item {
+                        visible: !!ml.dg && !ml.dg.busy && !ml.dg.offer
+                        width: Theme.px(18); height: Theme.px(18); anchors.verticalCenter: parent.verticalCenter
+                        Icon { anchors.centerIn: parent; name: "arrows-clockwise"; size: Theme.px(12); color: rgm.containsMouse ? Theme.ai : Theme.textFaint }
+                        MouseArea { id: rgm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                    onClicked: ml.app.mailAi.requestDigest(ml.app.items, true, true) }
+                        Tip { target: rgm; text: "read today's mail again" }
+                    } }
+            }
+            AiChip { visible: !!ml.dg && !!ml.dg.offer; icon: "list-magnifying-glass"; text: "read today's mail"; compact: true
+                     onAccepted: ml.app.mailAi.requestDigest(ml.app.items, true) }
+            AiThinking { visible: !!ml.dg && !!ml.dg.busy; width: parent.width; text: "reading today's mail"; onStop: ml.app.mailAi.stopDigest() }
+            Repeater {
+                model: ml.dg && !ml.dg.busy && !ml.dg.offer ? ml.dg.items || [] : []
+                delegate: Item {
+                    id: dl
+                    required property var modelData
+                    width: dcol.width; height: Theme.px(26)
+                    readonly property string word: modelData.kind === "reply" ? "needs a reply" : modelData.kind === "event" ? "event" : "to know"
+                    Rectangle { anchors.fill: parent; anchors.margins: -Theme.px(3); radius: Theme.rControl; color: dlm.containsMouse ? Theme.hoverBg : "transparent" }
+                    Icon { id: di; anchors.verticalCenter: parent.verticalCenter; size: Theme.px(13); color: Theme.textMuted
+                           name: dl.modelData.kind === "reply" ? "chat-circle-text" : dl.modelData.kind === "event" ? "calendar-blank" : "eye" }
+                    Txt { id: dw; anchors.left: di.right; anchors.leftMargin: Theme.px(8); anchors.verticalCenter: parent.verticalCenter
+                          text: dl.word; font.weight: Theme.wStrong; font.pixelSize: Theme.fsSmall }
+                    Txt { anchors.left: dw.right; anchors.leftMargin: Theme.px(6); anchors.right: dact.left; anchors.rightMargin: Theme.px(6)
+                          anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight; textFormat: Text.PlainText
+                          text: "· " + dl.modelData.text; color: Theme.textFaint; font.pixelSize: Theme.fsSmall }
+                    MouseArea { id: dlm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ml.app.read(dl.modelData.item, true) }
+                    AiChip {
+                        id: dact
+                        visible: dl.modelData.kind !== "know"
+                        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                        compact: true; implicitHeight: Theme.px(22)
+                        icon: dl.modelData.kind === "reply" ? "pencil-simple" : "calendar-plus"
+                        text: dl.modelData.kind === "reply" ? "draft" : "add"
+                        onAccepted: {
+                            if (dl.modelData.kind === "reply") { ml.app.read(dl.modelData.item, true); Qt.callLater(() => ml.app.reply(false)) }
+                            else ml.app.mailAi.addEvent({ title: dl.modelData.title || dl.modelData.text, date: dl.modelData.date || Qt.formatDate(new Date(), "yyyy-MM-dd"),
+                                                          start: dl.modelData.start || "" }, "digest")
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // a quiet refresh keeps the place in the list
@@ -73,7 +149,7 @@ Item {
 
     ListView {
         id: list
-        anchors.top: chips.bottom
+        anchors.top: digest.visible ? digest.bottom : chips.bottom
         anchors.topMargin: ml.app.query.length ? Theme.px(30) : Theme.s2
         anchors.left: parent.left
         anchors.right: parent.right
@@ -92,16 +168,17 @@ Item {
             required property int index
             readonly property string head: ml.dayHead(modelData.date)
             readonly property bool showHead: index === 0 || ml.dayHead(ml.app.items[index - 1] ? ml.app.items[index - 1].date : "") !== head
-            readonly property bool on: ml.app.openItem && ml.app.openItem.uid === modelData.uid && ml.app.openItem.acct === modelData.acct
+            readonly property bool on: ml.app.isOpen(modelData)
+            readonly property int count: modelData.count || 1
             width: list.width - Theme.px(6)
-            Text {
+            Txt {
                 visible: row.showHead
                 height: visible ? Theme.px(26) : 0
                 verticalAlignment: Text.AlignBottom
                 bottomPadding: Theme.px(5)
                 leftPadding: Theme.s1
                 text: row.head
-                color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wHeavy; font.letterSpacing: 1
+                color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong; font.letterSpacing: 1
             }
             Rectangle {
                 id: card
@@ -123,22 +200,27 @@ Item {
                     spacing: Theme.px(3)
                     Item {
                         width: parent.width; height: fromT.implicitHeight
-                        Text {
+                        Txt {
                             id: fromT
-                            width: parent.width - whenT.width - dot.width - Theme.s2 * 2
-                            text: ml.app.folderInfo.role === "sent" || ml.app.folderInfo.role === "drafts" ? "to " + (row.modelData.to[0] || "") : row.modelData.from
+                            width: Math.min(implicitWidth, parent.width - whenT.width - dot.width - countT.width - Theme.s2 * 3)
+                            // a conversation: who's in it (Gmail's "Pertti, me"), how many after it
+                            text: ml.app.folderInfo.role === "sent" || ml.app.folderInfo.role === "drafts" ? "to " + (row.modelData.to[0] || "")
+                                : row.count > 1 && row.modelData.people && row.modelData.people.length ? row.modelData.people.join(", ") : row.modelData.from
                             elide: Text.ElideRight
                             textFormat: Text.PlainText
                             color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsBody
                             font.weight: row.modelData.seen ? Theme.wStrong : Theme.wHeavy
                         }
-                        Rectangle { id: dot; visible: !row.modelData.seen; anchors.left: fromT.right; anchors.leftMargin: Theme.s1; anchors.verticalCenter: fromT.verticalCenter
+                        Txt { id: countT; anchors.left: fromT.right; anchors.leftMargin: row.count > 1 ? Theme.px(6) : 0; anchors.baseline: fromT.baseline
+                            text: row.count > 1 ? row.count : ""; color: Theme.textFaint
+                            font.family: Theme.font; font.styleName: ""; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong }
+                        Rectangle { id: dot; visible: !row.modelData.seen; anchors.left: countT.right; anchors.leftMargin: Theme.s1; anchors.verticalCenter: fromT.verticalCenter
                             width: Theme.px(7); height: width; radius: width / 2; color: Theme.primary }
-                        Text { id: whenT; anchors.right: parent.right; anchors.verticalCenter: fromT.verticalCenter
+                        Txt { id: whenT; anchors.right: parent.right; anchors.verticalCenter: fromT.verticalCenter
                             text: ml.when(row.modelData.date); color: row.modelData.seen ? Theme.textFaint : Theme.primary
                             font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong }
                     }
-                    Text {
+                    Txt {
                         width: parent.width
                         text: row.modelData.subject
                         textFormat: Text.PlainText
@@ -149,7 +231,7 @@ Item {
                     Row {
                         width: parent.width
                         spacing: Theme.px(5)
-                        Text {
+                        Txt {
                             width: parent.width - icons.width - Theme.px(5)
                             text: row.modelData.snippet
                             textFormat: Text.PlainText
@@ -184,7 +266,7 @@ Item {
                                 border.width: 1
                                 border.color: Theme.hair
                                 Icon { id: chipI; x: Theme.px(7); anchors.verticalCenter: parent.verticalCenter; name: Attach.icon(parent.modelData, ""); weight: "fill"; size: Theme.px(12); color: Attach.tint(parent.modelData, "") }
-                                Text { id: chipT; anchors.left: chipI.right; anchors.leftMargin: Theme.px(4); anchors.right: parent.right; anchors.rightMargin: Theme.px(8)
+                                Txt { id: chipT; anchors.left: chipI.right; anchors.leftMargin: Theme.px(4); anchors.right: parent.right; anchors.rightMargin: Theme.px(8)
                                     anchors.verticalCenter: parent.verticalCenter; text: parent.modelData; elide: Text.ElideMiddle
                                     color: Theme.textMuted; font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong }
                             }
@@ -193,7 +275,7 @@ Item {
                             visible: chipRow.files.length > 2
                             width: moreT.implicitWidth + Theme.px(14); height: Theme.px(22); radius: height / 2
                             color: Theme.inner
-                            Text { id: moreT; anchors.centerIn: parent; text: "+" + (chipRow.files.length - 2)
+                            Txt { id: moreT; anchors.centerIn: parent; text: "+" + (chipRow.files.length - 2)
                                 color: Theme.textMuted; font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong }
                         }
                     }
@@ -212,7 +294,7 @@ Item {
         footer: Item {
             width: list.width
             height: ml.app.listing || (list.count > 0 && list.count < ml.app.total) ? Theme.px(40) : Theme.px(8)
-            Text {
+            Txt {
                 anchors.centerIn: parent
                 visible: ml.app.listing
                 text: "loading…"
@@ -226,12 +308,12 @@ Item {
         anchors.centerIn: list
         spacing: Theme.s2
         Icon { anchors.horizontalCenter: parent.horizontalCenter; name: ml.app.mailError.length ? "envelope-simple" : "tray"; weight: "duotone"; size: Theme.px(40); color: Theme.textFaint }
-        Text {
+        Txt {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(ml.width - Theme.s4 * 2, Theme.px(260))
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: ml.app.mailError.length ? ml.app.mailError : ml.app.query.length ? "nothing found" : ml.app.chip !== "all" ? "nothing " + ml.app.chip + " here" : "nothing here"
+            text: ml.app.mailError.length ? ml.app.mailError : ml.app.query.length ? "No results" : ml.app.chip !== "all" ? "No " + ml.app.chip + " messages" : "No messages"
             color: Theme.textMuted; font.family: Theme.font; font.pixelSize: Theme.fsBody
         }
     }

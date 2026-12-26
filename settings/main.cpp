@@ -15,10 +15,10 @@ int main(int argc, char *argv[])
     Shade::init(app, "shade-settings", "shade-settings");
 
     QCommandLineParser args;
-    args.setApplicationDescription(QStringLiteral("shade settings"));
+    args.setApplicationDescription(QStringLiteral("Settings"));
     args.addPositionalArgument(QStringLiteral("page"),
-        QStringLiteral("Page to open: appearance, lock, notify, accounts, display, workspaces, keyboard, mouse, "
-                       "network, sound, phone, power, apps, storage, updates, about"));
+        QStringLiteral("Page to open: wall, glass, type, motion, bars, display, keyboard, mouse, power, notify "
+                       "(old names: appearance, lock, idle, workspaces, windows)"));
     args.addHelpOption();
     args.process(app);
 
@@ -28,6 +28,10 @@ int main(int argc, char *argv[])
                      [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.addImportPath(QStringLiteral("qrc:/"));
     engine.load(QUrl(QStringLiteral("qrc:/ShadeSettings/Main.qml")));
+    // Development aid: SHADE_SETTINGS_TEST=/path/test.qml loads that file too, in the same engine,
+    // so it can `import ShadeSettings`, drive the pages (Ui.win) and check what they write.
+    if (qEnvironmentVariableIsSet("SHADE_SETTINGS_TEST"))
+        engine.load(QUrl::fromLocalFile(qEnvironmentVariable("SHADE_SETTINGS_TEST")));
     Shade::screenshotHook(engine);
     return app.exec();
 }

@@ -1,0 +1,55 @@
+[package]
+name = "shade-film-engine"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "FilmCraft's engine behind the office apps' bridge, for shade-film"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+# the thread, the C interface and the care for unsaved work, as the office apps have it
+shade-office-bridge = { path = "../../office/engine/bridge" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+rayon = "1"
+cpal = { git = "https://github.com/storytold/cpal", rev = "46a1628163deed5c3304e042897cf061df6e6ab1", features = ["pulseaudio"] }
+wgpu = { version = "30", default-features = false, features = ["std", "vulkan", "wgsl"] }
+pollster = "1"
+log = "0.4"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# FilmCraft (MIT or Apache-2.0), pinned: raise the commit on purpose, then run the tests here
+filmcraft-time = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-geom = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-color = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-frame = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-media = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-codecs = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-project = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-edit = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-render = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-gpu = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-scopes = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-export = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-audio-dsp = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-text = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-platform = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-captions = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61" }
+filmcraft-engine = { git = "https://github.com/storytold/filmcraft", rev = "5a1dcee991cd920338c7fa9eb81d4581a9d2da61", features = ["whisper", "speech-download", "neural-voices"] }
+
+[profile.release]
+debug = false
+codegen-units = 16
+
+# as FilmCraft's own build: craft-libs' patched crates, which cargo doesn't carry over
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+hayro = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+vello_common = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }
+vello_cpu = { git = "https://github.com/storytold/craft-libs", rev = "52b9746cbc2f5e2952f63bedda247643cd0614fa" }

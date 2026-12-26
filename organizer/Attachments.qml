@@ -23,13 +23,13 @@ Column {
     Row {
         visible: at.files.length > 0
         spacing: Theme.s2
-        Text {
+        Txt {
             text: at.files.length === 1 ? "1 attachment" : at.files.length + " attachments"
             color: Theme.textMuted; font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wStrong
         }
-        Text {
+        Txt {
             visible: at.files.length > 1
-            text: "· save all"
+            text: "· Save all"; font.weight: Theme.wStrong
             color: saveAll.containsMouse ? Theme.primary : Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsSmall
             MouseArea { id: saveAll; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 onClicked: at.files.forEach(f => at.save(f)) }
@@ -94,9 +94,9 @@ Column {
                         anchors.left: fi.right; anchors.leftMargin: Theme.s2
                         anchors.right: parent.right; anchors.rightMargin: Theme.s2
                         anchors.verticalCenter: parent.verticalCenter
-                        Text { width: parent.width; elide: Text.ElideMiddle; text: card.modelData.name
+                        Txt { width: parent.width; elide: Text.ElideMiddle; text: card.modelData.name
                             color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong }
-                        Text { text: at.bytes(card.modelData.size); color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsMicro }
+                        Txt { text: at.bytes(card.modelData.size); color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsMicro }
                     }
                 }
                 HoverHandler { id: hov }         // on the card: stays on over its buttons

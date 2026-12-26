@@ -10,6 +10,7 @@
 #include <QProcess>
 #include <QThread>
 #include <QSet>
+#include <QSettings>
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 #include <atomic>
@@ -32,8 +33,17 @@ class FolderModel : public QAbstractListModel
     Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY showHiddenChanged)
     // file name patterns ("*.pdf"); folders always show. Empty: every file (a chooser's filter)
     Q_PROPERTY(QStringList nameFilters READ nameFilters WRITE setNameFilters NOTIFY nameFiltersChanged)
-    Q_PROPERTY(QString sortKey READ sortKey WRITE setSortKey NOTIFY sortChanged)   // name size modified kind git
-    Q_PROPERTY(bool descending READ descending WRITE setDescending NOTIFY sortChanged)
+    // what a search is narrowed to: { kind (folder document image video audio archive code), days (changed
+    // within), min, max (bytes), where ("names" · "contents"; else both) }; empty: everything. With a
+    // filter a search needs no words
+    Q_PROPERTY(QVariantMap filter READ filter WRITE setFilter NOTIFY filterChanged)
+    // the order: each folder can have its own (kept in the settings), the others share one
+    Q_PROPERTY(QString sortKey READ sortKey NOTIFY sortChanged)      // name size modified created kind git · given (a list, as it came)
+    Q_PROPERTY(bool descending READ descending NOTIFY sortChanged)
+    Q_PROPERTY(bool foldersFirst READ foldersFirst NOTIFY sortChanged)
+    // true (again in every folder entered): sortBy() is for this folder only; turned off: the order
+    // is every folder's that has none of its own; turned on again: they get theirs back
+    Q_PROPERTY(bool justHere READ justHere WRITE setJustHere NOTIFY sortChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
     Q_PROPERTY(qint64 selectedSize READ selectedSize NOTIFY selectionChanged)
@@ -64,10 +74,17 @@ public:
     void setShowHidden(bool on);
     QStringList nameFilters() const { return m_nameFilters; }
     void setNameFilters(const QStringList &globs);
-    QString sortKey() const { return m_sortKey; }
-    void setSortKey(const QString &key);
-    bool descending() const { return m_descending; }
-    void setDescending(bool on);
+    QVariantMap filter() const { return m_filter; }
+    void setFilter(const QVariantMap &filter);
+    QString sortKey() const { return m_order.key; }
+    bool descending() const { return m_order.descending; }
+    bool foldersFirst() const { return m_order.foldersFirst; }
+    bool justHere() const { return m_justHere; }
+    void setJustHere(bool on);
+    // (search results and tags are only sorted, nothing is kept)
+    Q_INVOKABLE void sortBy(const QString &key, bool descending, bool foldersFirst);
+    Q_INVOKABLE void reloadOrder();                       // another window may have changed it
+    static void moveOrders(QSettings &settings, const QString &from, const QString &to);   // a folder was renamed
     int count() const { return m_items.size(); }
     int selectedCount() const { return m_selected.size(); }
     qint64 selectedSize() const;
@@ -75,7 +92,8 @@ public:
     int gitChanges() const { return m_gitChanges; }
 
     Q_INVOKABLE bool setFolder(const QString &path);
-    Q_INVOKABLE void setList(const QStringList &paths, const QString &title);
+    // ordered: shown in the order given, until another is chosen
+    Q_INVOKABLE void setList(const QStringList &paths, const QString &title, bool ordered = false);
     Q_INVOKABLE void search(const QString &query);        // empty: back to the folder
     Q_INVOKABLE void refresh();
     // a folder's row opened in place (a folder's own listing only); collapseAll: every one shut
@@ -92,6 +110,10 @@ public:
     Q_INVOKABLE void selectPaths(const QStringList &paths);
     Q_INVOKABLE void selectAll();
     Q_INVOKABLE void clearSelection();
+    Q_INVOKABLE void invertSelection();
+    Q_INVOKABLE int selectMatching(const QString &pattern);      // "*.pdf; img_*": how many match
+    // the rubber band: these rows, and what was selected before it began (kept: selectedPaths() then)
+    Q_INVOKABLE void selectRows(const QList<int> &rows, const QStringList &kept);
     Q_INVOKABLE QStringList selectedPaths() const;
     Q_INVOKABLE int firstSelected() const;
 
@@ -100,6 +122,7 @@ signals:
     void searchingChanged();
     void showHiddenChanged();
     void nameFiltersChanged();
+    void filterChanged();
     void sortChanged();
     void countChanged();
     void selectionChanged();
@@ -113,7 +136,7 @@ public:
         bool isDir = false, isLink = false, hidden = false, inContents = false;
         int depth = 0;                             // levels below the folder (expanded subfolders)
         qint64 size = 0;
-        QDateTime modified;
+        QDateTime modified, created;
     };
 
 private:
@@ -123,6 +146,16 @@ private:
     bool passes(const Item &it) const;                   // the name filters
     void sortItems(QList<Item> &items) const;
     void resort();
+    struct Order {
+        QString key = QStringLiteral("name");
+        bool descending = false, foldersFirst = true;
+        bool operator==(const Order &o) const { return key == o.key && descending == o.descending && foldersFirst == o.foldersFirst; }
+    };
+    Order sharedOrder() const;
+    Order orderOf(const QString &dir) const;
+    void keepShared(const Order &o);
+    void keepOwn(const Order &o);
+    void takeOrder(const Order &o);                      // without sorting yet
     void markSelection();
     void runGit();
     void applyGit();
@@ -134,9 +167,11 @@ private:
     QStringList m_listPaths;
     bool m_showHidden = false;
     QStringList m_nameFilters;
+    QVariantMap m_filter;
     QList<QRegularExpression> m_filterRes;
-    QString m_sortKey = QStringLiteral("name");
-    bool m_descending = false;
+    QSettings m_settings;
+    Order m_order, m_sharedBefore;                // the shared one, as it was when justHere was turned off
+    bool m_justHere = true;
     QList<Item> m_items;
     QSet<QString> m_selected;
     int m_anchor = -1;

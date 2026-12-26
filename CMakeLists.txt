@@ -11,6 +11,7 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControl
 qt_standard_project_setup()
 
 add_subdirectory(common)
+add_subdirectory(ai)
 add_subdirectory(pdf)
 add_subdirectory(editor)
 add_subdirectory(files)
@@ -28,4 +29,4 @@ endif()
 add_subdirectory(photos)
 add_subdirectory(organizer)
 add_subdirectory(weather)
-add_subdirectory(maps)
+add_subdirectory(print)

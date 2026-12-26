@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Video Editor
+GenericName=Video Editor
+Comment=Cut, color, title and mix a film
+Exec=shade-film %f
+Icon=shade-film
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;
+MimeType=application/x-filmcraft-project;
+StartupWMClass=shade-film

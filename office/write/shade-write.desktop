@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Writer
+GenericName=Word processor
+Comment=Write documents: .docx, .odt, .rtf, .md
+Exec=shade-write %f
+Icon=shade-write
+Terminal=false
+Categories=Office;WordProcessor;Qt;
+MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.openxmlformats-officedocument.wordprocessingml.template;application/msword;application/vnd.oasis.opendocument.text;application/rtf;text/rtf;
+StartupWMClass=shade-write

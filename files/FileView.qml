@@ -4,16 +4,22 @@ import Shade
 
 // The files of a folder (or a search, or a tag) as a list with columns or as a grid of
 // thumbnails. Click selects (Ctrl adds, Shift a range), a double click or Enter opens, a drag
-// takes the selection to a folder, a place or another window. In the list → goes into the
-// folder and ← back out; Enter (or its caret) opens a folder in place, ← shuts it again.
+// takes the selection to a folder, a place or another window; a drag that starts beside a name draws
+// a rubber band. In the list → goes into the folder and ← back out; Enter (or its caret) opens a
+// folder in place, ← shuts it again.
 FocusScope {
     id: root
     property var folder                    // the FolderModel
     property bool grid: false
+    property int cell: Theme.px(136)       // the grid: how wide a cell is at least
     property int current: -1
     property string currentPath: ""
     signal activated(int index, bool byKey)
     signal leave()                          // ← in the list: up
+    signal tabAsked(string path)            // a middle click on a folder
+    signal lookAsked()                      // Space
+    signal zoomAsked(real factor)           // Ctrl+wheel in the grid
+    signal sizeAsked(int cell)              // the slider
     signal dropped(var urls, string dest, bool copy)
 
     readonly property Flickable view: grid ? gridView : listView
@@ -98,7 +104,10 @@ FocusScope {
             if (tree && folder.get(current).isDir) toggle(current);
             else activated(current, true);
             break;
-        case Qt.Key_Space: if (current >= 0) folder.select(current, 1); break;
+        case Qt.Key_Space:
+            if (e.modifiers & Qt.ControlModifier) { if (current >= 0) folder.select(current, 1); }
+            else if (!e.isAutoRepeat && folder.count) lookAsked();
+            break;
         default:
             if (e.text.length === 1 && e.text > " " && !(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
                 findTyped(e.text);
@@ -201,7 +210,7 @@ FocusScope {
                 }
                 Txt {
                     width: parent.width
-                    text: root.dragCount > 1 ? "and " + (root.dragCount - 1) + " more" : root.dragItem.isDir ? "folder" : Fmt.size(root.dragItem.size || 0)
+                    text: root.dragCount > 1 ? root.dragCount + " items" : root.dragItem.isDir ? "Folder" : Fmt.size(root.dragItem.size || 0)
                     elide: Text.ElideRight
                     color: Theme.textMuted
                     font.weight: Theme.wBody
@@ -211,12 +220,81 @@ FocusScope {
         }
     }
 
-    // the background: a click clears the selection, a drop lands here
+    // the background, and the part of an item beside its name (which lets the press through): a click
+    // selects the item or clears the selection, a drag draws the rubber band
     MouseArea {
+        id: ground
         anchors.fill: parent
+        property bool banding: false
+        property point from                    // in the view's content
+        property point at                      // in the window's view, where the pointer is
+        property var kept: []
+        function rowAt(m) {
+            const p = mapToItem(root.view.contentItem, m.x, m.y);
+            return m.y >= root.view.y && m.y <= root.view.y + root.view.height ? root.view.indexAt(p.x, p.y) : -1;
+        }
         onPressed: (m) => {
             root.forceActiveFocus();
-            if (!(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) root.folder.clearSelection();
+            banding = false;
+            const adds = m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier);
+            kept = adds ? root.folder.selectedPaths() : [];
+            from = mapToItem(root.view.contentItem, m.x, m.y);
+            const i = rowAt(m);
+            if (i >= 0) root.press(i, m, ground);
+            else if (!adds) root.folder.clearSelection();
+        }
+        onPositionChanged: (m) => {
+            at = Qt.point(m.x, m.y);
+            if (!banding) {
+                const p = mapFromItem(root.view.contentItem, from.x, from.y);
+                if (Math.abs(p.x - m.x) + Math.abs(p.y - m.y) < Theme.px(8)) return;
+                banding = true;
+            }
+            stretch();
+        }
+        onReleased: (m) => { const i = rowAt(m); if (!banding && i >= 0) root.release(i, m, false); banding = false }
+        onCanceled: banding = false
+        onDoubleClicked: (m) => { const i = rowAt(m); if (i >= 0) root.activated(i, false) }
+        // every item the band touches (the rows and cells are all the same size)
+        function stretch() {
+            const p = mapToItem(root.view.contentItem, at.x, at.y);
+            const x0 = Math.min(from.x, p.x), x1 = Math.max(from.x, p.x), oy = root.view.originY;
+            const y0 = Math.min(from.y, p.y) - oy, y1 = Math.max(from.y, p.y) - oy;
+            const g = root.grid, h = g ? gridView.cellHeight : Theme.px(36), cols = g ? gridView.cols : 1;
+            const rows = [];
+            for (let r = Math.max(0, Math.floor(y0 / h)); r <= y1 / h && r * cols < root.folder.count; ++r)
+                for (let c = 0; c < cols; ++c)
+                    if ((!g || (x0 < (c + 1) * gridView.cellWidth && x1 > c * gridView.cellWidth)) && r * cols + c < root.folder.count) rows.push(r * cols + c);
+            root.folder.selectRows(rows, kept);
+        }
+        Timer {                                // near the edge the view moves along
+            interval: 16
+            repeat: true
+            running: ground.banding
+            onTriggered: {
+                const v = root.view, edge = Theme.px(30);
+                const over = ground.at.y < v.y + edge ? ground.at.y - v.y - edge : ground.at.y > v.y + v.height - edge ? ground.at.y - v.y - v.height + edge : 0;
+                if (!over) return;
+                const lo = v.originY - v.topMargin, hi = Math.max(lo, v.originY + v.contentHeight + v.bottomMargin - v.height);
+                const y = Math.max(lo, Math.min(hi, v.contentY + Math.max(-edge, Math.min(edge, over)) * 0.6));
+                if (y !== v.contentY) { v.contentY = y; ground.stretch(); }
+            }
+        }
+    }
+    Item {
+        z: 4
+        visible: ground.banding
+        clip: true
+        x: root.view.x; y: root.view.y; width: root.view.width; height: root.view.height
+        Rectangle {
+            readonly property point a: Qt.point(ground.from.x - root.view.contentX, ground.from.y - root.view.contentY)
+            readonly property point b: Qt.point(ground.at.x - root.view.x, ground.at.y - root.view.y)
+            x: Math.min(a.x, b.x); y: Math.min(a.y, b.y)
+            width: Math.abs(a.x - b.x); height: Math.abs(a.y - b.y)
+            radius: Theme.px(2)
+            color: Theme.soft(Theme.primary, 0.12)
+            border.width: 1
+            border.color: Theme.primary
         }
     }
     DropArea {
@@ -270,8 +348,8 @@ FocusScope {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    if (h.on) root.folder.descending = !root.folder.descending;
-                    else { root.folder.sortKey = h.key; root.folder.descending = h.key === "modified" || h.key === "size"; }
+                    const f = root.folder;
+                    f.sortBy(h.key, h.on ? !f.descending : Fmt.bigFirst(h.key), f.foldersFirst);
                 }
             }
         }
@@ -297,6 +375,7 @@ FocusScope {
         currentIndex: root.current
         boundsBehavior: Flickable.StopAtBounds
         highlightFollowsCurrentItem: false
+        acceptedButtons: Qt.NoButton           // the wheel scrolls; a drag is the rubber band's
         cacheBuffer: 800
         C.ScrollBar.vertical: Scroll {}
         SmoothScroll { flickable: listView }
@@ -340,6 +419,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
             }
             Row {
+                id: names
                 x: Theme.px(38) + row.indent
                 width: sizeText.x - x - Theme.s3
                 anchors.verticalCenter: parent.verticalCenter
@@ -374,7 +454,7 @@ FocusScope {
                     radius: Theme.px(3)
                     color: Theme.soft(Theme.primary, 0.14)
                     anchors.verticalCenter: parent.verticalCenter
-                    Txt { id: badgeText; anchors.centerIn: parent; text: "in text"; color: Theme.primary; font.pixelSize: Theme.fsMicro; font.weight: Theme.wStrong }
+                    Txt { id: badgeText; anchors.centerIn: parent; text: "Contents"; color: Theme.primary; font.pixelSize: Theme.fsMicro; font.weight: Theme.wStrong }
                 }
                 Rectangle {                // a repository: the branch it's on
                     id: branchChip
@@ -430,7 +510,7 @@ FocusScope {
                 x: gitText.x - width
                 width: root.colKind
                 visible: width > 0
-                text: row.kind
+                text: Theme.cap(row.kind)
                 color: Theme.textMuted
                 font.weight: Theme.wBody
                 font.pixelSize: Theme.fsBody
@@ -453,9 +533,15 @@ FocusScope {
                 id: area
                 anchors.fill: parent
                 hoverEnabled: true
-                drag.target: dragProxy
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                drag.target: pressedButtons & Qt.MiddleButton ? null : dragProxy
                 drag.threshold: Theme.px(8)
-                onPressed: (m) => { dragProxy.uris = []; root.press(row.index, m, area); root.prepareDrag(row.index) }
+                onPressed: (m) => {
+                    if (m.button === Qt.MiddleButton) return;
+                    if (!row.selected && m.x > names.x + nameText.width + Theme.s2) { m.accepted = false; return; }   // beside the name: ground
+                    dragProxy.uris = []; root.press(row.index, m, area); root.prepareDrag(row.index);
+                }
+                onClicked: (m) => { if (m.button === Qt.MiddleButton && row.isDir) root.tabAsked(row.path) }
                 onReleased: (m) => root.release(row.index, m, drag.active)
                 onDoubleClicked: root.activated(row.index, false)
                 drag.onActiveChanged: if (drag.active) dragProxy.uris = root.uris()
@@ -518,13 +604,14 @@ FocusScope {
         currentIndex: root.current
         boundsBehavior: Flickable.StopAtBounds
         highlightFollowsCurrentItem: false
+        acceptedButtons: Qt.NoButton           // the wheel scrolls; a drag is the rubber band's
         cacheBuffer: 800
         // as many columns as fit, the cells stretched to fill the row
-        readonly property int cols: Math.max(1, Math.floor(width / Theme.px(136)))
+        readonly property int cols: Math.max(1, Math.floor(width / root.cell))
         cellWidth: Math.floor(width / cols)
-        cellHeight: Theme.px(156)
+        cellHeight: root.cell + Theme.px(20)
         C.ScrollBar.vertical: Scroll {}
-        SmoothScroll { flickable: gridView }
+        SmoothScroll { flickable: gridView; onCtrlWheel: (e) => root.zoomAsked(zoomOf(e)) }
 
         delegate: Item {
             id: cell
@@ -538,7 +625,7 @@ FocusScope {
             required property string git
             required property bool selected
             required property string repo
-            readonly property var thumb: Fmt.thumb({ icon: icon, name: name, modified: modified, path: path, isDir: isDir }, Theme.px(112) * Screen.devicePixelRatio)
+            readonly property var thumb: Fmt.thumb({ icon: icon, name: name, modified: modified, path: path, isDir: isDir }, Math.ceil((root.cell - Theme.px(24)) / 112) * 112 * Screen.devicePixelRatio)
             width: gridView.cellWidth
             height: gridView.cellHeight
             opacity: hidden ? 0.62 : 1
@@ -554,8 +641,8 @@ FocusScope {
                 id: pic
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Theme.px(12)
-                width: Theme.px(112)
-                height: Theme.px(92)
+                width: root.cell - Theme.px(24)
+                height: root.cell - Theme.px(44)
                 Image {
                     id: thumbImg
                     anchors.centerIn: parent
@@ -581,11 +668,12 @@ FocusScope {
                     name: cell.icon
                     inset: Fmt.repoMark(cell.repo)
                     weight: "duotone"
-                    size: Theme.px(46)
+                    size: root.cell * 0.34
                     color: Fmt.iconColor(cell.icon, cell.isDir)
                 }
             }
             Txt {
+                id: label
                 anchors.top: pic.bottom
                 anchors.topMargin: Theme.px(8)
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -614,9 +702,16 @@ FocusScope {
                 anchors.fill: parent
                 anchors.margins: Theme.px(3)
                 hoverEnabled: true
-                drag.target: gProxy
+                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                drag.target: pressedButtons & Qt.MiddleButton ? null : gProxy
                 drag.threshold: Theme.px(8)
-                onPressed: (m) => { gProxy.uris = []; root.press(cell.index, m, gArea); root.prepareDrag(cell.index) }
+                onPressed: (m) => {
+                    if (m.button === Qt.MiddleButton) return;
+                    const beside = Math.abs(m.x - width / 2) > Math.max(pic.width, label.contentWidth) / 2 || m.y < pic.y - Theme.px(4) || m.y > label.y + label.height;
+                    if (!cell.selected && beside) { m.accepted = false; return; }
+                    gProxy.uris = []; root.press(cell.index, m, gArea); root.prepareDrag(cell.index);
+                }
+                onClicked: (m) => { if (m.button === Qt.MiddleButton && cell.isDir) root.tabAsked(cell.path) }
                 onReleased: (m) => root.release(cell.index, m, drag.active)
                 onDoubleClicked: root.activated(cell.index, false)
                 drag.onActiveChanged: if (drag.active) gProxy.uris = root.uris()
@@ -653,15 +748,13 @@ FocusScope {
         radius: Theme.rounding
         border.width: Theme.selOutline
         border.color: Theme.primary
-        Rectangle {
+        Frost {
+            source: root.grid ? gridView : listView
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: Theme.px(16)
             width: dropRow.implicitWidth + Theme.s3 * 2
             height: Theme.control
-            radius: Theme.rounding
-            color: Theme.panelSolid
-            border.width: 1
             border.color: Theme.primary
             Row {
                 id: dropRow
@@ -669,7 +762,7 @@ FocusScope {
                 spacing: Theme.s2
                 Icon { name: "hand-grabbing"; size: Theme.px(15); color: Theme.primary; anchors.verticalCenter: parent.verticalCenter }
                 Txt {
-                    text: (bgDrop.copying ? "copy into " : "move into ") + (root.folder ? Fmt.label(root.folder.path) : "")
+                    text: (bgDrop.copying ? "Copy to " : "Move to ") + (root.folder ? Fmt.label(root.folder.path) : "")
                     color: Theme.textPrimary
                     font.weight: Theme.wStrong
                     font.pixelSize: Theme.fsBody
@@ -694,9 +787,9 @@ FocusScope {
         Txt {
             anchors.horizontalCenter: parent.horizontalCenter
             text: !root.folder ? "" : root.folder.error.length ? root.folder.error
-                : root.folder.mode === "search" ? (root.folder.searching ? "searching…" : "nothing matches “" + root.folder.query + "”")
-                : root.folder.mode === "list" ? "nothing tagged " + root.folder.title
-                : "this folder is empty"
+                : root.folder.mode === "search" ? (root.folder.searching ? "Searching…" : "No results")
+                : root.folder.mode === "list" ? "No items"
+                : "No items in this folder"
             color: Theme.textFaint
             font.weight: Theme.wBody
             font.pixelSize: Theme.fsBody
@@ -735,6 +828,18 @@ FocusScope {
                 font.weight: Theme.wStrong
                 anchors.verticalCenter: parent.verticalCenter
             }
+        }
+        Slide {
+            visible: root.grid && status.width > Theme.px(620)
+            bare: true
+            trackH: Theme.px(12)
+            width: Theme.px(170)
+            anchors.centerIn: parent
+            icon: "squares-four"
+            from: 96; to: 320
+            value: root.cell / Theme.scale
+            format: () => ""
+            onMoved: (v) => root.sizeAsked(v * Theme.scale)
         }
         Row {
             anchors.right: parent.right

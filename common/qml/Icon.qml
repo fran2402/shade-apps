@@ -1,9 +1,11 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Shapes
 
 // A Phosphor icon. weight: "bold" (controls), "fill" (states), "duotone" (titles, sections).
 // inset: a second, smaller icon drawn inside it (a folder holding a GitLab repository). Pairs with
 // their own drawing in Icons.art (the GitHub folder) draw that instead, in the glyph's own place.
+// A name that starts with "=" is one of our own, drawn in lines (Signs).
 Item {
     id: root
     property string name
@@ -65,6 +67,24 @@ Item {
             fillRule: ShapePath.OddEvenFill
             strokeColor: "transparent"
             PathSvg { path: root.art ? (root.weight === "duotone" ? root.art.front : root.art.bold) : "" }
+        }
+    }
+    // one of the app's own: its box is a little larger than the glyphs', which fill theirs. (An image, not a
+    // Shape: there can be a hundred of them in a panel, and each is made once for all that look alike.)
+    Loader {
+        readonly property var mark: root.name.charAt(0) === "=" ? Signs.all[root.name] || null : null
+        active: mark !== null
+        anchors.centerIn: parent
+        sourceComponent: Image {
+            readonly property var m: parent.mark || ["", "", ""]
+            readonly property string ink: Qt.rgba(root.color.r, root.color.g, root.color.b, 1).toString()
+            readonly property real side: Math.round(root.size * 1.22)
+            width: side; height: side
+            sourceSize: Qt.size(side * Screen.devicePixelRatio, side * Screen.devicePixelRatio)
+            opacity: root.color.a
+            retainWhileLoading: true
+            function path(d, how) { return d.length ? '<path d="' + d + '"' + how + '/>' : "" }
+            source: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + ink + '" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + path(m[1], ' stroke-opacity="0.5"') + path(m[0], "") + path(m[2], ' fill="' + ink + '" fill-rule="evenodd" stroke="none"') + "</svg>")
         }
     }
 }

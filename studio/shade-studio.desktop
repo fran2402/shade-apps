@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Studio
+GenericName=Image and Drawing Editor
+Comment=Pixels and shapes on the same layers
+Exec=shade-studio %f
+Icon=shade-studio
+Terminal=false
+Categories=Graphics;2DGraphics;RasterGraphics;VectorGraphics;
+MimeType=image/vnd.adobe.photoshop;image/svg+xml;image/png;image/jpeg;image/webp;image/tiff;image/avif;image/heif;
+StartupWMClass=shade-studio

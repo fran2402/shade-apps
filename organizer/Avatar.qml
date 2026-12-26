@@ -36,7 +36,7 @@ Rectangle {
     color: Theme.soft(tint, 0.22)
     border.width: 1
     border.color: Theme.soft(tint, 0.5)
-    Text {
+    Txt {
         anchors.centerIn: parent
         visible: !shown.visible
         text: av.letters

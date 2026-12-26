@@ -2,13 +2,15 @@ import QtQuick
 
 // Wheel scrolling for a Flickable or ListView: a mouse wheel glides (eased), a touchpad follows the
 // fingers 1:1 and coasts on after they lift; Shift turns the wheel sideways. Ctrl+wheel doesn't
-// scroll: it goes out as ctrlWheel, for a view that zooms. Declare it inside the view:
+// scroll: it goes out as ctrlWheel, for a view that zooms by zoomOf(event). Declare it inside the view:
 //     SmoothScroll { flickable: list }
 WheelHandler {
     id: h
     required property Flickable flickable
     property real notch: Theme.px(110)               // pixels per wheel notch
     signal ctrlWheel(var event, point at)
+    // how much larger one Ctrl+wheel event makes things: a tenth per notch, and as much less as it is less than one
+    function zoomOf(e) { return Math.pow(1.1, (e.angleDelta.y || e.pixelDelta.y * 4) / 120) }
 
     target: null
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -63,6 +65,20 @@ WheelHandler {
             for (const o of s) { dx += o.dx; dy += o.dy; }
             const vx = dx / dt, vy = dy / dt;
             if (Math.abs(vy) > 250 || Math.abs(vx) > 250) h.flickable.flick(-vx, -vy);
+        }
+    }
+
+    // fingers that go only sideways: a WheelHandler hears one direction, and says nothing of these
+    property WheelHandler across: WheelHandler {
+        parent: h.parent
+        target: null
+        enabled: h.enabled && h.maxX > h.minX + 1
+        orientation: Qt.Horizontal
+        acceptedDevices: h.acceptedDevices
+        acceptedModifiers: Qt.KeyboardModifierMask
+        onWheel: (e) => {
+            if (e.pixelDelta.y !== 0 || e.angleDelta.y !== 0 || e.modifiers & Qt.ControlModifier) { e.accepted = false; return }   // h has it
+            if (e.pixelDelta.x !== 0) h.follow(-e.pixelDelta.x, 0); else h.scrollBy(-e.angleDelta.x * h.notch / 120, 0);
         }
     }
 

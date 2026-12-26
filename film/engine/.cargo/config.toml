@@ -1,0 +1,3 @@
+# the same place install.sh and CMake build in: the first build is long, one of them is enough
+[build]
+target-dir = "../build/engine"

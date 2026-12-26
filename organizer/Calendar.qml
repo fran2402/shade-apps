@@ -29,7 +29,7 @@ QtObject {
     readonly property var defaultCal: calendars.find(c => c.is_default) || calendars[0] || null
 
     function run(args, cb, failMsg) {
-        if (!available) { error = "chroncal isn't installed"; if (cb) cb(false, null); return; }
+        if (!available) { error = "chroncal is not installed"; if (cb) cb(false, null); return; }
         Os.run(["chroncal"].concat(args).concat(["-o", "json"]), function (code, out, err) {
             let data = null;
             try { data = out.trim().length ? JSON.parse(out) : null; } catch (e) {}
@@ -145,23 +145,23 @@ QtObject {
         return a;
     }
     function addEvent(o, cb) {
-        run(["event", "add", o.title].concat(eventArgs(o)), function (ok, d) { if (ok) cal.load(); if (cb) cb(ok, d) }, "couldn't add the event");
+        run(["event", "add", o.title].concat(eventArgs(o)), function (ok, d) { if (ok) cal.load(); if (cb) cb(ok, d) }, "Could not add the event");
     }
     function updateEvent(ev, o, cb) {
         const args = ["event", "update", String(ev.id), "--title", o.title].concat(eventArgs(o));
-        run(args, function (ok, d) { if (ok) cal.load(); if (cb) cb(ok, d) }, "couldn't change the event");
+        run(args, function (ok, d) { if (ok) cal.load(); if (cb) cb(ok, d) }, "Could not change the event");
     }
     // scope: "one" (this occurrence) · "series" · "" (not recurring)
     function deleteEvent(ev, scope, cb) {
         const args = ["event", "delete", String(ev.id), "--yes"];
         if (ev.recurring && scope === "one" && ev.instance) args.push("--recurrence-id", ev.instance);
         else if (ev.recurring) args.push("--series");
-        run(args, function (ok, d) { if (ok) cal.load(); if (cb) cb(ok, d) }, "couldn't delete the event");
+        run(args, function (ok, d) { if (ok) cal.load(); if (cb) cb(ok, d) }, "Could not delete the event");
     }
     function importInvite(file, calendarName, cb) {
         const args = ["ical", "import", file];
         if (calendarName) args.push("--calendar", calendarName);
-        run(args, function (ok, d) { if (ok) cal.load(); if (cb) cb(ok, d) }, "couldn't add the invitation");
+        run(args, function (ok, d) { if (ok) cal.load(); if (cb) cb(ok, d) }, "Could not add the invitation");
     }
 
     // "reply to Ivan tomorrow #thesis" → {title, due, list}
@@ -208,17 +208,17 @@ QtObject {
         if (c) args.push("--calendar", c.name);
         else if (extra && extra.calendar) args.push("--calendar", extra.calendar);
         if (extra && extra.description) args.push("--description", extra.description);
-        run(args, function (ok, d) { if (ok) cal.loadTodos(); if (cb) cb(ok, d) }, "couldn't add the task");
+        run(args, function (ok, d) { if (ok) cal.loadTodos(); if (cb) cb(ok, d) }, "Could not add the task");
     }
     function setDone(t, done) {
         // shown at once; chroncal confirms
         todos = todos.map(x => x.id === t.id ? Object.assign({}, x, { done: done }) : x);
         run(done ? ["todo", "complete", String(t.id)] : ["todo", "update", String(t.id), "--status", "NEEDS-ACTION"],
-            function () { cal.loadTodos() }, "couldn't change the task");
+            function () { cal.loadTodos() }, "Could not change the task");
     }
     function deleteTask(t) {
         todos = todos.filter(x => x.id !== t.id);
-        run(["todo", "delete", String(t.id), "--yes"], function () { cal.loadTodos() }, "couldn't delete the task");
+        run(["todo", "delete", String(t.id), "--yes"], function () { cal.loadTodos() }, "Could not delete the task");
     }
     function sync() {
         if (syncing) return;

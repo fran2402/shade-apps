@@ -66,6 +66,14 @@ bool Os::detach(const QStringList &cmd)
     return !cmd.isEmpty() && QProcess::startDetached(cmd.first(), cmd.mid(1));
 }
 
+bool Os::print(const QString &path, const QString &title, bool temporary) const
+{
+    QStringList args{QStringLiteral("--title"), title};
+    if (temporary)
+        args << QStringLiteral("--temporary");
+    return QProcess::startDetached(QStringLiteral("shade-print"), args << QStringLiteral("--") << path);
+}
+
 bool Os::has(const QString &program) const
 {
     return !QStandardPaths::findExecutable(program).isEmpty();

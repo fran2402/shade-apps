@@ -6,6 +6,8 @@
 #include <QSettings>
 #include <QQuickWindow>
 #include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQmlExpression>
 #include <QTimer>
 
 void Shade::init(QGuiApplication &app, const char *appName, const char *desktopName)
@@ -49,7 +51,23 @@ void Shade::screenshotHook(QQmlApplicationEngine &engine)
         if (auto *w = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(roots.first()))
             w->resize(size[0].toInt(), size[1].toInt());
     }
-    QTimer::singleShot(ms > 0 ? ms : 2500, &engine, [&engine, path] {
+    const int at = ms > 0 ? ms : 2500;
+    // SHADE_SHOT_JS="player.paused = true": run in the main window's own scope (its ids reachable)
+    // a little before the grab, to put the app in the state to look at
+    const QString js = qEnvironmentVariable("SHADE_SHOT_JS");
+    // SHADE_SHOT_JS_MS: when to run it (default 800 ms before the grab)
+    const int jsAt = qEnvironmentVariableIsSet("SHADE_SHOT_JS_MS") ? qEnvironmentVariableIntValue("SHADE_SHOT_JS_MS") : qMax(0, at - 800);
+    if (!js.isEmpty())
+        QTimer::singleShot(jsAt, &engine, [&engine, js] {
+            const auto roots = engine.rootObjects();
+            if (roots.isEmpty())
+                return;
+            QQmlExpression e(qmlContext(roots.first()), roots.first(), js);
+            e.evaluate();
+            if (e.hasError())
+                qWarning("SHADE_SHOT_JS: %s", qPrintable(e.error().toString()));
+        });
+    QTimer::singleShot(at, &engine, [&engine, path] {
         const auto roots = engine.rootObjects();
         if (auto *w = roots.isEmpty() ? nullptr : qobject_cast<QQuickWindow *>(roots.first()))
             w->grabWindow().save(path);

@@ -1,0 +1,11 @@
+[package]
+name = "shade-office-bridge"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "One engine on its own thread behind a small C interface, the same for the three office apps"
+
+[dependencies]
+serde_json = "1"
+# spelling, the same as WordCraft's own: raise the commit with WordCraft's
+craft-proof = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4", version = "=0.1.0" }

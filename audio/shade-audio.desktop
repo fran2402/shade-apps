@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Audio
+GenericName=Audio Editor
+Comment=Record, edit, repair, mix and master sound
+Exec=shade-audio %f
+Icon=shade-audio
+Terminal=false
+Categories=AudioVideo;Audio;AudioVideoEditing;
+MimeType=application/x-soundcraft-session;
+StartupWMClass=shade-audio

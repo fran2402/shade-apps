@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Speech to text for shade-video (Settings → Local AI → Speech to text): faster-whisper, set up on
+# first use in its own folder (~/.local/share/shade/ai/whisper: a venv and the models), no system
+# packages and no sudo. Everything after that runs on this machine.
+#
+#   shade-transcribe --setup large-v3-turbo             fetch faster-whisper and the model
+#   shade-transcribe FILE --model large-v3-turbo --out FILE.srt [--lang hr] [--translate]
+set -euo pipefail
+ROOT="$HOME/.local/share/shade/ai/whisper"
+PY="$ROOT/venv/bin/python"
+HERE="$(dirname "$(readlink -f "$0")")"
+SCRIPT="$HERE/../share/shade/ai/transcribe.py"
+[ -f "$SCRIPT" ] || SCRIPT="$HERE/transcribe.py"
+if [ "${1:-}" = --setup ]; then
+    mkdir -p "$ROOT"
+    if [ ! -x "$PY" ]; then
+        echo '{"status":"making its folder","done":0,"total":0}'
+        /usr/bin/python3 -m venv "$ROOT/venv" >&2
+    fi
+    if ! "$PY" -c "import faster_whisper" 2>/dev/null; then
+        echo '{"status":"installing faster-whisper","done":0,"total":0}'
+        "$PY" -m pip install --quiet --disable-pip-version-check faster-whisper >&2
+    fi
+fi
+[ -x "$PY" ] || { echo "speech to text isn't set up: Settings → Local AI → Speech to text" >&2; exit 2; }
+exec "$PY" -I "$SCRIPT" "$@"

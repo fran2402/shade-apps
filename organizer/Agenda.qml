@@ -53,10 +53,10 @@ Item {
             spacing: Theme.px(4)
 
             Section { width: parent.width; icon: "calendar-dots"; text: "agenda"; context: "next 7 days" }
-            Text {
+            Txt {
                 visible: !ag.cal.available
                 width: parent.width; wrapMode: Text.WordWrap
-                text: "The calendar and tasks come from chroncal; it isn't installed."
+                text: "Calendar and tasks need chroncal, which is not installed."
                 color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsSmall
             }
             Repeater {
@@ -68,7 +68,7 @@ Item {
                     spacing: Theme.px(3)
                     Item {
                         width: parent.width; height: Theme.px(26)
-                        Text { id: dl; anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.px(4); text: ag.dayLabel(modelData.day)
+                        Txt { id: dl; anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.px(4); text: ag.dayLabel(modelData.day)
                             color: index === 0 ? Theme.primary : Theme.textMuted; font.family: Theme.font; font.pixelSize: Theme.fsCaption
                             font.weight: index === 0 ? Theme.wHeavy : Theme.wStrong; font.letterSpacing: 1 }
                         Rectangle { anchors.left: dl.right; anchors.leftMargin: Theme.s2; anchors.right: parent.right; anchors.verticalCenter: dl.verticalCenter; height: 1; color: Theme.hair }
@@ -87,9 +87,9 @@ Item {
                             Column {
                                 x: Theme.px(20); anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - Theme.px(28)
-                                Text { width: parent.width; elide: Text.ElideRight; text: modelData.title
+                                Txt { width: parent.width; elide: Text.ElideRight; text: modelData.title
                                     color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong }
-                                Text { width: parent.width; elide: Text.ElideRight
+                                Txt { width: parent.width; elide: Text.ElideRight
                                     text: (modelData.allDay ? "all day" : ag.app.hm(modelData.start) + " – " + ag.app.hm(modelData.end)) + (modelData.location ? " · " + modelData.location : "")
                                     color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption }
                             }
@@ -102,7 +102,7 @@ Item {
                         spacing: Theme.s2
                         readonly property var rest: modelData.events.filter(e => e.end > ag.app.today || e.allDay)
                         Rectangle { width: Theme.px(7); height: width; radius: width / 2; color: Theme.red; anchors.verticalCenter: parent.verticalCenter }
-                        Text {
+                        Txt {
                             text: "now " + ag.app.hm(ag.app.today) + (parent.rest.length ? " · " + parent.rest.length + " more today" : " · nothing else today")
                             color: Theme.textMuted; font.family: Theme.font; font.pixelSize: Theme.fsSmall
                         }
@@ -120,7 +120,7 @@ Item {
                 id: taskField
                 width: parent.width
                 icon: "plus"
-                placeholder: "add a task · “fri”, “18 dec” set a due date"
+                placeholder: "New task"
                 enabled: ag.cal.available
                 onAccepted: {
                     const t = text;
@@ -129,7 +129,7 @@ Item {
                 }
                 onEscaped: { text = ""; focus = false }
             }
-            Text {
+            Txt {
                 visible: taskField.text.trim().length > 0
                 width: parent.width
                 readonly property var p: ag.cal.parseTask(taskField.text)
@@ -161,18 +161,18 @@ Item {
                         anchors.right: due.left; anchors.rightMargin: Theme.s2
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: Theme.px(2)
-                        Text { width: parent.width; elide: Text.ElideRight; text: modelData.title
+                        Txt { width: parent.width; elide: Text.ElideRight; text: modelData.title
                             font.strikeout: modelData.done
                             color: modelData.done ? Theme.textFaint : Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong }
                         Row {
                             visible: parent.parent.src.length > 0
                             spacing: Theme.px(4)
                             Icon { name: "envelope-simple"; size: Theme.px(11); color: Theme.textFaint; anchors.verticalCenter: parent.verticalCenter }
-                            Text { width: Math.min(implicitWidth, col.width - Theme.px(110)); elide: Text.ElideRight; text: parent.parent.parent.src
+                            Txt { width: Math.min(implicitWidth, col.width - Theme.px(110)); elide: Text.ElideRight; text: parent.parent.parent.src
                                 color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption }
                         }
                     }
-                    Text {
+                    Txt {
                         id: due
                         visible: !tdel.visible
                         anchors.right: parent.right; anchors.rightMargin: Theme.s2
@@ -191,10 +191,10 @@ Item {
                     MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton; z: -1 }
                 }
             }
-            Text {
+            Txt {
                 visible: ag.cal.available && !ag.tasks.length
                 width: parent.width
-                text: ag.q.length ? "no tasks match" : "nothing to do"
+                text: ag.q.length ? "No results" : "No tasks"
                 color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsSmall
             }
         }

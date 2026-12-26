@@ -1,0 +1,33 @@
+[package]
+name = "shade-office-deck"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "DeckCraft's engine for Shade's office apps"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+shade-office-bridge = { path = "../bridge" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+# DeckCraft (MIT or Apache-2.0), pinned: raise the commit on purpose, then run the tests here
+deckcraft-engine = { git = "https://github.com/storytold/deckcraft", rev = "e26adcac8c633d4c84476c1c86a93edc62b5c6d6" }
+deckcraft-anim = { git = "https://github.com/storytold/deckcraft", rev = "e26adcac8c633d4c84476c1c86a93edc62b5c6d6" }
+deckcraft-model = { git = "https://github.com/storytold/deckcraft", rev = "e26adcac8c633d4c84476c1c86a93edc62b5c6d6" }
+deckcraft-render = { git = "https://github.com/storytold/deckcraft", rev = "e26adcac8c633d4c84476c1c86a93edc62b5c6d6" }
+deckcraft-text = { git = "https://github.com/storytold/deckcraft", rev = "e26adcac8c633d4c84476c1c86a93edc62b5c6d6" }
+deckcraft-fonts = { git = "https://github.com/storytold/deckcraft", rev = "e26adcac8c633d4c84476c1c86a93edc62b5c6d6" }
+deckcraft-geom = { git = "https://github.com/storytold/deckcraft", rev = "e26adcac8c633d4c84476c1c86a93edc62b5c6d6" }
+deckcraft-color = { git = "https://github.com/storytold/deckcraft", rev = "e26adcac8c633d4c84476c1c86a93edc62b5c6d6" }
+
+# the strength of a picture's colors, written into it when it is saved
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff"] }
+
+[profile.release]
+debug = false
+codegen-units = 16
+
+# as DeckCraft's own build
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }

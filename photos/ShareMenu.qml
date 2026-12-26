@@ -29,9 +29,9 @@ Popup {
         radius: Theme.rControl
         color: rm.containsMouse ? Theme.hoverBg : "transparent"
         Icon { id: ri; x: Theme.s2; anchors.verticalCenter: parent.verticalCenter; name: r.icon; size: Theme.px(15); color: Theme.textMuted }
-        Text { anchors.left: ri.right; anchors.leftMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter; text: r.label
-            color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong }
-        Text { anchors.right: parent.right; anchors.rightMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter; text: r.detail
+        Txt { anchors.left: ri.right; anchors.leftMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter; text: Theme.cap(r.label)
+            color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsBody; font.weight: Theme.wBody }
+        Txt { anchors.right: parent.right; anchors.rightMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter; text: r.detail
             color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption }
         MouseArea { id: rm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { menu.close(); r.picked() } }
     }
@@ -44,12 +44,12 @@ Popup {
                 required property var modelData
                 icon: "device-mobile"; label: "send to " + modelData.name; detail: "KDE Connect"
                 onPicked: Os.run(["kdeconnect-cli", "-d", modelData.id, "--share", menu.app.current], function (code) {
-                    menu.app.notify(code === 0 ? "sent to " + modelData.name : "couldn't send it", code === 0 ? "done" : "warn");
+                    menu.app.notify(code === 0 ? "Sent to " + modelData.name : "Could not send the picture", code === 0 ? "done" : "warn");
                 })
             }
         }
         Row_ { icon: "copy"; label: "copy the picture"; detail: "Ctrl+C"
-            onPicked: menu.app.notify(menu.app.copyPicture(menu.app.current) ? "picture copied" : "couldn't copy it", "done") }
+            onPicked: menu.app.notify(menu.app.copyPicture(menu.app.current) ? "Picture copied" : "Could not copy the picture", "done") }
         Row_ { icon: "link-simple"; label: "copy its path"; onPicked: { Os.copy(menu.app.current); menu.app.notify("path copied", "done") } }
         Row_ {
             icon: "monitor"; label: "set as wallpaper"; detail: "shade"
@@ -57,7 +57,7 @@ Popup {
                 const conf = Os.home + "/.config/quickshell/wall/config.json";
                 const c = Os.readJson(conf) || {};
                 c.image = menu.app.current;
-                menu.app.notify(Os.writeJson(conf, c) ? "the wallpaper changes" : "couldn't write " + conf, "done");
+                menu.app.notify(Os.writeJson(conf, c) ? "Wallpaper set" : "Could not write " + conf, "done");
             }
         }
         Row_ { icon: "folder-open"; label: "show in its folder"; onPicked: { if (!Os.detach(["shade-files", menu.app.current])) Os.openUrl(menu.app.folder) } }

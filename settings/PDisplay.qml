@@ -7,8 +7,8 @@ import ShadeSettings
 Page {
     id: page
     icon: "monitor"
-    title: "Display"
-    sub: mons.length ? mons.length + (mons.length === 1 ? " display" : " displays") + " connected" : "no displays reported"
+    title: "Displays"
+    resetKeys: ["night.", "display."]
 
     property var mons: []
     property int sel: 0
@@ -37,7 +37,8 @@ Page {
     function lh(x) { return (x.transform % 2 ? x.width : x.height) / x.scale }
     function line(x) {
         return x.name + ", " + x.width + "x" + x.height + "@" + Number(x.refreshRate).toFixed(2) + ", "
-             + Math.round(x.x) + "x" + Math.round(x.y) + ", " + x.scale + (x.transform ? ", transform, " + x.transform : "");
+             + Math.round(x.x) + "x" + Math.round(x.y) + ", " + x.scale + (x.transform ? ", transform, " + x.transform : "")
+             + (x.bitdepth === 10 ? ", bitdepth, 10" : "") + (x.cm && x.cm !== "srgb" ? ", cm, " + x.cm : "");
     }
     function apply(i, changes) {
         const x = Object.assign({}, mons[i], changes);
@@ -59,212 +60,135 @@ Page {
         return out;
     }
     readonly property var resolutions: Object.keys(modes).sort((a, b) => b.split("x")[0] * b.split("x")[1] - a.split("x")[0] * a.split("x")[1])
+    function bits(x) { return x.bitdepth || (/2101010/.test(x.currentFormat || "") ? 10 : 8) }
+    function inches(x) { return x.physicalWidth > 0 ? Math.sqrt(x.physicalWidth * x.physicalWidth + x.physicalHeight * x.physicalHeight) / 25.4 : 0 }
     readonly property var rates: m ? (modes[m.width + "x" + m.height] || [m.refreshRate]).slice().sort((a, b) => b - a).slice(0, 4) : []
 
-    // ── arrangement
-    Rectangle {
-        id: stage
-        width: parent.width
-        height: Theme.px(270)
-        radius: Theme.rounding
-        color: Qt.rgba(0, 0, 0, 0.18)
-        clip: true
-        Txt { x: Theme.s4; y: Theme.s3; text: page.mons.length > 1 ? "DRAG TO ARRANGE" : "DISPLAY"; color: Theme.textFaint; font.weight: Theme.wBody; font.pixelSize: Theme.fsCaption; font.letterSpacing: 1 }
-        // fit every monitor into the stage
-        readonly property var box: {
-            let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-            for (const x of page.mons) { x0 = Math.min(x0, x.x); y0 = Math.min(y0, x.y); x1 = Math.max(x1, x.x + page.lw(x)); y1 = Math.max(y1, x.y + page.lh(x)); }
-            if (!page.mons.length) return { x0: 0, y0: 0, k: 1 };
-            const k = Math.min((width - Theme.px(160)) / (x1 - x0), (height - Theme.px(90)) / (y1 - y0));
-            return { x0: x0, y0: y0, k: k, ox: (width - (x1 - x0) * k) / 2, oy: (height - (y1 - y0) * k) / 2 + Theme.px(6) };
-        }
-        Repeater {
-            model: page.mons
-            delegate: Rectangle {
-                id: mr
-                required property var modelData
-                required property int index
-                readonly property bool on: index === page.sel
-                x: stage.box.ox + (modelData.x - stage.box.x0) * stage.box.k
-                y: stage.box.oy + (modelData.y - stage.box.y0) * stage.box.k
-                width: page.lw(modelData) * stage.box.k - Theme.px(4)
-                height: page.lh(modelData) * stage.box.k - Theme.px(4)
-                radius: Theme.rControl
-                color: drag.containsMouse || drag.drag.active ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.06)
-                border.width: 2
-                border.color: on ? Theme.primary : Theme.border
-                Column {
-                    anchors.centerIn: parent
-                    spacing: Theme.px(5)
-                    Icon { anchors.horizontalCenter: parent.horizontalCenter; name: /^eDP/.test(modelData.name) ? "laptop" : "monitor"; size: Theme.px(24); color: Theme.textPrimary }
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.name + (/^eDP/.test(modelData.name) ? " · built-in" : ""); color: Theme.textPrimary; font.pixelSize: Theme.fsBody; font.weight: Theme.wStrong }
-                    Txt { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.width + " × " + modelData.height + (modelData.focused ? " · focused" : ""); color: Theme.textFaint; font.weight: Theme.wBody; font.pixelSize: Theme.fsCaption }
+    readonly property string sched: Cfg.get("night.schedule", "manual")
+    function nightOn(v) {
+        page.night = v;
+        Sys.run(["pkill", "-x", "hyprsunset"], function () { if (v) Sys.detach(["hyprsunset", "-t", String(Cfg.get("night.temp", 4000))]); });
+    }
+    function kelvin(k) { const t = (k - 2500) / 4000; return Qt.rgba(1, 0.62 + 0.33 * t, 0.36 + 0.6 * t, 1) }
+    Masonry {
+        Sec {
+            icon: "monitor"; title: "Arrangement"; note: page.mons.length > 1 ? "drag to arrange; click to set one up" : "click a display to set it up"
+            Rectangle {
+                id: stage
+                width: parent.width; height: Theme.px(220); radius: Theme.rControl; color: Qt.rgba(0, 0, 0, 0.18); clip: true
+                readonly property var box: {
+                    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+                    for (const x of page.mons) { x0 = Math.min(x0, x.x); y0 = Math.min(y0, x.y); x1 = Math.max(x1, x.x + page.lw(x)); y1 = Math.max(y1, x.y + page.lh(x)); }
+                    if (!page.mons.length) return { x0: 0, y0: 0, k: 1, ox: 0, oy: 0 };
+                    const k = Math.min((width - Theme.px(60)) / (x1 - x0), (height - Theme.px(50)) / (y1 - y0));
+                    return { x0: x0, y0: y0, k: k, ox: (width - (x1 - x0) * k) / 2, oy: (height - (y1 - y0) * k) / 2 };
                 }
-                MouseArea {
-                    id: drag
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: page.mons.length > 1 ? Qt.SizeAllCursor : Qt.PointingHandCursor
-                    drag.target: page.mons.length > 1 ? mr : null
-                    onPressed: page.sel = mr.index
-                    onReleased: {
-                        if (page.mons.length < 2) return;
-                        // back to layout pixels, then snap to the nearest edge of another display
-                        let nx = (mr.x - stage.box.ox) / stage.box.k + stage.box.x0;
-                        let ny = (mr.y - stage.box.oy) / stage.box.k + stage.box.y0;
-                        const me = mr.modelData, w = page.lw(me), h = page.lh(me);
-                        let best = null;
-                        for (const o of page.mons) {
-                            if (o.name === me.name) continue;
-                            const ow = page.lw(o), oh = page.lh(o);
-                            const cands = [[o.x + ow, ny], [o.x - w, ny], [nx, o.y + oh], [nx, o.y - h]];
-                            for (const c of cands) {
-                                const d = Math.hypot(c[0] - nx, c[1] - ny);
-                                if (!best || d < best.d) best = { x: c[0], y: c[1], d: d, o: o, ow: ow, oh: oh };
+                Repeater {
+                    model: page.mons
+                    delegate: Rectangle {
+                        id: mr
+                        required property var modelData
+                        required property int index
+                        readonly property bool on: index === page.sel
+                        x: stage.box.ox + (modelData.x - stage.box.x0) * stage.box.k
+                        y: stage.box.oy + (modelData.y - stage.box.y0) * stage.box.k
+                        width: page.lw(modelData) * stage.box.k - Theme.px(6)
+                        height: page.lh(modelData) * stage.box.k - Theme.px(6)
+                        radius: Theme.px(5)
+                        color: on ? Theme.soft(Theme.primary, 0.08) : Qt.rgba(1, 1, 1, 0.04)
+                        border.width: 2; border.color: on ? Theme.primary : Theme.border
+                        Column {
+                            x: Theme.px(10); y: Theme.px(10); width: parent.width - Theme.px(20); spacing: Theme.px(6)
+                            Txt { text: mr.modelData.name; font.pixelSize: Theme.fs(14); font.weight: Theme.wStrong; color: mr.on ? Theme.textPrimary : Theme.textBody }
+                            Txt { width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: Theme.fs(10); color: Theme.textFaint
+                                text: (/^eDP/.test(mr.modelData.name) ? "built-in" : "external") + (page.inches(mr.modelData) ? " · " + Math.round(page.inches(mr.modelData)) + "″" : "") + "\n" + mr.modelData.width + "×" + mr.modelData.height + " @ " + Math.round(mr.modelData.refreshRate) + " Hz" }
+                        }
+                        Txt { x: Theme.px(10); anchors.bottom: parent.bottom; anchors.bottomMargin: Theme.px(8); visible: mr.modelData.x === 0 && mr.modelData.y === 0 || page.mons.length === 1
+                            text: "PRIMARY"; font.pixelSize: Theme.fs(9); font.weight: Theme.wStrong; font.letterSpacing: Theme.fs(9) * 0.1; color: Theme.primary }
+                        MouseArea {
+                            id: drag
+                            anchors.fill: parent
+                            cursorShape: page.mons.length > 1 ? Qt.SizeAllCursor : Qt.PointingHandCursor
+                            drag.target: page.mons.length > 1 ? mr : null
+                            onPressed: page.sel = mr.index
+                            onReleased: {
+                                if (page.mons.length < 2) return;
+                                let nx = (mr.x - stage.box.ox) / stage.box.k + stage.box.x0, ny = (mr.y - stage.box.oy) / stage.box.k + stage.box.y0;
+                                const me = mr.modelData, w = page.lw(me), h = page.lh(me);
+                                let best = null;
+                                for (const o of page.mons) {
+                                    if (o.name === me.name) continue;
+                                    const ow = page.lw(o), oh = page.lh(o);
+                                    for (const c of [[o.x + ow, ny], [o.x - w, ny], [nx, o.y + oh], [nx, o.y - h]]) { const d = Math.hypot(c[0] - nx, c[1] - ny); if (!best || d < best.d) best = { x: c[0], y: c[1], d: d, o: o } }
+                                }
+                                if (best) { nx = best.x; ny = best.y; if (Math.abs(ny - best.o.y) < 200) ny = best.o.y; if (Math.abs(nx - best.o.x) < 200) nx = best.o.x }
+                                page.apply(mr.index, { x: Math.round(nx), y: Math.round(ny) });
                             }
                         }
-                        if (best) {
-                            nx = best.x; ny = best.y;
-                            // align the other edge too when it's close
-                            if (Math.abs(ny - best.o.y) < 200) ny = best.o.y;
-                            if (Math.abs(nx - best.o.x) < 200) nx = best.o.x;
-                        }
-                        page.apply(mr.index, { x: Math.round(nx), y: Math.round(ny) });
                     }
                 }
+            }
+            Btns { model: [{ n: "identify", icon: "magnifying-glass", act: () => Sys.run(["hyprctl", "notify", "1", "3000", "0", "fontsize:26 " + page.mons.map(x => x.name + (x.focused ? " (this one)" : "")).join(" · ")]) },
+                           { n: Cfg.get("display.mirror", "").length ? "stop mirroring" : "mirror", icon: "copy",
+                             act: () => { if (page.mons.length < 2) { Ui.toast("only one display connected"); return; } const m = Cfg.get("display.mirror", ""); Cfg.set("display.mirror", m.length ? "" : page.mons[0].name);
+                                          if (!m.length) Hypr.replaceLine("monitor", page.mons[1].name + ",", page.mons[1].name + ", preferred, auto, 1, mirror, " + page.mons[0].name); else page.apply(1, {}) } },
+                           { n: "detect", icon: "arrows-clockwise", act: () => page.load() }] }
+        }
+        Sec {
+            icon: "info"; title: page.m ? page.m.name : "display"; note: page.m ? (/^eDP/.test(page.m.name) ? "built-in" : "external") : ""
+            Facts {
+                visible: !!page.m
+                model: !page.m ? [] : [
+                    ["Connector", page.m.name + " · " + ((page.m.make + " " + page.m.model).trim() || (/^eDP/.test(page.m.name) ? "internal" : "external"))],
+                    ["Size", (page.inches(page.m) ? Math.round(page.inches(page.m) * 10) / 10 + "″ · " : "") + page.m.width + " × " + page.m.height],
+                    ["Pixel density", page.inches(page.m) ? Math.round(Math.hypot(page.m.width, page.m.height) / page.inches(page.m)) + " ppi" : "–"],
+                    ["Range", page.rates.length ? Math.round(Math.min.apply(null, page.rates)) + "–" + Math.round(Math.max.apply(null, page.rates)) + " Hz" : "–"],
+                    ["Color", page.bits(page.m) + "-bit · " + (page.m.cm || "srgb")]]
             }
         }
-        Row {
-            anchors.right: parent.right; anchors.bottom: parent.bottom
-            anchors.margins: Theme.s3
-            spacing: Theme.s2
-            Button { kind: "outline"; icon: "magnifying-glass"; text: "identify"
-                onClicked: Sys.run(["hyprctl", "notify", "1", "3000", "0", "fontsize:26 " + page.mons.map(x => x.name + (x.focused ? " (this one)" : "")).join(" · ")]) }
-            Button { kind: "outline"; icon: "arrows-clockwise"; text: "reread"; onClicked: page.load() }
+        Sec {
+            icon: "monitor"; title: "This display"
+            Choice { icon: "frame-corners"; title: "Resolution"; stacked: true; current: page.m ? page.m.width + "x" + page.m.height : ""
+                options: page.resolutions.slice(0, 3).map(r => ({ n: r.replace("x", "×"), v: r }))
+                onPicked: (v) => { const r = v.split("x").map(Number); page.apply(page.sel, { width: r[0], height: r[1], refreshRate: Math.max.apply(null, page.modes[v]) }) } }
+            Choice { icon: "arrows-clockwise"; title: "Refresh rate"; current: page.m ? Math.round(page.m.refreshRate) : 0
+                options: page.rates.slice().reverse().map(r => ({ n: Math.round(r) + " Hz", v: Math.round(r) }))
+                onPicked: (v) => page.apply(page.sel, { refreshRate: page.rates.find(r => Math.round(r) === v) }) }
+            Choice { icon: "magnifying-glass-plus"; title: "Scale"; stacked: true; current: page.m ? String(page.m.scale) : ""
+                options: ["1", "1.25", "1.5", "1.75", "2"]; onPicked: (v) => page.apply(page.sel, { scale: Number(v) }) }
+            Choice { icon: "arrow-counter-clockwise"; title: "Orientation"; current: page.m ? page.m.transform % 4 : 0
+                options: [{ n: "normal", v: 0 }, { n: "90°", v: 1 }, { n: "180°", v: 2 }, { n: "270°", v: 3 }]; onPicked: (v) => page.apply(page.sel, { transform: v }) }
+            Tog { icon: "waveform"; title: "Variable refresh rate"; sub: "smoother games and video"; checked: page.vrr > 0; onToggled: (v) => { page.vrr = v ? 2 : 0; Ui.hset("misc:vrr", page.vrr) } }
+            Choice { icon: "palette"; title: "Color depth"; current: page.m ? page.bits(page.m) : 8; options: [{ n: "8-bit", v: 8 }, { n: "10-bit", v: 10 }]; onPicked: (v) => page.apply(page.sel, { bitdepth: v }) }
+            Choice { icon: "sun"; title: "Color mode"; current: page.m ? (page.m.cm || "srgb") : "srgb"; options: [{ n: "sRGB", v: "srgb" }, { n: "wide", v: "wide" }, { n: "HDR", v: "hdr" }]; onPicked: (v) => page.apply(page.sel, { cm: v }) }
         }
-    }
-
-    Flow {
-        width: parent.width
-        spacing: page.gap
-        Group {
-            width: page.half
-            icon: "monitor"
-            text: page.m ? page.m.name : "display"
-            context: page.m ? (page.m.make + " " + page.m.model).trim() : ""
-            SRow {
-                icon: "frame-corners"; text: "Resolution"
-                Drop {
-                    width: Theme.px(190)
-                    options: page.resolutions.map(r => r.replace("x", " × "))
-                    current: page.m ? page.m.width + " × " + page.m.height : ""
-                    onPicked: (i, v) => {
-                        const r = page.resolutions[i].split("x").map(Number);
-                        const best = Math.max.apply(null, page.modes[page.resolutions[i]]);
-                        page.apply(page.sel, { width: r[0], height: r[1], refreshRate: best });
-                    }
-                }
+        Sec {
+            icon: "moon"; title: "Night light"; note: Sys.has("hyprsunset") ? "" : "needs hyprsunset"
+            Tog { icon: "moon"; title: "Night light"; sub: "warmer colors in the evening"; checked: page.night || page.sched !== "manual"
+                onToggled: (v) => { if (!v) Cfg.set("night.schedule", "manual"); else if (page.sched === "manual") Cfg.set("night.schedule", "sunset"); page.nightOn(v) } }
+            Choice { icon: "clock"; title: "When"; stacked: true; current: page.sched === "manual" ? (page.night ? "always" : "") : page.sched === "sunset" ? "sunset" : "span"
+                options: [{ n: "sunset to sunrise", v: "sunset" }, { n: Ui.spanText.apply(null, Ui.span(page.sched === "sunset" || page.sched === "manual" ? "20:00-07:00" : page.sched, 1200, 420)).replace("-", "–"), v: "span" }, { n: "always", v: "always" }]
+                onPicked: (v) => { if (v === "always") { Cfg.set("night.schedule", "manual"); page.nightOn(true) } else Cfg.set("night.schedule", v === "sunset" ? "sunset" : "20:00-07:00") } }
+            KelvinStrip { text: "Warmth"; value: Cfg.get("night.temp", 4000)
+                onDone: (v) => { Cfg.set("night.temp", Math.round(v)); if (page.night) page.nightOn(true) } }
+            Rectangle {
+                width: parent.width; height: nm.implicitHeight + Theme.px(20); radius: Theme.rControl; color: Theme.inner
+                Column { id: nm; x: Theme.s3; y: Theme.px(10); width: parent.width - Theme.s3 * 2; spacing: Theme.px(6)
+                    Item { width: parent.width; height: Theme.px(16)
+                        Txt { text: "right now"; color: Theme.textPrimary; font.weight: Theme.wStrong }
+                        Txt { anchors.right: parent.right; text: page.night ? "on · " + Cfg.get("night.temp", 4000) + " K" : page.sched === "manual" ? "off" : "off until " + (page.sched === "sunset" ? "sunset" : page.sched.split("-")[0]); color: Theme.textPrimary } }
+                    Rectangle { width: parent.width; height: Theme.px(6); radius: Theme.px(3); color: Theme.line
+                        Rectangle { width: parent.width * (page.night ? 1 : 0.02); height: parent.height; radius: parent.radius; color: page.kelvin(Cfg.get("night.temp", 4000)) } }
+                    Txt { text: page.sched === "sunset" ? "follows the sun where you are" : page.sched === "manual" ? "switched by hand" : "on a schedule"; font.pixelSize: Theme.fs(10); color: Theme.textFaint } }
             }
-            SRow {
-                icon: "arrows-clockwise"; text: "Refresh rate"
-                Seg {
-                    model: page.rates.map(r => ({ text: Math.round(r) + " Hz" }))
-                    currentIndex: page.m ? page.rates.findIndex(r => Math.abs(r - page.m.refreshRate) < 0.5) : 0
-                    onActivated: (i) => page.apply(page.sel, { refreshRate: page.rates[i] })
-                }
-            }
-            Slide {
-                // Hyprland takes the nearest scale that divides the screen evenly
-                icon: "magnifying-glass-plus"; text: "Scale"; sub: "everything on this display, bigger or smaller"
-                from: 0.5; to: 2; step: 0.05
-                value: page.m ? page.m.scale : 1
-                format: (v) => (Math.round(v * 100) / 100).toFixed(2).replace(/0$/, "") + "×"
-                onDone: (v) => page.apply(page.sel, { scale: Math.round(v * 100) / 100 })
-            }
-            SRow {
-                icon: "arrow-counter-clockwise"; text: "Orientation"
-                Drop {
-                    width: Theme.px(190)
-                    options: ["landscape", "portrait (90°)", "landscape, upside down", "portrait (270°)"]
-                    current: page.m ? ["landscape", "portrait (90°)", "landscape, upside down", "portrait (270°)"][page.m.transform % 4] : ""
-                    onPicked: (i) => page.apply(page.sel, { transform: i })
-                }
-            }
-            SRow {
-                icon: "waveform"; text: "Variable refresh rate"; sub: "adaptive sync; only in fullscreen keeps video smooth"
-                Seg {
-                    model: [{ text: "off" }, { text: "on" }, { text: "fullscreen" }]
-                    currentIndex: page.vrr
-                    onActivated: (i) => { page.vrr = i; Hypr.set("misc:vrr", i) }
-                }
-            }
-        }
-        Column {
-            width: page.half
-            spacing: Theme.px(18)
-            Group {
-                width: parent.width
-                icon: "sun"; text: "brightness"
-                Slide {
-                    visible: page.bright >= 0
-                    icon: "sun"; text: "Brightness"; from: 1; to: 100; value: page.bright
-                    format: (v) => Math.round(v) + " %"
-                    onMoved: (v) => Sys.run(["brightnessctl", "-q", "set", Math.round(v) + "%"])
-                }
-                Note { visible: page.bright < 0; text: "No backlight found (brightnessctl reports none): an external display sets its own brightness." }
-                SRow {
-                    icon: "sun-dim"; text: "Adjust to ambient light"; sub: Sys.has("wluma") ? "wluma, as a user service" : "needs wluma"
-                    Toggle {
-                        enabled: Sys.has("wluma")
-                        on: Cfg.get("display.wluma", false)
-                        onToggled: (v) => { Cfg.set("display.wluma", v); Ui.run(["systemctl", "--user", v ? "enable" : "disable", "--now", "wluma.service"]) }
-                    }
-                }
-            }
-            Group {
-                width: parent.width
-                icon: "moon"; text: "night light"; context: Sys.has("hyprsunset") ? "hyprsunset" : "needs hyprsunset"
-                SRow {
-                    icon: "moon"; text: "Night light"; sub: page.night ? "on, " + Cfg.get("night.temp", 4000) + " K" : "warmer colors at night"
-                    Toggle {
-                        enabled: Sys.has("hyprsunset")
-                        on: page.night
-                        onToggled: (v) => {
-                            page.night = v;
-                            Sys.run(["pkill", "-x", "hyprsunset"], function () {
-                                if (v) Sys.detach(["hyprsunset", "-t", String(Cfg.get("night.temp", 4000))]);
-                            });
-                        }
-                    }
-                }
-                Slide {
-                    icon: "thermometer"; text: "Color temperature"; from: 2500; to: 6000; step: 100; value: Cfg.get("night.temp", 4000)
-                    format: (v) => Math.round(v) + " K"
-                    onDone: (v) => {
-                        Cfg.set("night.temp", Math.round(v));
-                        if (page.night) Sys.run(["pkill", "-x", "hyprsunset"], () => Sys.detach(["hyprsunset", "-t", String(Math.round(v))]));
-                    }
-                }
-                SRow {
-                    id: nightRow
-                    icon: "calendar-blank"; text: "Schedule"; sub: "the shell turns it on and off"
-                    readonly property string sch: Cfg.get("night.schedule", "manual")
-                    readonly property bool custom: sch !== "manual" && sch !== "sunset"
-                    Seg {
-                        model: [{ text: "manual" }, { text: "sunset" }, { text: "custom" }]
-                        currentIndex: nightRow.custom ? 2 : nightRow.sch === "sunset" ? 1 : 0
-                        onActivated: (i) => Cfg.set("night.schedule", ["manual", "sunset", nightRow.custom ? nightRow.sch : "20:00-07:00"][i])
-                    }
-                }
-                SRow {
-                    id: nightSpan
-                    visible: nightRow.custom
-                    icon: "clock"; text: "From – to"; sub: "warm from the first time until the second"
-                    readonly property var span: Ui.span(nightRow.sch, 20 * 60, 7 * 60)
-                    ClockPicker { minutes: nightSpan.span[0]; tip: "on at"; onPicked: (m) => Cfg.set("night.schedule", Ui.spanText(m, nightSpan.span[1])) }
-                    Txt { text: "–"; color: Theme.textFaint; anchors.verticalCenter: parent.verticalCenter }
-                    ClockPicker { minutes: nightSpan.span[1]; tip: "off at"; onPicked: (m) => Cfg.set("night.schedule", Ui.spanText(nightSpan.span[0], m)) }
-                }
+            Box {
+                id: nspan
+                visible: /^\d/.test(page.sched)
+                icon: "clock"; title: "From – to"
+                readonly property var span: Ui.span(page.sched, 20 * 60, 7 * 60)
+                ClockPicker { minutes: nspan.span[0]; tip: "warm from"; onPicked: (m) => Cfg.set("night.schedule", Ui.spanText(m, nspan.span[1])) }
+                Txt { text: "–"; color: Theme.textFaint; anchors.verticalCenter: parent.verticalCenter }
+                ClockPicker { minutes: nspan.span[1]; tip: "until"; onPicked: (m) => Cfg.set("night.schedule", Ui.spanText(nspan.span[0], m)) }
             }
         }
     }

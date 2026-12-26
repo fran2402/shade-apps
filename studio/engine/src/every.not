@@ -1,0 +1,29 @@
+edit.undo edit.redo edit.toggleLastState edit.cut edit.copy edit.paste edit.clear edit.assignProfile edit.convertToProfile edit.colorSettings
+edit.keyboardShortcuts edit.menus edit.customizeSaveFormats edit.toolbar edit.checkSpelling edit.findAndReplaceText edit.defineBrushPreset
+edit.transform.splitWarpCrosswise edit.transform.splitWarpHorizontally edit.transform.splitWarpVertically edit.defineCustomShape edit.transform.warp
+select.editInQuickMaskMode select.loadSelection select.findLayers image.crop image.calculations image.applyImage image.applyDataSet image.duplicate
+image.adjustments.matchColor image.mode.colorTable image.mode.duotone image.mode.bitmap image.mode.multichannel image.trap
+filter.distort.displace filter.filterGallery filter.other.custom filter.liquify filter.vanishingPoint filter.adaptiveWideAngle filter.lastFilter
+layer.duplicate layer.vectorMask.add layer.vectorMask.fromPath layer.vectorMask.delete shape.create shape.rasterize shape.roundCorners type.create type.rasterize
+layer.rasterize.type layer.rasterize.video layer.layerStyle.globalLight layer.layerStyle.blendingOptions layer.layerContentOptions layer.newLayerBasedSlice
+layer.smartObjects.relinkToFile layer.smartObjects.replaceContents layer.smartObjects.exportContents layer.smartObjects.editContents layer.smartObjects.revealInFinder
+layer.smartObjects.convertToLinked layer.smartObjects.updateModifiedContent layer.smartObjects.updateAllModifiedContent layer.convertToMockup layer.blendIntoScene
+layer.new.artboard layer.new.artboardFromLayers layer.new.artboardFromGroup layer.new.frameFromLayers layer.frame.convert
+vec:edit.undo vec:edit.redo vec:edit.cut vec:edit.copy vec:edit.paste vec:edit.pasteInFront vec:edit.pasteInBack vec:edit.pasteInPlace vec:edit.pasteOnAllArtboards vec:edit.pasteWithoutFormatting
+vec:edit.clear vec:edit.colorSettings vec:edit.assignProfile vec:edit.colors.toIndexed vec:edit.findReplace vec:edit.findNext vec:recolor.apply vec:object.scale
+vec:object.arrange.sendToCurrentLayer vec:object.createObjectMosaic vec:object.cropImage vec:object.pathfinder.options vec:object.repeater.make vec:object.rotateBoundingBox
+vec:select.same.graphicStyle vec:select.object.slices vec:select.save vec:select.editSaved vec:select.recall vec:select.update vec:select.allOnArtboard vec:select.globalEdit vec:select.same.linkBlockSeries
+vec:appearance.duplicateItem vec:appearance.setNewArtBasic vec:graphicStyle.redefine vec:connector.create vec:type.insert vec:text.insertInline vec:type.retype
+vec:charStyle.new vec:charStyle.redefine vec:charStyle.duplicate vec:charStyle.delete vec:charStyle.load vec:charStyle.unused
+vec:paraStyle.new vec:paraStyle.redefine vec:paraStyle.duplicate vec:paraStyle.delete vec:paraStyle.load vec:paraStyle.unused vec:textStyle.loadAll
+vec:type.compositeFonts.set vec:type.kinsokuSets.set vec:type.mojikumiSets.set vec:symbol.duplicateLinked vec:document.rasterEffectsSettings
+vec:transparency.editOpacityMask vec:transparency.stopEditingOpacityMask vec:transparency.viewOpacityMask vec:transparency.toggleNewMasksClipping vec:transparency.toggleNewMasksInverted
+vec:transparency.togglePageIsolatedBlending vec:transparency.togglePageKnockoutGroup vec:object.clippingMask.editContents vec:object.clippingMask.editMask vec:object.envelope.editContents vec:object.pattern.edit
+vec:plugin.reload vec:addon.arrange.artboardGuides vec:addon.arrange.match vec:addon.cleanup.show vec:addon.cleanup.check vec:addon.cleanup.fix vec:addon.color.select vec:addon.color.filter
+vec:addon.color.nearestSwatch vec:addon.color.applyNearestSwatch vec:addon.color.swatchLegend vec:addon.color.printFixes vec:addon.color.screenMarks
+vec:addon.document.saveTimestampedCopy vec:addon.document.exportAllOpen vec:addon.document.batchTraceFolder vec:addon.document.floodFillArtboards vec:addon.document.symbolsFromLayers
+vec:addon.packaging.setRole vec:addon.packaging.setRoleSwatch vec:addon.packaging.check vec:addon.packaging.setFoldAngle vec:addon.pathtools.tangentCircle vec:addon.pathtools.commonTangents vec:addon.pathtools.removeKeepShape
+vec:addon.select.byArtboards vec:addon.select.byLinkStatus vec:addon.select.editPointsOnly vec:addon.type.fontSheet
+fx:svg.filter fx:video.deinterlace fx:video.ntscColors
+layer.renameLayer layer.quickExportAsPng layer.exportAs edit.transform.removeWarpSplit edit.perspectiveWarp layer.rasterize.fillContent
+vec:imageTrace.make vec:addon.cleanup.replaceFonts vec:addon.cutting.banner vec:addon.pen.nextSegment

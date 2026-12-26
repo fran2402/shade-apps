@@ -2,3 +2,9 @@ build/
 *.user
 __pycache__/
 *.bak*
+target/
+# icon drafts: make5.py writes svg/, only the current sheet is kept
+icons/concepts/svg/
+icons/concepts/*.pdf
+!icons/concepts/Shade icons - Custom Stickers.pdf
+*.log

@@ -1,0 +1,35 @@
+[package]
+name = "shade-office-word"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "WordCraft's engine for Shade's office apps"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+shade-office-bridge = { path = "../bridge" }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+# WordCraft (MIT or Apache-2.0), pinned: raise the commit on purpose, then run the tests here
+wordcraft-engine = { git = "https://github.com/storytold/wordcraft", rev = "ced7afaff157ba4f6e516fec3a3fc3f765fac771" }
+wordcraft-doc = { git = "https://github.com/storytold/wordcraft", rev = "ced7afaff157ba4f6e516fec3a3fc3f765fac771" }
+wordcraft-layout = { git = "https://github.com/storytold/wordcraft", rev = "ced7afaff157ba4f6e516fec3a3fc3f765fac771" }
+wordcraft-render = { git = "https://github.com/storytold/wordcraft", rev = "ced7afaff157ba4f6e516fec3a3fc3f765fac771" }
+wordcraft-fonts = { git = "https://github.com/storytold/wordcraft", rev = "ced7afaff157ba4f6e516fec3a3fc3f765fac771" }
+wordcraft-geom = { git = "https://github.com/storytold/wordcraft", rev = "ced7afaff157ba4f6e516fec3a3fc3f765fac771" }
+
+[profile.release]
+debug = false
+codegen-units = 16
+
+# as WordCraft's own build: craft-libs' patched crates, which cargo doesn't carry over
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }
+hayro = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }
+hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }
+hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }
+hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }
+hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }
+hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }
+linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }

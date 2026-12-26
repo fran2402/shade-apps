@@ -6,14 +6,16 @@ Rectangle {
     id: t
     property bool on: false
     property string tip
+    property color accent: Theme.primary         // Theme.ai on the Local AI page
+    property color accentInk: Theme.primaryInk
     signal toggled(bool on)
     implicitWidth: Theme.px(38)
     implicitHeight: Theme.px(22)
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     radius: Theme.rControl
-    color: on ? Theme.primary : area.containsMouse ? Theme.inner : "transparent"
+    color: on ? t.accent : area.containsMouse ? Theme.inner : "transparent"
     border.width: 1
-    border.color: on ? Theme.primary : Theme.line
+    border.color: on ? t.accent : Theme.line
     opacity: enabled ? 1 : 0.4
     Behavior on color { ColorAnimation { duration: Theme.motionMs } }
     Rectangle {
@@ -22,7 +24,7 @@ Rectangle {
         radius: Theme.px(2)
         y: (t.height - height) / 2
         x: t.on ? t.width - width - Theme.px(4) : Theme.px(4)
-        color: t.on ? Theme.primaryInk : Theme.textFaint
+        color: t.on ? t.accentInk : Theme.textFaint
         Behavior on x { NumberAnimation { duration: Theme.motionMs; easing.type: Easing.OutCubic } }
     }
     MouseArea {

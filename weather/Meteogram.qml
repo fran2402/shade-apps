@@ -187,8 +187,7 @@ Card {
                     const p = mg.plot, H = mg.wx.hr;
                     if (!p || !H || !(graph.ph >= 8) || !(graph.pw >= 8)) return;
                     const g = graph, L = mg.lax, R = mg.rax, n = Math.min(mg.hours, H.time.length - mg.start);
-                    const font = Theme.fsMicro + "px '" + Theme.font + "'";
-                    c.font = "600 " + font;
+                    c.font = Theme.canvasFont(Theme.fsMicro);
 
                     // nights
                     c.fillStyle = Qt.rgba(0, 0, 0, 0.16);
@@ -353,8 +352,9 @@ Card {
                     y: graph.yAt(v, modelData.axis === "r" ? mg.rax : mg.lax) - height / 2
                 }
             }
-            Rectangle {
+            Frost {
                 id: readout
+                source: canvas                  // the curves it floats over
                 visible: mg.hover >= 0 && !!mg.plot
                 readonly property int i: mg.start + mg.hover
                 x: { const px = graph.xAt(mg.hover); return px + width + Theme.px(16) > graph.width ? px - width - Theme.px(12) : px + Theme.px(12) }
@@ -362,9 +362,6 @@ Card {
                 width: rcol.implicitWidth + Theme.px(20)
                 height: rcol.implicitHeight + Theme.px(14)
                 radius: Theme.rControl
-                color: Theme.panelSolid
-                border.width: 1
-                border.color: Theme.line
                 Column {
                     id: rcol
                     x: Theme.px(10)
@@ -429,7 +426,7 @@ Card {
                             color: entry.modelData.color
                             anchors.verticalCenter: parent.verticalCenter
                         }
-                        Txt { text: entry.modelData.label; color: Theme.textMuted; font.pixelSize: Theme.fsCaption }
+                        Txt { text: Theme.cap(entry.modelData.label); color: Theme.textMuted; font.pixelSize: Theme.fsCaption }
                     }
                     MouseArea {
                         anchors.fill: parent

@@ -118,7 +118,7 @@ Item {
             id: field
             width: parent.width
             icon: "magnifying-glass"
-            placeholder: "find a place…"
+            placeholder: "Search places"
             onTextChanged: debounce.restart()
             onEscaped: { text = ""; focus = false }
             onAccepted: if (pl.results.length) { pl.chosen(pl.results[0]); text = "" }
@@ -173,7 +173,7 @@ Item {
                 visible: field.text.trim().length < 2
                 width: parent.width
                 spacing: Theme.px(2)
-                Txt { text: "HERE"; color: Theme.textFaint; font.pixelSize: Theme.fsCaption; font.letterSpacing: Theme.fsCaption * 0.1; leftPadding: Theme.s2; bottomPadding: Theme.px(4) }
+                Txt { text: "HERE"; font.weight: Theme.wStrong; color: Theme.textFaint; font.pixelSize: Theme.fsCaption; font.letterSpacing: Theme.fsCaption * 0.1; leftPadding: Theme.s2; bottomPadding: Theme.px(4) }
                 Row_ {
                     visible: !!pl.home
                     width: parent.width
@@ -187,7 +187,7 @@ Item {
                     actionTip: "locate me again"
                     onAction: pl.locate()
                 }
-                Txt { text: "PLACES"; color: Theme.textFaint; font.pixelSize: Theme.fsCaption; font.letterSpacing: Theme.fsCaption * 0.1; leftPadding: Theme.s2; topPadding: Theme.px(12); bottomPadding: Theme.px(4) }
+                Txt { text: "PLACES"; font.weight: Theme.wStrong; color: Theme.textFaint; font.pixelSize: Theme.fsCaption; font.letterSpacing: Theme.fsCaption * 0.1; leftPadding: Theme.s2; topPadding: Theme.px(12); bottomPadding: Theme.px(4) }
                 Note { visible: !pl.saved.length; text: "Find a place above, then keep it with the star."; leftPadding: Theme.s2 }
                 Repeater {
                     model: pl.saved
@@ -243,7 +243,7 @@ Item {
             anchors.rightMargin: Theme.s2
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.px(2)
-            Txt { width: parent.width; text: r.title; elide: Text.ElideRight; font.weight: r.selected ? Theme.wHeavy : Theme.wStrong }
+            Txt { width: parent.width; text: r.title; elide: Text.ElideRight; font.weight: Theme.wStrong }
             Txt { width: parent.width; text: r.sub; elide: Text.ElideRight; visible: text.length > 0; color: Theme.textFaint; font.pixelSize: Theme.fsCaption }
         }
         Item {
@@ -253,7 +253,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(temp.implicitWidth, act.visible ? act.width : 0)
             height: parent.height
-            Txt { id: temp; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; visible: !act.visible && !!r.cur; text: r.cur ? pl.wx.t(r.cur.t) : ""; font.pixelSize: Theme.fsLarge; font.weight: Theme.wHeavy }
+            Txt { id: temp; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; visible: !act.visible && !!r.cur; text: r.cur ? pl.wx.t(r.cur.t) : ""; font.pixelSize: Theme.fsLarge; font.weight: Theme.wStrong }
             IconButton {
                 id: act
                 compact: true
@@ -276,7 +276,7 @@ Item {
         x: Theme.padX
         width: parent.width - Theme.padX - Theme.s3
         spacing: Theme.s2
-        Txt { text: "UNITS"; color: Theme.textFaint; font.pixelSize: Theme.fsCaption; font.letterSpacing: Theme.fsCaption * 0.1; leftPadding: Theme.s2 }
+        Txt { text: "UNITS"; font.weight: Theme.wStrong; color: Theme.textFaint; font.pixelSize: Theme.fsCaption; font.letterSpacing: Theme.fsCaption * 0.1; leftPadding: Theme.s2 }
         Unit {
             label: "Temperature"
             model: [{ text: "°C" }, { text: "°F" }]
@@ -302,6 +302,7 @@ Item {
         Txt { anchors.left: parent.left; anchors.leftMargin: Theme.s2; anchors.verticalCenter: parent.verticalCenter; text: u.label; color: Theme.textMuted; font.pixelSize: Theme.fsSmall }
         Seg {
             id: sw
+            raw: true
             fill: true
             anchors.right: parent.right
             width: parent.width * 0.62

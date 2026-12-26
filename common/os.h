@@ -23,6 +23,8 @@ public:
     Q_INVOKABLE void run(const QStringList &cmd, const QJSValue &cb = {}, const QString &input = {}, int timeoutMs = 60000);
     Q_INVOKABLE bool detach(const QStringList &cmd);
     Q_INVOKABLE bool has(const QString &program) const;
+    // the print dialog (shade-print). temporary: made for this, goes away with it (put it in cacheDir("shade-print"))
+    Q_INVOKABLE bool print(const QString &path, const QString &title, bool temporary = false) const;
     Q_INVOKABLE void openUrl(const QString &url) const;
 
     Q_INVOKABLE QString expand(const QString &path) const;              // ~, file://

@@ -59,13 +59,13 @@ Item {
                 readonly property real allDayH: wk.maxAllDay * Theme.px(22)
                 Column {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(modelData, wk.days.length === 1 ? "dddd" : "ddd").toUpperCase()
+                    Txt { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(modelData, wk.days.length === 1 ? "dddd" : "ddd").toUpperCase()
                         color: parent.parent.isToday ? Theme.primary : Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong; font.letterSpacing: 1 }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: Theme.px(26); height: width; radius: width / 2
                         color: parent.parent.isToday ? Theme.primary : "transparent"
-                        Text { anchors.centerIn: parent; text: modelData.getDate(); color: parent.parent.parent.isToday ? Theme.primaryInk : Theme.textPrimary
+                        Txt { anchors.centerIn: parent; text: modelData.getDate(); color: parent.parent.parent.isToday ? Theme.primaryInk : Theme.textPrimary
                             font.family: Theme.font; font.pixelSize: Theme.fsLarge; font.weight: Theme.wHeavy }
                         MouseArea { anchors.fill: parent; enabled: wk.days.length > 1; cursorShape: Qt.PointingHandCursor; onClicked: wk.openDay(modelData) }
                     }
@@ -82,7 +82,7 @@ Item {
                             width: parent.width; height: Theme.px(20); radius: Theme.px(3)
                             color: Theme.soft(modelData.color, 0.28)
                             border.width: 1; border.color: Theme.soft(modelData.color, 0.6)
-                            Text { x: Theme.px(5); anchors.verticalCenter: parent.verticalCenter; width: parent.width - Theme.px(8); elide: Text.ElideRight
+                            Txt { x: Theme.px(5); anchors.verticalCenter: parent.verticalCenter; width: parent.width - Theme.px(8); elide: Text.ElideRight
                                 text: modelData.title; color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsCaption; font.weight: Theme.wStrong }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: wk.openEvent(modelData) }
                         }
@@ -114,7 +114,7 @@ Item {
                 y: index * wk.hourH
                 width: flick.width
                 height: wk.hourH
-                Text { visible: index > 0; y: -implicitHeight / 2; width: wk.gutter - Theme.s2; horizontalAlignment: Text.AlignRight
+                Txt { visible: index > 0; y: -implicitHeight / 2; width: wk.gutter - Theme.s2; horizontalAlignment: Text.AlignRight
                     text: String(index).padStart(2, "0") + ":00"; color: Theme.textFaint; font.family: Theme.font; font.pixelSize: Theme.fsCaption }
                 Rectangle { x: wk.gutter; width: flick.width - wk.gutter - Theme.px(8); height: 1; color: Theme.hair }
             }
@@ -158,9 +158,9 @@ Item {
                         Column {
                             x: Theme.px(7); y: Theme.px(3)
                             width: parent.width - Theme.px(10)
-                            Text { width: parent.width; text: ev.title; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap
-                                color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wHeavy }
-                            Text { width: parent.width; text: wk.app.hm(ev.start) + " – " + wk.app.hm(ev.end) + (ev.location ? " · " + ev.location : "")
+                            Txt { width: parent.width; text: ev.title; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap
+                                color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wStrong }
+                            Txt { width: parent.width; text: wk.app.hm(ev.start) + " – " + wk.app.hm(ev.end) + (ev.location ? " · " + ev.location : "")
                                 elide: Text.ElideRight; visible: parent.parent.height > Theme.px(34)
                                 color: Theme.textMuted; font.family: Theme.font; font.pixelSize: Theme.fsCaption }
                         }

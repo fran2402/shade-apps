@@ -48,10 +48,10 @@ Flickable {
         opacity: status === Image.Ready ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 120 } }
     }
-    Text {
+    Txt {
         visible: img.status === Image.Error
         anchors.centerIn: parent
-        text: "can't show this picture"
+        text: "Could not open the picture"
         color: Theme.textMuted; font.family: Theme.font; font.pixelSize: Theme.fsBody
     }
 
@@ -79,11 +79,11 @@ Flickable {
         anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: Theme.s3
         width: zl.implicitWidth + Theme.s3 * 2; height: Theme.px(26); radius: Theme.rControl
         color: Qt.rgba(0.04, 0.05, 0.04, 0.7); border.width: 1; border.color: Theme.hair
-        Text { id: zl; anchors.centerIn: parent; text: Math.round(view.zoom * 100) + " % · fit"; color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wStrong }
+        Txt { id: zl; anchors.centerIn: parent; text: Math.round(view.zoom * 100) + " % · Fit"; color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fsSmall; font.weight: Theme.wStrong }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.zoomAt(view.fit, view.width / 2, view.height / 2) }
     }
-    Shortcut { sequences: ["+", "="]; enabled: view.visible; onActivated: view.zoomAt(view.zoom * 1.25, view.width / 2, view.height / 2) }
-    Shortcut { sequence: "-"; enabled: view.visible; onActivated: view.zoomAt(view.zoom / 1.25, view.width / 2, view.height / 2) }
-    Shortcut { sequence: "0"; enabled: view.visible; onActivated: view.zoomAt(view.fit, view.width / 2, view.height / 2) }
-    Shortcut { sequence: "1"; enabled: view.visible; onActivated: view.zoomAt(1, view.width / 2, view.height / 2) }
+    Shortcut { sequences: [...Keymap.zoomIn, "+", "="]; enabled: view.visible; onActivated: view.zoomAt(view.zoom * 1.25, view.width / 2, view.height / 2) }
+    Shortcut { sequences: [...Keymap.zoomOut, "-"]; enabled: view.visible; onActivated: view.zoomAt(view.zoom / 1.25, view.width / 2, view.height / 2) }
+    Shortcut { sequences: Keymap.zoomFit; enabled: view.visible; onActivated: view.zoomAt(view.fit, view.width / 2, view.height / 2) }
+    Shortcut { sequences: Keymap.actualSize; enabled: view.visible; onActivated: view.zoomAt(1, view.width / 2, view.height / 2) }
 }

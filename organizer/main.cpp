@@ -35,6 +35,10 @@ public slots:
 
 int main(int argc, char *argv[])
 {
+    // Chromium composites the mail pages in software: through the GPU, a page's frame now and then
+    // never reached Qt Quick and the message stayed a black box (text mail is tiny; nothing is lost)
+    if (!qEnvironmentVariableIsSet("QTWEBENGINE_CHROMIUM_FLAGS"))
+        qputenv("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu-compositing");
     QtWebEngineQuick::initialize();          // the reader shows mail through Chromium: before the app
     // OpenGL, not Vulkan: on Vulkan, Chromium draws a transparent page (plain-text mail) black
     QQuickWindow::setGraphicsApi(QSGRendererInterface::OpenGL);
@@ -42,7 +46,7 @@ int main(int argc, char *argv[])
     Shade::init(app, "shade-organizer", "shade-organizer");
 
     QCommandLineParser args;
-    args.setApplicationDescription(QStringLiteral("shade organizer: mail, calendar and tasks on one page"));
+    args.setApplicationDescription(QStringLiteral("Organizer: mail, calendar and tasks on one page"));
     args.addPositionalArgument(QStringLiteral("target"), QStringLiteral("A mailto: link to write to, or an .ics file / webcal: link for the calendar"),
                                QStringLiteral("[mailto:…|file.ics]"));
     QCommandLineOption mail(QStringLiteral("mail"), QStringLiteral("Show the mail"));

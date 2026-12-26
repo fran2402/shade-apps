@@ -19,7 +19,7 @@ int main(int argc, char *argv[])
     Shade::init(app, "shade-video", "shade-video");
 
     QCommandLineParser args;
-    args.setApplicationDescription(QStringLiteral("shade video: a player with subtitles, chapters and a queue"));
+    args.setApplicationDescription(QStringLiteral("Video Player: a player with subtitles, chapters and a queue"));
     args.addPositionalArgument(QStringLiteral("files"), QStringLiteral("Videos or URLs to play; the first plays, the rest are queued"), QStringLiteral("[files…]"));
     args.addHelpOption();
     args.process(app);

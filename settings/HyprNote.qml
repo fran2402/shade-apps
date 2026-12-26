@@ -24,7 +24,7 @@ Rectangle {
         color: Theme.textBody
         font.weight: Theme.wBody
         font.pixelSize: Theme.fsSmall
-        text: !Hypr.running ? "Hyprland isn't running: window and input settings are saved to " + Hypr.confPath.replace(Sys.home, "~") + " and apply at its next start."
+        text: !Hypr.running ? "Hyprland is not running: window and input settings are saved to " + Hypr.confPath.replace(Sys.home, "~") + " and apply at its next start."
             : "Changes apply now. To keep them after Hyprland restarts, " + Hypr.mainConf.split("/").pop() + " has to load " + (/\.lua$/.test(Hypr.mainConf) ? "shade-settings.lua" : Hypr.confPath.replace(Sys.home, "~")) + " (one line at its end)."
     }
     Button {
@@ -36,6 +36,6 @@ Rectangle {
         anchors.right: parent.right
         anchors.rightMargin: Theme.s3
         anchors.verticalCenter: parent.verticalCenter
-        onClicked: Hypr.addSource() ? Ui.toast(Hypr.mainConf.split("/").pop() + " now loads the shade settings") : Ui.toast("couldn't edit " + Hypr.mainConf.split("/").pop(), true)
+        onClicked: Hypr.addSource() ? Ui.toast(Hypr.mainConf.split("/").pop() + " now loads the shade settings") : Ui.toast("Could not edit " + Hypr.mainConf.split("/").pop(), true)
     }
 }

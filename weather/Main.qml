@@ -17,7 +17,7 @@ Window {
     minimumHeight: 480
     visible: true
     color: Theme.windowTint
-    title: (wx.place ? wx.place.name + " — " : "") + "shade weather"
+    title: (wx.place ? wx.place.name + " — " : "") + "Weather"
 
     property string view: "forecast"            // forecast · map
     property bool mapSeen: view === "map"       // the big map is built the first time it is wanted, then kept
@@ -50,14 +50,14 @@ Window {
     }
     onClosing: { Store.setValue("weather/width", width); Store.setValue("weather/height", height) }
 
-    Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
-    Shortcut { sequences: ["Ctrl+F", "Ctrl+L"]; onActivated: places.search.input.forceActiveFocus() }
-    Shortcut { sequences: ["Ctrl+R", "F5"]; onActivated: wx.load() }
-    Shortcut { sequence: "Ctrl+1"; onActivated: win.view = "forecast" }
-    Shortcut { sequence: "Ctrl+2"; onActivated: win.view = "map" }
-    Shortcut { sequence: "Ctrl+D"; onActivated: { if (places.isSaved(wx.place)) places.forget(wx.place); else places.save(wx.place) } }
-    Shortcut { sequence: "Escape"; enabled: win.drawer; onActivated: win.drawer = false }
-    ScaleKeys { anchors.fill: parent }
+    Shortcut { sequences: [...Keymap.find, ...Keymap.goTo]; onActivated: places.search.input.forceActiveFocus() }
+    Shortcut { sequences: Keymap.reload; onActivated: wx.load() }
+    Shortcut { sequences: Keymap.view(1); onActivated: win.view = "forecast" }
+    Shortcut { sequences: Keymap.view(2); onActivated: win.view = "map" }
+    Shortcut { sequences: [...Keymap.nextView, ...Keymap.previousView]; onActivated: win.view = win.view === "map" ? "forecast" : "map" }
+    Shortcut { sequences: Keymap.pin; onActivated: { if (places.isSaved(wx.place)) places.forget(wx.place); else places.save(wx.place) } }
+    Shortcut { sequences: Keymap.back; enabled: win.drawer; onActivated: win.drawer = false }
+    AppKeys { anchors.fill: parent }
 
     Places {
         id: places
@@ -123,7 +123,7 @@ Window {
                 spacing: Theme.px(2)
                 Txt {
                     width: parent.width
-                    text: wx.place ? wx.place.name : "finding where you are…"
+                    text: wx.place ? wx.place.name : "Determining location…"
                     elide: Text.ElideRight
                     font.pixelSize: Theme.fs(24)
                     font.weight: Theme.wHeavy
