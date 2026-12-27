@@ -40,7 +40,11 @@ sudo pacman -S --needed qt6-webengine qt6-positioning    # shade-weather: the ma
 sudo pacman -S --needed libcups                          # shade-print (the app installs CUPS itself: Set up printing)
 ./install.sh                    # → ~/.local/bin/shade-* + .desktop files
 ./install.sh --all              # and Writer, Sheets, Slides, Studio, Video Editor, Audio, Encoder, Develop (Rust; the first build takes long)
+./install.sh --prebuilt         # all of them without compiling: the latest release (x86_64, an up-to-date Arch)
 ```
+
+The release holds what `./install.sh --all` built: `tools/release.sh` packs and publishes it. When a library it was
+linked with moves on (MuPDF, mostly), `--prebuilt` names the apps that no longer start; build those, or publish anew.
 
 or by hand: `cmake -S . -B build && cmake --build build -j` and run `build/pdf/shade-pdf file.pdf`,
 `build/editor/shade-edit note.md`, `build/files/shade-files-window ~/folder`.

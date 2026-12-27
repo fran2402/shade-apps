@@ -1,12 +1,29 @@
 #!/usr/bin/env bash
 # Build the shade apps (pdf, edit, files, settings, video, photos, organizer, weather, print) and install them to ~/.local (bin + .desktop files).
 # The others (office, studio, film, audio, encode, develop) have an install.sh of their own; --all builds those too.
+# --prebuilt compiles nothing: it installs all of them from the latest release on GitHub (x86_64, an up-to-date Arch).
 set -euo pipefail
 cd "$(dirname "$0")"
-python3 tools/check-keys.py
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local"
-cmake --build build -j"$(nproc)"
-cmake --install build
+if [ "${1:-}" = --prebuilt ]; then      # packed by tools/release.sh
+    [ "$(uname -m)" = x86_64 ] || { echo "the release is for x86_64: build with --all instead" >&2; exit 1; }
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    curl -fL --progress-bar -o "$tmp/apps.tar.zst" "https://github.com/fran2402/shade-apps/releases/latest/download/shade-apps-x86_64.tar.zst"
+    mkdir "$tmp/tree"
+    tar --zstd -xf "$tmp/apps.tar.zst" -C "$tmp/tree"
+    sed -i "s|@PREFIX@|$HOME/.local|" "$tmp"/tree/share/dbus-1/services/*.service
+    mkdir -p "$HOME/.local"
+    cp -r --remove-destination "$tmp/tree/." "$HOME/.local/"
+    for bin in "$tmp"/tree/bin/*; do      # a newer system can have dropped a library version they were linked with
+        missing="$(ldd "$bin" 2>&1 | grep 'not found' | sed 's/^[[:space:]]*//' || true)"
+        [ -z "$missing" ] || printf 'warning: %s does not start here (install the packages in README.md, or build it):\n%s\n' "$(basename "$bin")" "$missing" >&2
+    done
+else
+    python3 tools/check-keys.py
+    cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+    cmake --build build -j"$(nproc)"
+    cmake --install build
+fi
 # OpenMoji (CC BY-SA 4.0): the flags in shade-video's language picker
 FONTS="$HOME/.local/share/shade/fonts"
 if [ ! -f "$FONTS/OpenMoji-color-glyf_colr_0.ttf" ]; then

@@ -7,10 +7,6 @@
 #include <QJsonObject>
 #include <QStandardPaths>
 
-#ifndef SHADE_ORGANIZER_HELPER
-#define SHADE_ORGANIZER_HELPER ""
-#endif
-
 Mail::Mail(QObject *parent) : QObject(parent)
 {
     connect(&m_proc, &QProcess::readyReadStandardOutput, this, [this] {
@@ -56,7 +52,7 @@ void Mail::start()
 {
     QString helper = qEnvironmentVariable("SHADE_ORGANIZER_HELPER");
     for (const QString &c : {helper, QCoreApplication::applicationDirPath() + QStringLiteral("/organizer-mail.py"),
-                             QStringLiteral(SHADE_ORGANIZER_HELPER)}) {
+                             QCoreApplication::applicationDirPath() + QStringLiteral("/../share/shade-organizer/organizer-mail.py")}) {
         if (!c.isEmpty() && QFileInfo::exists(c)) {
             helper = c;
             break;

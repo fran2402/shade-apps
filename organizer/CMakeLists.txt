@@ -4,8 +4,6 @@ find_package(Qt6 REQUIRED COMPONENTS DBus WebEngineQuick)
 qt_add_executable(shade-organizer main.cpp mailbridge.h mailbridge.cpp)
 
 # the mail helper: next to the binary while building, in share/ once installed
-target_compile_definitions(shade-organizer PRIVATE
-    SHADE_ORGANIZER_HELPER="${CMAKE_INSTALL_FULL_DATADIR}/shade-organizer/organizer-mail.py")
 configure_file(organizer-mail.py ${CMAKE_CURRENT_BINARY_DIR}/organizer-mail.py COPYONLY)
 
 qt_add_qml_module(shade-organizer
